@@ -4,6 +4,8 @@ What changed in each release.
 
 ## Unreleased
 
+- **Mods** (in progress, not in a release yet): a Mods tab in the launcher to add mods from a folder or a `.zip`,
+  turn them on and off and order them. The game loads them over its own files.
 - Discord status: the button to this project now reads **Github**.
 
 ## v0.3.2 — 2026-11-28

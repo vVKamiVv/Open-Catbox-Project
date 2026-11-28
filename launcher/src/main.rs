@@ -7,6 +7,7 @@ mod history;
 mod home;
 mod install;
 mod langs;
+mod mods;
 mod music;
 mod nx;
 mod saves;
@@ -40,6 +41,9 @@ pub struct Settings {
     /// The save to play with: a profile's name (see `saves.rs`), or the main save when `None`
     #[serde(skip_serializing_if = "Option::is_none")]
     pub save_profile: Option<String>,
+    /// The installed mods' order, top first, and which are on (see `mods.rs`)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mods: Vec<mods::Entry>,
     /// The `%APPDATA%\OpenCatbox` this portable home's settings, data and saves were brought in from (once).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub migrated_from: Option<PathBuf>,
@@ -331,6 +335,9 @@ fn launch(lang: String) -> Result<u32, String> {
     if settings.fullscreen {
         cmd.arg("--fullscreen");
     }
+    for dir in mods::enabled(&data, &settings.mods) {
+        cmd.arg("--mod").arg(dir);
+    }
     cmd.current_dir(shin.parent().unwrap())
         .env("RUST_LOG", rust_log)
         .stdin(Stdio::null())
@@ -497,6 +504,61 @@ fn delete_profile(name: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn mods_list() -> Vec<mods::Mod> {
+    let settings = load_settings();
+    mods::list(&data_dir(&settings), &settings.mods)
+}
+
+/// The order and on/off of every mod, top first, as the Mods tab shows them
+#[tauri::command]
+fn save_mods(order: Vec<mods::Entry>) -> Result<(), String> {
+    let mut settings = load_settings();
+    settings.mods = order;
+    store_settings(&settings)
+}
+
+/// Copies a mod from a folder or a `.zip` and puts it on top, turned on; returns its name
+#[tauri::command]
+async fn add_mod(from: PathBuf) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut settings = load_settings();
+        let data = data_dir(&settings);
+        let id = mods::add(&data, &from)?;
+        settings.mods = mods::order(&data, &settings.mods);
+        settings.mods.retain(|e| e.id != id);
+        settings.mods.insert(
+            0,
+            mods::Entry {
+                id: id.clone(),
+                on: true,
+            },
+        );
+        store_settings(&settings)?;
+        Ok(id)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn remove_mod(id: String) -> Result<(), String> {
+    // the game may have its files open
+    not_while_playing()?;
+    let mut settings = load_settings();
+    mods::remove(&data_dir(&settings), &id)?;
+    settings.mods.retain(|e| e.id != id);
+    store_settings(&settings)
+}
+
+/// The mods folder, made if missing, for "Show folder"
+#[tauri::command]
+fn mods_folder() -> Result<PathBuf, String> {
+    let dir = mods::folder(&data_dir(&load_settings()));
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
 /// Installs the launcher (this program) and starts the installed copy, which takes over from here.
 #[tauri::command]
 async fn install_program(
@@ -649,6 +711,11 @@ fn main() {
             create_profile,
             rename_profile,
             delete_profile,
+            mods_list,
+            save_mods,
+            add_mod,
+            remove_mod,
+            mods_folder,
             music_tracks,
             music_track,
             music_settings,

@@ -152,6 +152,7 @@
         <button data-view="play" class="active">Play</button>
         <button data-view="languages">Languages</button>
         <button data-view="saves">Saves</button>
+        <button data-view="mods">Mods</button>
         <button data-view="settings">Settings</button>
         <button data-view="history">Version history</button>
         <button data-view="about">About</button>
@@ -280,6 +281,23 @@
             stay until you delete them.</p>
           <div class="cards" id="backup-list"></div>
         </section>
+      </div>
+    </div>
+
+    <div class="view" id="view-mods" hidden>
+      <div class="panel scroll">
+        <div class="panel-head">
+          <h2 class="display">Mods</h2>
+          <button class="btn ghost small" id="mods-open">Show folder</button>
+        </div>
+        <p class="note">Mods change the game's pictures, sounds and text. Where two change the same file, the higher one
+          wins. Changes apply the next time you press Play.</p>
+        <div class="actions start">
+          <button class="btn ghost" id="mod-add-folder">Add folder…</button>
+          <button class="btn ghost" id="mod-add-zip">Add .zip…</button>
+        </div>
+        <div id="mods-msg" class="message" role="status"></div>
+        <div class="cards" id="mod-list"></div>
       </div>
     </div>
 

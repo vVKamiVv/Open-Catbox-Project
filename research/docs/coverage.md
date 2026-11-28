@@ -94,6 +94,7 @@ comments at the top of the named file.
 | Releases (`scripts/`) | launcher/README.md | documented | documented |
 | Music player (`music.rs`, `ui/music.js`, v0.2.7) | launcher.md (Music); launcher/README.md; module doc | – | documented |
 | Saves: slots, backups, several saves (`saves.rs`, v0.3.1) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
+| Mods: folders, order, `--mod` (`mods.rs`, `locate.rs`; modkit step 1, unreleased) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
 | Linux and macOS: packages, home, updates (`install/other.rs`, `release-unix.yml`, v0.3.0) | launcher.md (Linux and macOS); [linux-macos-port.md](linux-macos-port.md); launcher/README.md | – | documented |
 | UI (`ui/`) and design | launcher.md (Design); README ("Wanted: a designer") | documented | documented |
 
@@ -109,9 +110,9 @@ comments at the top of the named file.
 | | Documented | Partial | Missing |
 |---|---|---|---|
 | Before | 42 | 20 | 6 |
-| Now | 71 | 1 | 0 |
+| Now | 72 | 1 | 0 |
 
-72 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
+73 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
 stale).
 
 ## Not implemented, and documented as such

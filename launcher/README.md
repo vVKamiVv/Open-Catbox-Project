@@ -27,6 +27,7 @@ launcher/
     bktr.rs          update RomFS as a patch over the base: IndirectStorage + per-range CTR (AesCtrEx)
   src/langs.rs     translation downloads from the translators' GitHub releases
   src/saves.rs     the save manager: the save's slots, backups, restore/import/export, several saves (profiles)
+  src/mods.rs      mods: the folders in data\mods, their order and on/off, adding from a folder or .zip
   src/music.rs     the music player: the Music Box's tracks from the game data, as Ogg Opus for the page; its settings
                    (music.json)
   src/history.rs   the Version history tab: CHANGELOG.md embedded at build time, plus newer GitHub releases
@@ -134,4 +135,5 @@ On Linux and macOS there is no portable home: the home is `OpenCatbox` in the us
 - Android: the launcher starts the game as a separate program, which Android does not allow, so setup has to move
   into the app. The plan: `research/docs/android-port.md` (Linux and macOS: `research/docs/linux-macos-port.md`).
 - Code signing (Authenticode) of the Setup, so SmartScreen stops warning about it.
-- Mods: a Mods tab to turn mods on and off. The plan: `research/docs/modkit.md`.
+- Mods: the Mods tab and `--mod` exist on the `modkit` branch; the rest of the modkit is to come. The plan:
+  `research/docs/modkit.md`.

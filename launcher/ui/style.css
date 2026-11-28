@@ -316,6 +316,8 @@ select {
 .slots b { color: var(--gold-light); font-weight: 600; margin-right: 8px; }
 .card .card-side.row { flex-direction: row; align-items: center; grid-row: 1 / span 2; min-width: 0; }
 .card h4 .auto { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; color: var(--ink-dim); }
+.card p.warn { color: var(--gold-light); }
+.card.mod.off h4, .card.mod.off p { opacity: 0.55; }
 
 /* Version history */
 .history { display: grid; gap: 14px; margin-top: 8px; }
