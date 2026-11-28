@@ -2,6 +2,12 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Discord status:** with Discord open, your profile shows the episode and chapter you are reading. Turn it off with
+  **Discord status** in Config → PC.
+- The game no longer risks running out of stack space when it starts on Windows.
+
 ## v0.3.1 — 2026-11-07
 
 - **Several saves:** pick which save to play with on the Play screen. **New save…** starts the game from the

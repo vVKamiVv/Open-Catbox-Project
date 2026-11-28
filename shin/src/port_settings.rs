@@ -66,6 +66,8 @@ pub struct PortSettings {
     pub bottom_confirms: bool,
     /// The remapped controls: action name to inputs (see [`crate::bindings`]); actions not here keep their defaults
     pub bindings: BTreeMap<String, Vec<String>>,
+    /// Discord shows the episode and chapter being played (see [`crate::discord`])
+    pub discord: bool,
 }
 
 impl PortSettings {
@@ -78,6 +80,7 @@ impl PortSettings {
         button_prompts: ButtonPrompts::Auto,
         bottom_confirms: false,
         bindings: BTreeMap::new(),
+        discord: true,
     };
 
     /// What the window is asked for
