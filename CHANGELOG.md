@@ -2,6 +2,10 @@
 
 What changed in each release.
 
+## Unreleased
+
+- Discord status: the button to this project now reads **Github**.
+
 ## v0.3.2 — 2026-11-28
 
 - **Discord status:** with Discord open, your profile shows the episode and chapter you are reading, and a button to
