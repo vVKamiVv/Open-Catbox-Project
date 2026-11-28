@@ -311,6 +311,12 @@ impl LayeredAssetIo {
         Ok(())
     }
 
+    /// A folder above every layer so far: it wins over them
+    pub fn try_with_dir_on_top(&mut self, dir_path: impl AsRef<Path>) -> Result<()> {
+        self.io.insert(0, AssetIo::new_dir(dir_path)?);
+        Ok(())
+    }
+
     pub fn try_with_rom(&mut self, rom_path: impl AsRef<Path>) -> Result<()> {
         self.with(AssetIo::new_rom(rom_path)?);
         Ok(())
@@ -355,6 +361,37 @@ fn resolve_parent_dirs(path: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn mods_win_over_the_translation_and_the_data_first_given_on_top() {
+        let root = std::env::temp_dir().join(format!("shin-mods-{}", std::process::id()));
+        let file = |dir: &str, text: &str| {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            std::fs::write(root.join(dir).join("a.txt"), text).unwrap();
+        };
+        file("assets/data", "data");
+        file("lang/patch", "patch");
+        file("mod1", "mod1");
+        file("mod2", "mod2");
+        std::fs::write(root.join("mod2").join("b.txt"), "mod2 only").unwrap();
+
+        let read = |mods: &[std::path::PathBuf], path: &str| {
+            let (io, _) = super::super::locate::locate_assets(
+                Some(&root.join("assets")),
+                Some(&root.join("lang")),
+                mods,
+            )
+            .unwrap();
+            String::from_utf8(io.read_file(path).unwrap().read_all_sync()).unwrap()
+        };
+        let mods = [root.join("mod1"), root.join("mod2")];
+        assert_eq!(read(&mods, "/a.txt"), "mod1");
+        assert_eq!(read(&mods, "/b.txt"), "mod2 only");
+        assert_eq!(read(&[], "/a.txt"), "patch");
+        // a missing mod folder is skipped
+        assert_eq!(read(&[root.join("gone")], "/a.txt"), "patch");
+        std::fs::remove_dir_all(&root).ok();
+    }
+
     #[test]
     fn resolve_parent_dirs() {
         assert_eq!(

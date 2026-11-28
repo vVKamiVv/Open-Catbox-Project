@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::bail;
-use tracing::{debug, instrument, trace};
+use tracing::{debug, info, instrument, trace, warn};
 
 use crate::asset::system::LayeredAssetIo;
 
@@ -73,10 +73,14 @@ fn try_assets_directory(
 ///
 /// The "patch" directory and "patch.rom" are looked for in `patch_dir` (`--patch-dir`) when given, else in the asset
 /// directory. A `patch_dir` without them (the untranslated Japanese) leaves the data alone.
+///
+/// `mods` (`--mod`, port-only) are folders laid out like the game's data, layered above everything, the first above
+/// the rest (`research/docs/modkit.md`).
 #[allow(clippy::match_result_ok)]
 pub fn locate_assets(
     cli_assets: Option<&Path>,
     patch_dir: Option<&Path>,
+    mods: &[PathBuf],
 ) -> anyhow::Result<(LayeredAssetIo, PathBuf)> {
     // First, try the assets directory specified on the command line
     // Then, try the assets directory specified in the environment
@@ -112,7 +116,14 @@ pub fn locate_assets(
     }
 
     for path in try_list.iter() {
-        if let Some(result) = try_assets_directory(path, patch_dir)? {
+        if let Some(mut result) = try_assets_directory(path, patch_dir)? {
+            // the last given goes on first, so the first given ends up on top
+            for dir in mods.iter().rev() {
+                match result.try_with_dir_on_top(dir) {
+                    Ok(()) => info!("Using the mod {:?}", dir),
+                    Err(err) => warn!("Cannot use the mod {:?}: {}", dir, err),
+                }
+            }
             return Ok((result, path.clone()));
         }
     }

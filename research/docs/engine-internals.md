@@ -1340,6 +1340,7 @@ All behind command-line flags (`shin --help`, `shin/src/cli.rs`); without them a
 | `--unsafe-entry-point <addr>` | starts the VM at an address (the start-up block is skipped, so sprites and the box come out wrong) | `adv/mod.rs` |
 | `--savedata <file>` | another save file; `settings.json` then sits beside it | `savedata.rs`, `port_settings.rs` |
 | `--settings <file>` | another settings file (the launcher passes one shared by all its saves) | `cli.rs`, `app.rs` (`initial_display`) |
+| `--mod <folder>` | a mod: a folder laid out like the game's data, layered above the language; repeatable, the first above the rest | `cli.rs`, `asset/system/locate.rs` |
 | `--fullscreen` | borderless fullscreen for this run, not saved (§18) | `app.rs` |
 
 `RUST_LOG` (for example `warn,shin=debug,shin_video=debug`) sets the log level. A background thread checks every
