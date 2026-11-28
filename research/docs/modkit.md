@@ -1,7 +1,7 @@
 # Modkit: the plan
 
 Whether players can make mods for the port, what is in the way, and the order to do it in. Written 2026-11-28; nothing
-of it is built yet. File references are as of v0.3.2.
+of it is built yet. File references are as of v0.3.2. The decisions are at the end.
 
 A mod here means anything that changes what the game shows or plays without changing the engine: pictures, sprites,
 music, voices, movies, text, and at the far end the script itself. Engine changes stay Rust code in this repository.
@@ -48,7 +48,8 @@ came out byte for byte. The other 125 are message texts stored with a different 
   `mod.json`: name, author, version, description.
 - The game layers the enabled mods above the language (`--mod <folder>`, repeatable, highest first), using the same
   `try_with_dir` the patch folder uses.
-- A **Mods** tab in the launcher: the installed mods, on/off, their order, "Open folder", and adding one from a `.zip`.
+- A **Mods** tab in the launcher: the installed mods, on/off, their order, "Open folder", and adding one from a `.zip`
+  or a folder.
 
 ### 2. Common formats in
 
@@ -62,7 +63,7 @@ The engine is ours, so it can accept common formats where a mod puts them, inste
   folder in works.
 - **Movies** are already `.mp4`; masks and fonts last (few files, rarely modded).
 
-`sdu` gains matching `encode` commands later, for mods that should also run on the original engine.
+Mods run on the port only (decision 2), so `sdu` needs no `encode` commands for now.
 
 ### 3. Text mods
 
@@ -98,11 +99,11 @@ The engine is ours, so it can accept common formats where a mod puts them, inste
 - **Translations.** A script mod is made against one language's `main.snr`; it is marked with that language and
   refused with another.
 
-## Open questions
+## Decisions (2026-11-28)
 
-These are for the maintainer to decide before work starts:
-
-1. Which steps make the first release: 1 to 3 (pictures, sound, sprites, text) cover most mods.
-2. Whether mods should also run on the original engine (needs the `encode` commands), or only on the port.
-3. Whether the launcher should list and download mods from somewhere (like the translations), or only install from
-   files.
+1. **The whole workflow before the first release.** Steps 1 to 5, script mods included, ship together; no partial
+   modkit is released.
+2. **Mods run on the port only.** Nothing has to work on the original engine yet, so mods use the common formats of
+   step 2 and `sdu` gets no `encode` commands. This can be revisited later.
+3. **Installed from files only.** The Mods tab adds a mod from a `.zip` or a folder the player picks; there is no
+   download list, as no mods exist yet.
