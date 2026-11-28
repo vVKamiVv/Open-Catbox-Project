@@ -108,6 +108,7 @@ data/
       patch.rom              the 1.0.3 Japanese script fixes
       exefs/main             (no .ips)
       version.txt            "1.0.3"
+  mods/<name>/               the installed mods (below), each laid out like the game's data
   logs/shin.log              output of the last game run
 ```
 
@@ -135,13 +136,36 @@ The English translations are never bundled; they are downloaded from their autho
 The launcher runs, from `shin.exe`'s own folder:
 
 ```
-shin.exe --assets-dir <data> --patch-dir <data>\languages\<lang> --exefs <data>\languages\<lang>\exefs --savedata <the picked save> --settings <home>\saves\settings.json [--fullscreen]
+shin.exe --assets-dir <data> --patch-dir <data>\languages\<lang> --exefs <data>\languages\<lang>\exefs --savedata <the picked save> --settings <home>\saves\settings.json [--fullscreen] [--mod <data>\mods\<name> ...]
 ```
 
 `--fullscreen` is added when the launcher's Fullscreen setting is on: the game then starts in borderless fullscreen
 for that run (F11 still toggles it, and the game's own PC tab is left as it was). How the game uses these folders is
 in [engine-internals.md](engine-internals.md) §20. `shin.exe` is looked for next to the launcher (where installing
 puts it), then, in builds from source, in `target\release\` of the checkout.
+
+## Mods
+
+Not released yet: the modkit ships once its whole workflow is done ([modkit.md](modkit.md)).
+
+The **Mods** tab lists the folders in `data\mods\`. A mod is a folder laid out like the game's data
+(`picture\…`, `bgm\…`), whose files replace the game's, with an optional `mod.json`:
+
+```json
+{ "name": "Blue menus", "author": "Someone", "version": "1.0", "description": "Recolours the system menu." }
+```
+
+- **Add folder…** copies a folder in; **Add .zip…** unpacks an archive, dropping a single folder that holds
+  everything (as zipping a mod's folder makes). Archive paths that would leave the mod's folder are refused. The
+  mod is named after the folder or archive, copied into a staging folder and moved in when complete, and goes on
+  top, turned on.
+- Each mod can be turned off, moved up or down, or removed (its folder is deleted, after asking; not while the game
+  runs). The order and the on/off are kept in `launcher.json` (`mods`); folders put in `mods\` by hand appear at the
+  bottom, turned on.
+- **Play** passes the mods turned on as `--mod`, top first. The game layers them above the language, the top one
+  above the rest, so where two replace the same file the higher one wins; a mod covered that way says which mod
+  above it replaces some of its files. A missing folder is skipped with a warning in the log.
+- Code: `launcher/src/mods.rs`; the game side in `shin/src/asset/system/locate.rs`.
 
 ## Settings and logs
 

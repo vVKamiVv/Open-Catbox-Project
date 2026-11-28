@@ -250,7 +250,7 @@ pub fn profiles(main: &Path) -> Vec<Profile> {
 }
 
 /// A name that is also a valid folder name on every system
-fn valid_name(name: &str) -> Result<&str, String> {
+pub(crate) fn valid_name(name: &str) -> Result<&str, String> {
     let name = name.trim();
     let bad = name.is_empty()
         || name.chars().count() > 40

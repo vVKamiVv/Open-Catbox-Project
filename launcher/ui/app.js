@@ -457,6 +457,126 @@ window.addEventListener("focus", () => {
   if (!$("#view-saves").hidden) loadSaves();
 });
 
+// --- Mods ---
+
+let modList = [];
+
+async function loadMods() {
+  modList = await invoke("mods_list");
+  const list = $("#mod-list");
+  list.replaceChildren(...modList.map((mod, i) => {
+    const card = document.createElement("div");
+    card.className = "card mod" + (mod.on ? "" : " off");
+    const title = document.createElement("h4");
+    title.textContent = mod.name;
+    if (mod.version) {
+      const version = document.createElement("small");
+      version.className = "auto";
+      version.textContent = ` ${mod.version}`;
+      title.append(version);
+    }
+    const about = document.createElement("p");
+    const files = `${mod.files} file${mod.files === 1 ? "" : "s"}`;
+    about.textContent = [mod.author && `By ${mod.author}`, files].filter(Boolean).join(" · ");
+    const lines = [about];
+    if (mod.description) {
+      const text = document.createElement("p");
+      text.textContent = mod.description;
+      lines.push(text);
+    }
+    for (const warning of [
+      mod.covered_by.length && `Some of its files are replaced by ${mod.covered_by.join(", ")}, above it.`,
+      mod.problem,
+    ].filter(Boolean)) {
+      const p = document.createElement("p");
+      p.className = "warn";
+      p.textContent = warning;
+      lines.push(p);
+    }
+
+    const side = document.createElement("div");
+    side.className = "card-side row";
+    const toggle = document.createElement("label");
+    toggle.className = "switch";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = mod.on;
+    box.setAttribute("aria-label", `Use ${mod.name}`);
+    box.addEventListener("change", () => {
+      mod.on = box.checked;
+      modsAction(saveMods, "");
+    });
+    const track = document.createElement("span");
+    track.className = "switch-track";
+    track.setAttribute("aria-hidden", "true");
+    toggle.append(box, track);
+    const button = (label, title, action, disabled = false) => {
+      const b = document.createElement("button");
+      b.className = "btn ghost small";
+      b.textContent = label;
+      b.title = title;
+      b.setAttribute("aria-label", title);
+      b.disabled = disabled;
+      b.addEventListener("click", action);
+      return b;
+    };
+    side.append(
+      toggle,
+      button("↑", "Move up", () => moveMod(i, -1), i === 0),
+      button("↓", "Move down", () => moveMod(i, 1), i === modList.length - 1),
+      button("Remove", `Remove ${mod.name}`, () => removeMod(mod)),
+    );
+    card.append(title, side, ...lines);
+    return card;
+  }));
+  if (!modList.length) {
+    const none = document.createElement("p");
+    none.className = "note";
+    none.textContent = "No mods yet. Add one from a folder or a .zip.";
+    list.append(none);
+  }
+}
+
+function saveMods() {
+  return invoke("save_mods", { order: modList.map((m) => ({ id: m.id, on: m.on })) });
+}
+
+// runs `action`, says `done` (or done(result)) or the error, and shows the new list
+async function modsAction(action, done) {
+  const msg = $("#mods-msg");
+  try {
+    const result = await action();
+    say(msg, typeof done === "function" ? done(result) : done, "ok");
+  } catch (e) {
+    say(msg, String(e), "error");
+  }
+  await loadMods();
+}
+
+function moveMod(i, by) {
+  [modList[i], modList[i + by]] = [modList[i + by], modList[i]];
+  modsAction(saveMods, "");
+}
+
+async function removeMod(mod) {
+  const sure = await dialog.ask(`Remove the mod "${mod.name}"? Its files are deleted from the mods folder.`,
+    { title: "Remove mod", kind: "warning", okLabel: "Remove", cancelLabel: "Cancel" });
+  if (sure) modsAction(() => invoke("remove_mod", { id: mod.id }), `Removed ${mod.name}.`);
+}
+
+async function addMod(from) {
+  if (!from) return;
+  say($("#mods-msg"), "Adding…");
+  modsAction(() => invoke("add_mod", { from }), (id) => `Added ${id}.`);
+}
+
+$("#mod-add-folder").addEventListener("click", async () =>
+  addMod(await dialog.open({ directory: true, title: "Choose the mod's folder" })));
+$("#mod-add-zip").addEventListener("click", async () =>
+  addMod(await dialog.open({ title: "Choose the mod's .zip", filters: [{ name: "Zip archive", extensions: ["zip"] }] })));
+$("#mods-open").addEventListener("click", () =>
+  invoke("mods_folder").then((dir) => opener.revealItemInDir(dir)).catch((e) => say($("#mods-msg"), String(e), "error")));
+
 // --- Launcher updates ---
 
 let pendingUpdate = null;
@@ -773,6 +893,7 @@ $$(".nav button").forEach((btn) => btn.addEventListener("click", () => {
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${btn.dataset.view}`));
   if (btn.dataset.view === "history") loadHistory();
   if (btn.dataset.view === "saves") loadSaves();
+  if (btn.dataset.view === "mods") loadMods();
 }));
 
 // links open in the browser, never inside the launcher window

@@ -1,7 +1,7 @@
 # Modkit: the plan
 
-Whether players can make mods for the port, what is in the way, and the order to do it in. Written 2026-11-28; nothing
-of it is built yet. File references are as of v0.3.2. The decisions are at the end.
+Whether players can make mods for the port, what is in the way, and the order to do it in. Written 2026-11-28;
+progress is under "Status" below. File references are as of v0.3.2. The decisions are at the end.
 
 A mod here means anything that changes what the game shows or plays without changing the engine: pictures, sprites,
 music, voices, movies, text, and at the far end the script itself. Engine changes stay Rust code in this repository.
@@ -84,6 +84,15 @@ Mods run on the port only (decision 2), so `sdu` needs no `encode` commands for 
 
 - A modding guide on the website: extracting, the folder layout, what each format needs.
 - An example mod of the port's own making (a recoloured menu picture and one changed line), with no game files in it.
+
+## Status
+
+Work happens on the `modkit` branch and stays unreleased until all five steps are done (decision 1).
+
+- **Step 1, mod folders: done (2026-11-28).** `--mod <folder>` (repeatable, first on top) layers folders above the
+  language (`locate.rs`, `LayeredAssetIo::try_with_dir_on_top`); the launcher's Mods tab adds mods from a folder or
+  a `.zip`, turns them on and off, orders and removes them, and says which mods replace files of the ones below
+  (`launcher/src/mods.rs`; launcher.md, Mods). Mods still need the game's own formats until step 2.
 
 ## Risks
 
