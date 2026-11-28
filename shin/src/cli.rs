@@ -18,6 +18,10 @@ pub struct Cli {
     /// directory itself. Without a `patch.rom` there (the original Japanese), `data.rom` is used alone.
     #[clap(long)]
     pub patch_dir: Option<PathBuf>,
+    /// A mod: a folder laid out like the game's data, whose files replace the game's. Repeatable; the first given wins
+    /// over the later ones, and all of them over the translation
+    #[clap(long = "mod")]
+    pub mods: Vec<PathBuf>,
     /// A folder with the game's executable (`main`) and a translation's `.ips` patches, for the texts the engine
     /// keeps there; by default `SHIN_EXEFS`, or an `exefs` folder next to the assets
     #[clap(long)]
