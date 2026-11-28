@@ -380,6 +380,13 @@ const ITEMS: &[ItemDef] = &[
         get: |_| port_settings::get().bottom_confirms as u8,
         set: |_, v| port_settings::update(|s| s.bottom_confirms = v == 1),
     },
+    ItemDef {
+        page: PC_PAGE,
+        label: Label::Text(Text("Discord status", "Discordに表示")),
+        kind: Kind::Buttons(OFF_ON),
+        get: |_| port_settings::get().discord as u8,
+        set: |_, v| port_settings::update(|s| s.discord = v != 0),
+    },
     // the Controls screen
     ItemDef {
         page: PC_PAGE,

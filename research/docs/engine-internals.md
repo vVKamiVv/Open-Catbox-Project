@@ -1183,8 +1183,8 @@ JSON, read at startup and rewritten whenever a value changes; `SAVEDATA` keeps t
 original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`), `window_size` (logical
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
 (0 = none, 30/60/120/144/240), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
-`switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below) and `bindings` (the remapped controls,
-below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
+`switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
+below) and `discord` (Discord status, below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
 writing it; F11 toggles windowed/borderless and is saved. The touch effects stay the save's own setting (v17, the
 Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` (`DisplaySettings`).
 
@@ -1201,10 +1201,18 @@ lettering between them, and its label in Cinzel. The labels and option words are
 art's lettering, with its soft shadow, their capitals centred 46 px down the 88 px row as the art's are
 (`shin/src/ui/serif.rs`: rasterised with ab_glyph at twice the virtual size, fonts in `shin/fonts`, SIL OFL). Japanese,
 which these faces lack, uses the system font. Window mode and supersampling are rows of the existing buttons with text, V-Sync uses the
-art's Off/On, window size, frame cap and button prompts are one wide button stepped by left/right or by tapping its
+art's Off/On, as does Discord status, window size, frame cap and button prompts are one wide button stepped by left/right or by tapping its
 halves, and "Controls…" (A or a tap) opens the Controls screen. The PC tab is taller than the 666 px view, so its
 list is clipped and scrolls to the cursor. Sounds, keys, pad and touch behave as on the other tabs; Reset also
 resets these (not `bindings`).
+
+**Discord status.** With Discord open on the same computer, the player's profile shows the piece and chapter being
+played, the two lines the save slots show (`SAVEINFO`, as committed by AUTOSAVE: "Episode1 Legend of the golden
+witch", "Arrival at Rokkenjima"), "In the menus" elsewhere (with the gallery's name in one), and the time since the
+game started (`shin/src/discord.rs`). The game checks once a second and sends only changes, from a thread of its own
+over Discord's local IPC socket (`\\.\pipe\discord-ipc-N`; `discord-ipc-N` in `$XDG_RUNTIME_DIR` or the temporary
+folder, also Flatpak's and Snap's, elsewhere), and tries again every 15 seconds when Discord is not running. Off
+(`discord: false`) clears the status. Shown as the Discord application in `CLIENT_ID`, with its art asset `logo`.
 
 **Bindings.** Every `AppAction` reads a list of inputs (`shin/src/bindings.rs`; `AppAction::lower` goes through
 it): keys by winit's names (`KeyS`, `F5`, `Space`), `MouseRight`/`MouseMiddle`/`WheelUp`/`WheelDown` (the left

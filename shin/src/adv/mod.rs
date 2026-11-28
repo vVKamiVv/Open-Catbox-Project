@@ -582,6 +582,11 @@ impl Adv {
         true
     }
 
+    /// The piece and chapter as the save slots name them (what the last AUTOSAVE committed)
+    pub fn save_info(&self) -> &[String; 2] {
+        &self.vm_state.save_info.info
+    }
+
     /// The save file's contents
     pub fn save_data(&self) -> &SaveData {
         &self.vm_state.global

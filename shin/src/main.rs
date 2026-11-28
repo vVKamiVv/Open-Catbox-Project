@@ -23,6 +23,7 @@ mod bindings;
 mod capture;
 mod character_box;
 mod cli;
+mod discord;
 mod export;
 mod fps_counter;
 mod layer;

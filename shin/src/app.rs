@@ -52,7 +52,7 @@ use crate::{
         PreRenderContext,
         overlay::{OverlayManager, OverlayVisitable},
     },
-    port_settings, savedata,
+    discord, port_settings, savedata,
     update::UpdateContext,
     wiper::{mask::MaskWiperImpl, timed::TimedWiper},
 };
@@ -120,6 +120,8 @@ pub struct App {
     idle_bgm: Option<BgmPlayer>,
     /// The save data while the bridge plays, which has none of its own
     bridge_global: Option<SaveData>,
+    /// What Discord shows
+    presence: discord::Presence,
     /// What a new adventure screen is built from
     adv_assets: AdvAssets,
     capture_dir: PathBuf,
@@ -223,6 +225,7 @@ impl ShinApp for App {
                 fade,
                 idle_bgm: None,
                 bridge_global: None,
+                presence: discord::Presence::start(),
                 play_frames: None,
                 load_problem,
                 adv_assets,
@@ -349,6 +352,7 @@ impl ShinApp for App {
             fade: None,
             idle_bgm: None,
             bridge_global: None,
+            presence: discord::Presence::start(),
             play_frames: None,
             load_problem,
             adv_assets,
@@ -597,6 +601,9 @@ impl ShinApp for App {
         if write {
             self.write_save();
         }
+        let scene = &self.scene;
+        self.presence
+            .update(|| port_settings::get().discord.then(|| scene.activity()));
         let frames = update_context.delta_ticks.as_f32();
         if quit {
             // as closing the window: the save is written first
@@ -1052,6 +1059,26 @@ enum Scene {
 }
 
 impl Scene {
+    /// What Discord shows: in the story, the piece and chapter as the save slots name them
+    fn activity(&self) -> discord::Activity {
+        let (details, state) = match self {
+            Scene::Adv(adv) => {
+                let [piece, chapter] = adv.save_info();
+                (piece.as_str(), chapter.as_str())
+            }
+            Scene::Bridge(_) => ("Starting a new game", ""),
+            Scene::MusicBox(_) => ("In the menus", "Music Box"),
+            Scene::MovieBox(_) => ("In the menus", "Movie Box"),
+            Scene::PictureBox(_) => ("In the menus", "Picture Box"),
+            Scene::CharacterBox(_) => ("In the menus", "Character Box"),
+            Scene::TitleDemo(_) | Scene::Title(_) | Scene::ScenarioSelect(_) => ("In the menus", ""),
+        };
+        discord::Activity {
+            details: details.to_string(),
+            state: state.to_string(),
+        }
+    }
+
     /// The scene's music player, for the next one; the scenes without music hand back the app's (`idle`)
     fn take_bgm_from(
         &mut self,

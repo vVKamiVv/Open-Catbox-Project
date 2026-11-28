@@ -51,6 +51,7 @@ comments at the top of the named file.
 | Touch effect (`ui/touch_effect.rs`) | EI §17.2; module doc | documented | documented |
 | Port settings and the PC tab (`port_settings.rs`) | EI §18; module doc | documented | documented |
 | Window modes, supersampling, frame cap | EI §18 (Rendering); `shin-window/src/lib.rs` module doc | documented | documented |
+| Discord status (`discord.rs`, v0.3.2) | EI §18; module doc; README | – | documented |
 | Frame-rate independence | EI §18 | documented | documented |
 | `--capture-messages` (`capture.rs`) | EI §21; alignment-plan.md; reverse-engineering-guide.md; module doc | partial | documented |
 | Dev overlays and time control (`--dev`, `render/overlay.rs`) | EI §21; README | partial | documented |
@@ -108,9 +109,9 @@ comments at the top of the named file.
 | | Documented | Partial | Missing |
 |---|---|---|---|
 | Before | 42 | 20 | 6 |
-| Now | 70 | 1 | 0 |
+| Now | 71 | 1 | 0 |
 
-71 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
+72 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
 stale).
 
 ## Not implemented, and documented as such
