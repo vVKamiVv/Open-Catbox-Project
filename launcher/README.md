@@ -134,3 +134,4 @@ On Linux and macOS there is no portable home: the home is `OpenCatbox` in the us
 - Android: the launcher starts the game as a separate program, which Android does not allow, so setup has to move
   into the app. The plan: `research/docs/android-port.md` (Linux and macOS: `research/docs/linux-macos-port.md`).
 - Code signing (Authenticode) of the Setup, so SmartScreen stops warning about it.
+- Mods: a Mods tab to turn mods on and off. The plan: `research/docs/modkit.md`.

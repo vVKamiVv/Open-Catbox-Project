@@ -10,6 +10,7 @@ from the original executable; these files record how, so anyone can check or ext
 | `docs/architecture.md` | How the port is put together: the crates, one frame from input to present, assets, saving, threads |
 | `docs/coverage.md` | Every crate and subsystem, and where it is documented |
 | `docs/launcher.md` | The launcher step by step: setup from the dump, languages, installing, updating, uninstalling |
+| `docs/linux-macos-port.md`, `docs/android-port.md`, `docs/modkit.md` | Plans: the Linux and macOS port (done), Android, and mods |
 | `docs/alignment-plan.md` | The audit's findings and what was done about them, the effects compared with the original, and the port's measured accuracy |
 | `docs/audit/` | The November 2026 audit's four reports (commands, layers, text, systems), with addresses for every claim |
 | `docs/reverse-engineering-guide.md` | Setup (Ghidra + SwitchLoader, headless scripts, shader decompilation) and workflow |
