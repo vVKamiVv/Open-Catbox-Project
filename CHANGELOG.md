@@ -2,10 +2,10 @@
 
 What changed in each release.
 
-## Unreleased
+## v0.3.2 — 2026-11-28
 
-- **Discord status:** with Discord open, your profile shows the episode and chapter you are reading. Turn it off with
-  **Discord status** in Config → PC.
+- **Discord status:** with Discord open, your profile shows the episode and chapter you are reading, and a button to
+  this project. Turn it off with **Discord status** in Config → PC.
 - The game no longer risks running out of stack space when it starts on Windows.
 
 ## v0.3.1 — 2026-11-07

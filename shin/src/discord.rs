@@ -19,6 +19,8 @@ use tracing::{debug, info};
 
 /// The Discord application named on the profile ("Playing …"), whose art assets hold `logo`
 const CLIENT_ID: &str = "1576283037090586906";
+/// The profile's button
+const REPO: &str = "https://github.com/vVKamiVv/Open-Catbox-Project";
 const RETRY: Duration = Duration::from_secs(15);
 /// Discord's limit for the two lines
 const MAX_CHARS: usize = 128;
@@ -205,6 +207,8 @@ fn set_activity(
         let mut v = json!({
             "timestamps": { "start": started },
             "assets": { "large_image": "logo", "large_text": "Open Catbox" },
+            // others see it on the profile; Discord does not show your own buttons to you
+            "buttons": [{ "label": "Open Catbox Project", "url": REPO }],
         });
         // Discord refuses empty lines
         for (key, text) in [("details", &a.details), ("state", &a.state)] {
@@ -380,6 +384,7 @@ mod tests {
         );
         assert_eq!(activities[0].1.get("state"), None);
         assert_eq!(activities[0].1["timestamps"]["start"], 1000);
+        assert_eq!(activities[0].1["buttons"][0]["url"], REPO);
         assert_eq!(activities[1].1, Value::Null);
     }
 }

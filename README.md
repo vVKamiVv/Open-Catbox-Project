@@ -46,7 +46,8 @@ command, effect and transition the game uses is implemented.
 ### Extras over the Switch version
 
 - **PC settings**: window mode and size, V-Sync, frame-rate cap, supersampling.
-- **Discord status**: your Discord profile shows the episode and chapter you are reading. Turn it off in
+- **Discord status**: your Discord profile shows the episode and chapter you are reading, with a link to
+  this project. Turn it off in
   **Config → PC**.
 - **Rebindable controls** for keyboard, mouse and controller, with Xbox, PlayStation and Switch button prompts.
 - **Save from the galleries**: pictures, music, movies and character sprites.
