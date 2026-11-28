@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use tracing::{debug, info};
 
 /// The Discord application named on the profile ("Playing …"), whose art assets hold `logo`
-const CLIENT_ID: &str = "";
+const CLIENT_ID: &str = "1576283037090586906";
 const RETRY: Duration = Duration::from_secs(15);
 /// Discord's limit for the two lines
 const MAX_CHARS: usize = 128;
