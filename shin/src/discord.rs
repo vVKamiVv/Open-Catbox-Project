@@ -208,7 +208,7 @@ fn set_activity(
             "timestamps": { "start": started },
             "assets": { "large_image": "logo", "large_text": "Open Catbox" },
             // others see it on the profile; Discord does not show your own buttons to you
-            "buttons": [{ "label": "Open Catbox Project", "url": REPO }],
+            "buttons": [{ "label": "Github", "url": REPO }],
         });
         // Discord refuses empty lines
         for (key, text) in [("details", &a.details), ("state", &a.state)] {

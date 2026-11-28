@@ -1209,7 +1209,7 @@ resets these (not `bindings`).
 **Discord status.** With Discord open on the same computer, the player's profile shows the piece and chapter being
 played, the two lines the save slots show (`SAVEINFO`, as committed by AUTOSAVE: "Episode1 Legend of the golden
 witch", "Arrival at Rokkenjima"), "In the menus" elsewhere (with the gallery's name in one), the time since the
-game started, and an "Open Catbox Project" button to the repository, which Discord shows to others only
+game started, and a "Github" button to the repository, which Discord shows to others only
 (`shin/src/discord.rs`). The game checks once a second and sends only changes, from a thread of its own
 over Discord's local IPC socket (`\\.\pipe\discord-ipc-N`; `discord-ipc-N` in `$XDG_RUNTIME_DIR` or the temporary
 folder, also Flatpak's and Snap's, elsewhere), and tries again every 15 seconds when Discord is not running. Off
