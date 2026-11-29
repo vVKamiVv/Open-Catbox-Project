@@ -1,7 +1,8 @@
 # The Linux and macOS packages of a release: once the release is published (with the Windows Setup and latest.json
 # from launcher/scripts/release.ps1), this builds the AppImage, .deb and .rpm on Linux and the .dmg (and the updater's
 # .app.tar.gz) on macOS, signs the update files with the updater key, uploads them to the release under stable names,
-# and adds their entries to the release's latest.json.
+# and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, as sdu-linux.tar.gz and
+# sdu-macos.tar.gz (the Windows sdu-windows.zip comes from release.ps1).
 #
 # Secrets: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD, the updater key that release.ps1 uses.
 
@@ -64,6 +65,10 @@ jobs:
           cp $b/deb/*.deb.sig out/OpenCatbox-amd64.deb.sig
           cp $b/rpm/*.rpm out/OpenCatbox-x86_64.rpm
           cp $b/rpm/*.rpm.sig out/OpenCatbox-x86_64.rpm.sig
+      - name: sdu, the modding tool
+        run: |
+          cargo build --profile dist -p sdu
+          tar -czf out/sdu-linux.tar.gz -C target/dist sdu
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -100,6 +105,13 @@ jobs:
           cp $b/dmg/*.dmg out/OpenCatbox-macOS.dmg
           cp $b/macos/*.app.tar.gz out/OpenCatbox-macOS.app.tar.gz
           cp $b/macos/*.app.tar.gz.sig out/OpenCatbox-macOS.app.tar.gz.sig
+      - name: sdu, the modding tool, for Apple Silicon and Intel
+        run: |
+          cargo build --profile dist -p sdu --target aarch64-apple-darwin
+          cargo build --profile dist -p sdu --target x86_64-apple-darwin
+          mkdir universal
+          lipo -create -output universal/sdu target/aarch64-apple-darwin/dist/sdu target/x86_64-apple-darwin/dist/sdu
+          tar -czf out/sdu-macos.tar.gz -C universal sdu
       - uses: actions/upload-artifact@v4
         with:
           name: macos
