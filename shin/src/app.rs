@@ -692,6 +692,17 @@ impl ShinApp for App {
         self.write_save();
     }
 
+    /// Android: to the background, where the system may end the app without warning, so the save is written as on
+    /// closing; the sound is silenced until it returns
+    fn suspended(&mut self) {
+        self.write_save();
+        self.audio_manager.set_muted(true);
+    }
+
+    fn resumed(&mut self) {
+        self.audio_manager.set_muted(false);
+    }
+
     #[tracing::instrument(skip_all)]
     fn render(&mut self, _context: RenderContext, pass: &mut RenderPass) {
         self.scene.render(pass);

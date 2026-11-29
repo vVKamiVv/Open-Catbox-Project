@@ -43,6 +43,16 @@ impl AudioManager {
         manager.play(data).expect("Failed to start playing audio")
     }
 
+    /// Silences all sound, or brings it back (the app is in the background on Android). shortcut: kira 0.9 cannot
+    /// pause its output, so the sounds go on silently meanwhile; pause the stream if a newer kira allows it
+    pub fn set_muted(&self, muted: bool) {
+        let volume = if muted { 0.0 } else { 1.0 };
+        self.manager
+            .lock()
+            .main_track()
+            .set_volume(volume, kira::tween::Tween::default());
+    }
+
     pub fn kira_manager(&self) -> &Mutex<kira::manager::AudioManager<OutputBackend>> {
         &self.manager
     }

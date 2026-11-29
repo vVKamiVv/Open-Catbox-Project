@@ -144,6 +144,13 @@ pub trait ShinApp: Sized {
 
     /// The window is being closed
     fn exiting(&mut self) {}
+
+    /// The app went to the background (Android): nothing is drawn until [`ShinApp::resumed`], and the system may end
+    /// the app meanwhile without warning, so what must survive is saved now
+    fn suspended(&mut self) {}
+
+    /// The app is back from the background
+    fn resumed(&mut self) {}
 }
 
 #[derive_where(Clone)]
@@ -459,6 +466,7 @@ fn finish_wgpu_init<A: ShinApp>(
         proxy,
         last_update: Instant::now(),
         next_frame: Instant::now(),
+        suspended: false,
         supersample: None,
         raw_input_state,
         input_state: ActionsState::new(),
@@ -550,6 +558,8 @@ enum WinitAppState<A: ShinApp> {
         last_update: Instant,
         /// When the frame cap lets the next frame start
         next_frame: Instant,
+        /// In the background (Android): no frames until resumed (the window's surface is gone)
+        suspended: bool,
         /// The canvas rendered larger, while supersampling
         supersample: Option<RenderTexture>,
         raw_input_state: RawInputAccumulator,
@@ -639,24 +649,19 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     };
                 }
             }
-            WinitAppState::WaitingForNonzeroSize { .. } => {
-                // this probably shouldn't happen
-                todo!()
-            }
-            WinitAppState::WaitingForWgpuInit { .. } => {
-                // this shouldn't happen.. I think
-                // TODO: figure out this out better when porting to Android or smth
-                todo!()
-            }
+            // back from the background while starting (Android): start-up goes on with the same window
+            state @ (WinitAppState::WaitingForNonzeroSize { .. }
+            | WinitAppState::WaitingForWgpuInit { .. }) => *self = state,
             WinitAppState::Operational {
                 proxy,
-                last_update,
-                next_frame,
+                last_update: _,
+                next_frame: _,
+                suspended: _,
                 supersample,
                 raw_input_state,
                 input_state,
                 mut context,
-                app,
+                mut app,
             } => {
                 context.render.surface = shin_render::init::surface_reinit(
                     &context.wgpu.instance,
@@ -670,10 +675,13 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     context.render.surface.set_vsync(false);
                 }
 
+                // the time away does not count as game time
+                app.resumed();
                 *self = WinitAppState::Operational {
                     proxy,
-                    last_update,
-                    next_frame,
+                    last_update: Instant::now(),
+                    next_frame: Instant::now(),
+                    suspended: false,
                     supersample,
                     raw_input_state,
                     input_state,
@@ -682,6 +690,15 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 };
             }
             WinitAppState::Poison => unreachable!(),
+        }
+    }
+
+    /// The app went to the background (Android): the window's surface is about to go, so drawing stops until
+    /// `resumed` makes a new one
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        if let WinitAppState::Operational { suspended, app, .. } = self {
+            *suspended = true;
+            app.suspended();
         }
     }
 
@@ -712,6 +729,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     proxy: _,
                     last_update: _,
                     next_frame: _,
+                    suspended: _,
                     supersample: _,
                     raw_input_state: _,
                     input_state: _,
@@ -812,6 +830,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     proxy: _,
                     last_update,
                     next_frame,
+                    suspended,
                     supersample,
                     raw_input_state,
                     input_state,
@@ -827,6 +846,9 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 else {
                     return;
                 };
+                if *suspended {
+                    return;
+                }
 
                 winit.hide_idle_cursor();
                 if let Some(fps) = winit.display.frame_cap {
@@ -1024,6 +1046,9 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if matches!(self, WinitAppState::Operational { suspended: true, .. }) {
+            return;
+        }
         let Some(winit) = self.winit() else {
             return;
         };
