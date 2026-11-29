@@ -1,0 +1,17 @@
+[package]
+name = "shin-android"
+version = "0.8.1"
+edition = "2024"
+description = "The game as an Android native library (research/docs/android-port.md)"
+repository = "https://github.com/vVKamiVv/Open-Catbox-Project"
+license = "MPL-2.0"
+authors = ["TruEKami"]
+publish = false
+
+# libshin_android.so, which Android's NativeActivity loads (android/AndroidManifest.xml)
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+shin = { path = "../shin" }
+winit = { workspace = true, features = ["android-native-activity"] }
