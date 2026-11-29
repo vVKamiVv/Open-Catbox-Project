@@ -13,6 +13,10 @@ impl Asset for Scenario {
         _name: &str,
         data: AssetDataAccessor,
     ) -> anyhow::Result<Self> {
-        Scenario::new(data.read_all().await.into())
+        let mut scenario = Scenario::new(data.read_all().await.into())?;
+        if let Some(texts) = crate::asset::texts::get() {
+            texts.apply_to_info_tables(scenario.info_tables_mut());
+        }
+        Ok(scenario)
     }
 }

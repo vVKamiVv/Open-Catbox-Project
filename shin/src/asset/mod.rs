@@ -13,6 +13,7 @@ pub mod movie;
 pub mod picture;
 mod scenario;
 pub mod system;
+pub mod texts;
 pub mod texture_archive;
 
 /// Common asset paths used in the game.

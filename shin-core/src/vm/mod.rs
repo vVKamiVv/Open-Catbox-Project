@@ -23,16 +23,21 @@ pub mod breakpoint;
 pub mod command;
 mod ctx;
 
+use std::sync::Arc;
+
 use anyhow::Result;
 pub use ctx::*;
 use smallvec::SmallVec;
 use tracing::{instrument, trace};
 
 use crate::{
-    format::scenario::{
-        InstructionReader, Scenario,
-        instruction_elements::CodeAddress,
-        instructions::{BinaryOperation, Instruction, UnaryOperation, UnaryOperationType},
+    format::{
+        scenario::{
+            InstructionReader, Scenario,
+            instruction_elements::CodeAddress,
+            instructions::{BinaryOperation, Instruction, UnaryOperation, UnaryOperationType},
+        },
+        text_table::TextTable,
     },
     vm::{
         breakpoint::{BreakpointHandle, CodeBreakpointSet},
@@ -76,6 +81,8 @@ pub struct Scripter {
     instruction_reader: InstructionReader,
     position: CodeAddress,
     breakpoints: CodeBreakpointSet,
+    /// Mods' texts put into the commands (port-only, `format::text_table`)
+    texts: Option<Arc<TextTable>>,
 }
 
 impl Scripter {
@@ -92,7 +99,13 @@ impl Scripter {
             instruction_reader: scenario.instruction_reader(scenario.entrypoint_address()),
             position: scenario.entrypoint_address(),
             breakpoints: CodeBreakpointSet::new(),
+            texts: None,
         }
+    }
+
+    /// Mods' texts to put into the lines, choices and chapter titles the script shows
+    pub fn set_texts(&mut self, texts: Option<Arc<TextTable>>) {
+        self.texts = texts.filter(|t| !t.is_empty());
     }
 
     /// Execute one instruction
@@ -247,7 +260,10 @@ impl Scripter {
                 self.instruction_reader.set_position(target);
             }
             Instruction::Command(command) => {
-                let command = command.into_runtime_form(&self.ctx);
+                let mut command = command.into_runtime_form(&self.ctx);
+                if let Some(texts) = &self.texts {
+                    texts.apply_to_command(&mut command, pc.0);
+                }
                 trace!(?pc, ?command, "command");
                 return Some(command);
             }

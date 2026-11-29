@@ -115,6 +115,46 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
   On the way, `sdu`'s picture and sprite decoders, the sprite bake and the galleries' saved pictures were one pixel
   off (each block's texture border pasted at its position), and the sprite tidy-up cleared each part's last drawn
   row and column: all now draw blocks as the game does (`picture::draw_block`).
+- **Step 3, text mods: done (2026-11-28).** A mod's `text.tsv` (at its root, as the language's `patch/` may also have)
+  changes texts without touching the script: one `key<TAB>text` per line, `#` for comments, `\n` for a line break,
+  the game's markup (`@r`, `@v…`) kept as the script has it. Every layer's table is read at startup and merged, a
+  higher mod's entry winning (`shin/src/asset/texts.rs`; the format in `shin-core/src/format/text_table.rs`).
+
+  | Key | Text | Applied in |
+  |---|---|---|
+  | `msg:<number>` | a line, by message number (what `--capture-messages` takes) | the script VM (`Scripter::set_texts`) |
+  | `choice:<address>`, `choice:<address>:<n>` | a choice's title and option `n` | the script VM |
+  | `chapter:<address>` | an episode or chapter title (`SAVEINFO`) | the script VM |
+  | `tip:<n>:title`, `tip:<n>:content` | tip `n` | the scenario's tables, when it loads |
+  | `char:<n>:<segment>:name`, `…:description` | the Characters screen | the scenario's tables |
+  | `music:<n>` | music track `n`'s title | the scenario's tables |
+  | `exe:<address>` | a text the engine keeps in its executable | `executable::text_at`, `text_at_pointer` |
+
+  Lines, choices and chapter titles are changed as the VM issues their commands, so playing, the backlog, loading
+  and the save slots all see the mod's text; the save-point count is untouched, so text mods keep saves working.
+  `sdu scenario export-text <main.snr> <text.tsv>` writes every key of the script with its current text (the English
+  script: 72,958 lines, 147 choice entries, 236 chapter titles, 68 tip entries, 876 character texts, 224 music
+  titles; no key twice). Checked: line 301 of Episode 1 shows a mod's text in the game; run on the real script, a
+  table changes a chapter title by address, a tip and a music title.
+
+  The executable's texts the port reads, for `exe:` keys:
+
+  | Address | English | Where |
+  |---|---|---|
+  | `710015b467` | `%dh %dm` (play time) | system menu |
+  | `7100164021` | `%dm` | system menu |
+  | `7100162ebe` | Go back to the title screen? | system menu |
+  | `710015c8eb` | Start reading from the selected line? | backlog |
+  | `710015dd4e`, `7100161aae`, `7100162105`, `7100163263`, `7100161ac7` | Current position, In-game position, Highlight position, Start, End | chapter list |
+  | `710015dd7a` | クイズ (the minigames' label) | chapter list |
+  | `710015fb2d`, `71001619f6`, `710015eedb` | Return to the last chapter?, Skip this chapter?, the Japanese skip-to-unread question | story |
+  | `7100162147`, `7100162fd0`, `7100162c2a`, `7100162c58`, `710015f8f8`, `71001632c1` | Place this bookmark…?, Move this bookmark…?, Continue reading…?, Remove this bookmark?, Unused bookmark, loading... | save menu |
+  | `710015f024` | Writing save data.@rPlease do not close the game. | saving |
+  | `710015f87a`, `7100161d8e` | Reset ALL settings to default?, the sleep notice | config |
+  | `7100161a50`, `7100161d57`, `7100163da3` | Yes, No, OK | dialogs |
+  | `710016468c`, `710016119c` | Start the game?, the "unlock all" warning | scenario select |
+  | `7100161ace`, `710015c930`, `710015f8dc` | damaged, newer and unreadable save notices | startup |
+  | `71001db528 + 8 × id`, evidence entries from `71001db270` | the murder mystery's testimonies and evidence (pointers) | `murderer/check.rs` |
 
 ## Risks
 

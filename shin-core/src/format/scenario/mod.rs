@@ -80,6 +80,11 @@ impl Scenario {
         &self.info_tables
     }
 
+    /// The tables to change, as mods' text tables do (`format::text_table`)
+    pub fn info_tables_mut(&mut self) -> &mut ScenarioInfoTables {
+        &mut self.info_tables
+    }
+
     pub fn raw(&self) -> &[u8] {
         &self.raw_data
     }
