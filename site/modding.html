@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modding · Open Catbox Project</title>
+  <meta name="description" content="How to make mods for Open Catbox: pictures, sprites, music, text and story changes.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <p class="notice"><strong>Wanted: a designer.</strong> The look of this website and of the launcher was made with AI as
+    a placeholder. Anyone who knows how is free, and encouraged, to replace it
+    (<a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/site">site/</a>,
+    <a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/launcher/ui">launcher/ui/</a>).</p>
+
+  <div class="page">
+    <header class="wrap topbar">
+      <a class="brand" href="./"><svg class="brand-mark" viewBox="180 190 664 620" aria-hidden="true"><path id="w" d="M520 470C560 330 700 200 850 210C930 216 900 330 840 400C790 460 660 500 530 500ZM528 510C640 520 760 570 770 680C778 760 690 790 630 730C580 680 545 600 522 530Z"/><use href="#w" transform="translate(1024 0) scale(-1 1)"/><ellipse cx="512" cy="520" rx="15" ry="118"/></svg>Open Catbox</a>
+      <nav class="nav" aria-label="Site">
+        <a href="./">Home</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="modding.html" aria-current="page">Modding</a>
+        <a href="credits.html">Credits</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="wrap hero guide">
+      <p class="kicker">Make your own</p>
+      <h1 class="display" style="font-size: clamp(36px, 7vw, 56px)">Modding</h1>
+      <p class="dim">A mod changes what the game shows or plays: pictures, sprites, music, voices, movies, text, even
+        the story. Mods work in Open Catbox only, not in the original game.</p>
+
+      <section class="panel">
+        <h3>A mod is a folder</h3>
+        <p>It holds only the files it changes, at the same paths as in the game's data, plus a <code>mod.json</code>:</p>
+<pre>my-mod/
+  mod.json              name, author, version, description
+  title/logo.png        replaces a texture of /title.txa
+  bgm/umib_013.ogg      replaces the music /bgm/umib_013.nxa
+  text.tsv              changed lines (below)
+  script.patch          story changes (below)</pre>
+<pre>{
+  "name": "My mod",
+  "author": "Me",
+  "version": "1.0",
+  "description": "What it changes."
+}</pre>
+        <p>In the launcher, open <strong>Mods</strong> and press <strong>Add</strong> to install a folder or a
+          <code>.zip</code>. Turn mods on and off and put them in order: the higher mod wins when two change the
+          same file. <strong>Open folder</strong> shows where they are installed.</p>
+      </section>
+
+      <section class="panel">
+        <h3>Try the example</h3>
+        <p><a href="example-mod.zip">example-mod.zip</a> puts an Open Catbox logo on the title screen and changes the
+          second line of Episode 1. Add it in the Mods tab, press Play, and look. Its files are a good start for your
+          own (<a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/examples">source</a>).</p>
+      </section>
+
+      <section class="panel">
+        <h3>Getting the game's files</h3>
+        <p>The tool is <code>sdu</code>, built from the source code with
+          <a href="https://rustup.rs/">Rust</a>:</p>
+<pre>git clone https://github.com/vVKamiVv/Open-Catbox-Project
+cd Open-Catbox-Project
+cargo build --release -p sdu      (the tool is then in target/release/)</pre>
+        <p>The game's data is in the launcher's data folder, one level above <code>mods</code>:
+          <code>data.rom</code>, and each language's own versions of some files in
+          <code>languages/&lt;language&gt;/patch.rom</code>. Extract both; a file in the language's folder is the one
+          the game uses.</p>
+<pre>sdu rom extract data/data.rom game
+sdu rom extract data/languages/en/patch.rom game-en</pre>
+      </section>
+
+      <section class="panel">
+        <h3>Pictures, sprites, sounds</h3>
+        <p>Turn a game file into a common one with <code>sdu</code>, edit it, and put it in your mod at the same path.
+          The game reads these forms directly.</p>
+        <table>
+          <tr><th>Game file</th><th>In your mod</th><th>To start from it</th></tr>
+          <tr><td>picture <code>name.pic</code></td><td><code>name.png</code></td>
+            <td><code>sdu picture decode name.pic name.png</code></td></tr>
+          <tr><td>textures <code>name.txa</code></td><td>a folder <code>name/</code> with only the PNGs you change,
+            named as decoded</td><td><code>sdu texture-archive decode name.txa name</code></td></tr>
+          <tr><td>sprite <code>name.bup</code></td><td>a folder <code>name/</code> with only the parts you change
+            (<code>base.png</code>, <code>&lt;expression&gt;_face1.png</code>, <code>_mouth_1.png</code>…)</td>
+            <td><code>sdu bustup decode name.bup name</code></td></tr>
+          <tr><td>music, voice, sound <code>name.nxa</code></td><td><code>name.ogg</code> (Opus)</td>
+            <td><code>sdu audio remux name.nxa name.ogg</code></td></tr>
+          <tr><td>movie <code>name.mp4</code></td><td><code>name.mp4</code></td><td>as it is</td></tr>
+        </table>
+        <p>Keep a picture the size of the one it replaces. To make your own music:</p>
+<pre>ffmpeg -i song.wav -c:a libopus -b:a 160k -metadata LOOPSTART=441000 song.ogg</pre>
+        <p class="dim"><code>LOOPSTART</code> is optional: the sample (48,000 a second) where the music starts again
+          when it loops.</p>
+      </section>
+
+      <section class="panel">
+        <h3>Text</h3>
+        <p>A <code>text.tsv</code> at the top of your mod changes lines, choices, chapter titles, tips, character
+          descriptions, music titles and menu texts, without touching the story. Write out every text of a language's
+          script to find what to change:</p>
+<pre>sdu scenario export-text game-en/main.snr all-text.tsv</pre>
+        <p>Copy the lines you want into your <code>text.tsv</code> and change their text. One line each: the key, a
+          tab, then the text. <code>#</code> starts a comment.</p>
+<pre># the speaker's name, @r, then the line
+msg:110	@r(This line was changed by the example mod.)
+music:3	A new title</pre>
+        <p class="dim">Text mods keep saves working. The table works with any language, so a mod made for English
+          shows English text in Japanese too.</p>
+      </section>
+
+      <section class="panel">
+        <h3>Story</h3>
+        <p>A <code>script.patch</code> adds, replaces or removes parts of the story. Write out the script as text, one
+          instruction per line with its address:</p>
+<pre>sdu scenario export-script game-en/main.snr script.txt</pre>
+        <p>Then name the script the patch is for (the hash is at the top of <code>script.txt</code>), and what to
+          change:</p>
+<pre>@script c600e23a623c4527
+@insert 000a97c8
+Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))</pre>
+        <ul>
+          <li><code>@insert &lt;address&gt;</code> puts lines before that address.</li>
+          <li><code>@replace &lt;from&gt; &lt;to&gt;</code> replaces everything from one address up to the other;
+            with nothing after it, removes it.</li>
+          <li>New lines take message numbers above the script's highest.</li>
+          <li>Check a patch with <code>sdu scenario apply-patch game-en/main.snr out.snr script.patch</code>.</li>
+        </ul>
+        <p class="dim">A story patch works only with the language it was made for; the Mods tab says which. Saves made
+          without it may load at another place, so the launcher asks before playing a save with other story mods.</p>
+      </section>
+
+      <section class="panel">
+        <h3>Sharing</h3>
+        <p>Zip your mod folder and share the zip. Put in only what you made or changed: never the game's own files.</p>
+        <p class="dim">More detail: <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/research/docs/modkit.md">modkit.md</a>.</p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="./">Home</a></p>
+      <p>Not affiliated with 07th Expansion, Entergram, the shin project or the translation teams.</p>
+    </footer>
+  </div>
+
+  <script src="sky.js"></script>
+</body>
+</html>

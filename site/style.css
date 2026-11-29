@@ -49,6 +49,14 @@ a { color: var(--gold-light); text-decoration-color: rgba(247, 227, 166, 0.4); t
 a:hover { color: #fff; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.8em; color: var(--gold-light); }
+/* the modding guide's code blocks and table */
+.guide pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; color: var(--gold-light);
+  background: rgba(0, 0, 0, 0.35); border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px 14px;
+  overflow-x: auto; tab-size: 8; }
+.guide table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.guide th, .guide td { text-align: left; vertical-align: top; padding: 8px 10px;
+  border-bottom: 1px solid var(--panel-border); }
+.guide th { color: var(--gold); font-weight: 600; }
 .wrap { width: 100%; max-width: var(--width); margin: 0 auto; padding: 0 var(--pad); }
 .display, .title, .kicker, .nav a, .btn, h3, .brand {
   font-family: var(--font-display); letter-spacing: 0.08em;

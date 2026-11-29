@@ -1,0 +1,3 @@
+# Example text table: a key, a tab, then the new text, written as the script writes it:
+# the speaker's name (none here), @r, then the line.
+msg:110	@r(This line was changed by the example mod.)
