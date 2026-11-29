@@ -232,14 +232,8 @@ impl PictureBuilder for SimpleMergedPicture {
         positions: Vec<(u32, u32)>,
         block: PicBlock,
     ) -> Result<()> {
-        // I think those are used only in bustups
-        // I am not sure how to handle them yet
-        assert_eq!(block.offset_x, 0);
-        assert_eq!(block.offset_y, 0);
-
-        let block_image = block.data;
         for &(x, y) in &positions {
-            image::imageops::replace(&mut self.image, &block_image, x as i64, y as i64);
+            draw_block(&mut self.image, &block, x as i64, y as i64, false);
         }
 
         Ok(())
@@ -489,6 +483,34 @@ pub fn read_picture_block(block_data: &[u8]) -> Result<PicBlock> {
     );
 
     Ok(block)
+}
+
+/// Draws `block` as the game does: each rect's pixels, taken from inside the texture's one-pixel border, at `(x, y)`
+/// plus the block's offset (`shin/src/asset/picture.rs`, `GpuPictureBlock::new`, maps a rect's `from` to texel
+/// `from + 1`). `blend` mixes by alpha (a sprite's face over its base) instead of replacing.
+pub fn draw_block(image: &mut RgbaImage, block: &PicBlock, x: i64, y: i64, blend: bool) {
+    use image::Pixel as _;
+    let (width, height) = block.data.dimensions();
+    for rect in block.opaque_rects.iter().chain(&block.transparent_rects) {
+        for py in rect.from_y as u32..rect.to_y as u32 {
+            for px in rect.from_x as u32..rect.to_x as u32 {
+                let tx = x + (block.offset_x + px) as i64;
+                let ty = y + (block.offset_y + py) as i64;
+                if tx < 0 || ty < 0 || tx >= image.width() as i64 || ty >= image.height() as i64 {
+                    continue;
+                }
+                let source = *block
+                    .data
+                    .get_pixel((px + 1).min(width - 1), (py + 1).min(height - 1));
+                let target = image.get_pixel_mut(tx as u32, ty as u32);
+                if blend {
+                    target.blend(&source);
+                } else {
+                    *target = source;
+                }
+            }
+        }
+    }
 }
 
 #[derive(Debug, Copy, Clone)]

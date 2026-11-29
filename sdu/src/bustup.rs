@@ -121,12 +121,7 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
                 let mut image = base.clone();
 
                 fn overlay(image: &mut RgbaImage, block: &PicBlock) {
-                    image::imageops::overlay(
-                        image,
-                        &block.data,
-                        block.offset_x as i64,
-                        block.offset_y as i64,
-                    );
+                    shin_core::format::picture::draw_block(image, block, 0, 0, true);
                 }
 
                 if let Some(face1) = expression.face1 {

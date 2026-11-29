@@ -6,7 +6,7 @@ use crate::format::{
     bustup::{
         BustupBlockPromise, BustupBlockPromiseToken, BustupBuilder, BustupId, BustupSkeleton,
     },
-    picture::PicBlock,
+    picture::{PicBlock, draw_block},
 };
 
 pub struct DefaultBustupBuilder;
@@ -45,12 +45,7 @@ impl BustupBuilder for DefaultBustupBuilder {
         for block in skeleton.base_blocks {
             let block = lower_block(block);
 
-            image::imageops::overlay(
-                &mut base_image,
-                &block.data,
-                block.offset_x as i64,
-                block.offset_y as i64,
-            );
+            draw_block(&mut base_image, &block, 0, 0, true);
         }
 
         let mut expressions = IndexMap::new();
@@ -106,10 +101,12 @@ fn cleanup_unused_areas(block: &mut PicBlock) {
         .iter()
         .chain(block.transparent_rects.iter())
     {
-        let clamp_y = |y: u16| std::cmp::min(y, block.data.height() as u16 - 1);
-        let clamp_x = |x: u16| std::cmp::min(x, block.data.width() as u16 - 1);
-        for y in vertex.from_y.saturating_sub(0)..clamp_y(vertex.to_y) {
-            for x in vertex.from_x.saturating_sub(0)..clamp_x(vertex.to_x) {
+        // the texels the game draws: a rect's `from` is texel `from + 1`, inside the one-pixel border
+        // (`picture::draw_block`)
+        let clamp_y = |y: u16| std::cmp::min(y, block.data.height() as u16);
+        let clamp_x = |x: u16| std::cmp::min(x, block.data.width() as u16);
+        for y in clamp_y(vertex.from_y + 1)..clamp_y(vertex.to_y + 1) {
+            for x in clamp_x(vertex.from_x + 1)..clamp_x(vertex.to_x + 1) {
                 bitbox.set(coord_to_index(x as u32, y as u32), true);
             }
         }
