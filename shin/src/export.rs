@@ -290,8 +290,7 @@ pub fn compose_bustup(data: &AssetDataAccessor, emotion: &str) -> Result<RgbaIma
             .chain(expression.mouths.get(1).or(expression.mouths.first()))
             .chain(expression.eyes.get(1).or(expression.eyes.first()));
         for block in blocks {
-            let (x, y) = (block.offset_x as i64, block.offset_y as i64);
-            image::imageops::overlay(&mut image, &block.data, x, y);
+            shin_core::format::picture::draw_block(&mut image, block, 0, 0, true);
         }
     }
     Ok(image)
