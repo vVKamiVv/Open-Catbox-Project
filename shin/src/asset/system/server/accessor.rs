@@ -50,6 +50,14 @@ impl AssetDataAccessor {
         }
     }
 
+    /// The file on disk, when it is one (a mod's or a patch folder's)
+    pub fn file_path(&self) -> Option<&Path> {
+        match &self.inner {
+            AssetDataAccessorInner::File(path) => Some(path),
+            _ => None,
+        }
+    }
+
     /// The mod's folder when this stands in for a texture archive or a sprite; its file reads are then empty
     pub fn folder(&self) -> Option<&Path> {
         match &self.inner {

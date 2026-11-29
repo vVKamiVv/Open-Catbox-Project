@@ -155,6 +155,44 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
   | `710016468c`, `710016119c` | Start the game?, the "unlock all" warning | scenario select |
   | `7100161ace`, `710015c930`, `710015f8dc` | damaged, newer and unreadable save notices | startup |
   | `71001db528 + 8 × id`, evidence entries from `71001db270` | the murder mystery's testimonies and evidence (pointers) | `murderer/check.rs` |
+- **Step 4, story mods: done (2026-11-28).** A mod's `script.patch` changes the script itself: it adds, replaces or
+  removes instructions, and the game works out every address again (`shin-core/src/format/scenario/script_text.rs`;
+  the game side `shin/src/asset/script_patches.rs`).
+  - **The listing.** `sdu scenario export-script <main.snr> <file>` writes the script one instruction per line,
+    address first, in RON: `000a97c8  Command(MSGSET((msg_id:301,auto_wait:true,text:"Rudolf@r...")))`. A place
+    something jumps to is marked `L_<address>:`, and jumps name it so. Every instruction type has this text form
+    (serde on the instruction types; numbers as integers or register names like `"$v0"`); all 446,935
+    instructions of the English script write and read back unchanged. The listing of the English script is 38 MB.
+  - **The patch.** `@script <hash>` (from the listing's header) names the script it was made for; `@replace <from>
+    <to>` replaces the instructions from one address up to, not including, another (with none: removes them);
+    `@insert <at>` puts instructions before one, and jumps to that address reach them first. Instructions are
+    written as in the listing (a leading address is ignored, so lines can be copied), and a patch's own code jumps
+    to its own `name:` labels or to `L_<address>` in the game's. For example, a line before Episode 1's line 301:
+
+    ```text
+    @script c600e23a623c4527
+    @insert 000a97c8
+    Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))
+    ```
+
+    New lines take message numbers above the script's highest (72,967 in the English script), so read flags and
+    text tables do not mix them up. `sdu scenario apply-patch <main.snr> <out> <patches...>` applies patches as the
+    game does, to check one.
+  - **Applying.** At startup the game reads every layer's `script.patch` (top first). One made for another script
+    (another language or version) is skipped with a warning in the log; the rest are applied together when the
+    script loads (about a second for the whole script): replacements that overlap, inserts inside replaced code
+    and the game's jumps into removed code are refused, and then the script is left unchanged and the reason
+    logged. The header's size and highest message number are updated.
+  - **The launcher.** The Mods tab says which installed languages a mod's story patch was made for (by the
+    script's hash), or that none fits. Each save remembers the story mods it was played with (`story-mods.txt`
+    beside it); pressing Play with others asks first, since a save's place is counted in save points, which added
+    or removed lines move (engine-internals §14).
+  - **Checked.** The patch above in the game: the new line shows before line 301, and line 301's frame is unchanged
+    (0 pixels differ). On the English script with that patch, all 166,362 jump targets land on the same instruction
+    as before (`relinks_a_real_script`, run with `SHIN_TEST_SCRIPT`). When patches apply, the whole script is
+    written anew, and 125 lines take a shorter but equivalent encoding of their text, so addresses after them
+    shift; nothing in the port depends on fixed script addresses (they appear only in logs and the developer
+    overlay).
 
 ## Risks
 

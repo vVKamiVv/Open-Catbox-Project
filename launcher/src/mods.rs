@@ -12,6 +12,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use shin_core::format::scenario::script_text::{Patch, script_hash};
+
 use crate::saves::valid_name;
 
 /// One mod's place in the list, as launcher.json keeps it
@@ -45,6 +47,8 @@ pub struct Mod {
     pub covered_by: Vec<String>,
     /// Why `mod.json` could not be read
     pub problem: Option<String>,
+    /// With a `script.patch`: the installed languages its patch was made for (empty: none of them)
+    pub story: Option<Vec<String>>,
 }
 
 pub fn folder(data: &Path) -> PathBuf {
@@ -84,7 +88,62 @@ pub fn enabled(data: &Path, saved: &[Entry]) -> Vec<PathBuf> {
         .collect()
 }
 
-pub fn list(data: &Path, saved: &[Entry]) -> Vec<Mod> {
+/// Whether a mod changes the story, and for which of `scripts` (language and its script's hash) its patch is
+fn story(dir: &Path, scripts: &[(String, String)]) -> (Option<Vec<String>>, Option<String>) {
+    let Ok(text) = fs::read_to_string(dir.join(STORY_PATCH)) else {
+        return (None, None);
+    };
+    match Patch::parse(&text) {
+        Ok(patch) => (
+            Some(
+                scripts
+                    .iter()
+                    .filter(|(_, hash)| hash == patch.script())
+                    .map(|(lang, _)| lang.clone())
+                    .collect(),
+            ),
+            None,
+        ),
+        Err(e) => (Some(Vec::new()), Some(format!("script.patch: {e:#}"))),
+    }
+}
+
+/// A mod's story patch (`research/docs/modkit.md`, step 4)
+pub const STORY_PATCH: &str = "script.patch";
+
+/// The story mods turned on, top first, each with a fingerprint of its patch: what a save was played with
+pub fn story_mods(data: &Path, saved: &[Entry]) -> String {
+    enabled(data, saved)
+        .iter()
+        .filter_map(|dir| {
+            let bytes = fs::read(dir.join(STORY_PATCH)).ok()?;
+            let name = dir.file_name()?.to_string_lossy().into_owned();
+            Some(format!("{name}:{}", script_hash(&bytes)))
+        })
+        .collect::<Vec<_>>()
+        .join("
+")
+}
+
+/// The story mods a save was last played with (beside it), compared with `now`: a warning when they differ and the
+/// save already holds a game
+pub fn story_warning(savedata: &Path, now: &str) -> Option<String> {
+    if !savedata.is_file() {
+        return None;
+    }
+    let last = fs::read_to_string(story_record(savedata)).unwrap_or_default();
+    (last.trim() != now.trim()).then(|| {
+        "This save was last played with other story mods, so its bookmarks may open in the wrong place.          Play anyway? A new save avoids this."
+            .to_string()
+    })
+}
+
+/// Where a save's story mods are remembered
+pub fn story_record(savedata: &Path) -> PathBuf {
+    savedata.with_file_name("story-mods.txt")
+}
+
+pub fn list(data: &Path, saved: &[Entry], scripts: &[(String, String)]) -> Vec<Mod> {
     let mut above: Vec<(String, HashSet<String>)> = Vec::new();
     let mut mods = Vec::new();
     for entry in order(data, saved) {
@@ -98,6 +157,8 @@ pub fn list(data: &Path, saved: &[Entry]) -> Vec<Mod> {
             },
         };
         let files = files(&dir);
+        let (story, story_problem) = story(&dir, scripts);
+        let problem = problem.or(story_problem);
         let covered_by = if entry.on {
             above
                 .iter()
@@ -118,6 +179,7 @@ pub fn list(data: &Path, saved: &[Entry]) -> Vec<Mod> {
             files: files.len(),
             covered_by,
             problem,
+            story,
         });
         if entry.on {
             above.push((name, files));
@@ -137,7 +199,7 @@ fn files(dir: &Path) -> HashSet<String> {
                 stack.push(path);
             } else if let Ok(rel) = path.strip_prefix(dir) {
                 let rel = rel.to_string_lossy().replace('\\', "/").to_lowercase();
-                if rel != "mod.json" {
+                if rel != "mod.json" && rel != "text.tsv" && rel != STORY_PATCH {
                     found.insert(rel);
                 }
             }
@@ -309,7 +371,7 @@ mod tests {
                 on: true,
             },
         ];
-        let mods = list(&data, &saved);
+        let mods = list(&data, &saved, &[]);
         assert_eq!(mods[0].id, "Blue");
         assert_eq!(mods[0].files, 2);
         assert_eq!(mods[1].author.as_deref(), Some("Someone"));
@@ -332,7 +394,7 @@ mod tests {
             },
         ];
         assert_eq!(enabled(&data, &saved), [folder(&data).join("Red menus")]);
-        assert!(list(&data, &saved)[1].covered_by.is_empty());
+        assert!(list(&data, &saved, &[])[1].covered_by.is_empty());
 
         remove(&data, "Blue").unwrap();
         assert_eq!(
@@ -343,6 +405,38 @@ mod tests {
             }]
         );
         assert!(remove(&data, "../data").is_err());
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn story_patches_name_their_language_and_saves_remember_them() {
+        let root = temp("story");
+        let data = root.join("data");
+        let dir = folder(&data).join("Story");
+        write(&dir.join(STORY_PATCH), "@script 00000000000000aa
+@insert 00000010
+");
+        let saved = vec![Entry { id: "Story".into(), on: true }];
+        let scripts = [
+            ("en".to_string(), "00000000000000aa".to_string()),
+            ("ja".to_string(), "bb".to_string()),
+        ];
+        let mods = list(&data, &saved, &scripts);
+        assert_eq!(mods[0].story.as_deref(), Some(&["en".to_string()][..]));
+        assert_eq!(mods[0].files, 0, "the patch is not a game file");
+
+        // a save that exists and was played without it warns; once recorded, it does not
+        let save = root.join("saves").join("SAVEDATA");
+        let now = story_mods(&data, &saved);
+        assert!(now.starts_with("Story:"));
+        assert!(story_warning(&save, &now).is_none(), "no save yet");
+        write(&save, "x");
+        assert!(story_warning(&save, &now).is_some());
+        fs::write(story_record(&save), &now).unwrap();
+        assert!(story_warning(&save, &now).is_none());
+        // turned off: the save was played with it, so it warns again
+        let off = vec![Entry { id: "Story".into(), on: false }];
+        assert!(story_warning(&save, &story_mods(&data, &off)).is_some());
         fs::remove_dir_all(&root).ok();
     }
 

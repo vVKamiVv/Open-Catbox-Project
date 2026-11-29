@@ -162,6 +162,7 @@ impl ShinApp for App {
 
         debug!("Asset IO: {:#?}", asset_io);
         crate::asset::texts::load(&asset_io);
+        crate::asset::script_patches::load(&asset_io);
 
         let asset_server = Arc::new(AssetServer::new(asset_io.into(), AssetLoadContext {
             wgpu_device: context.wgpu.device.clone(),
