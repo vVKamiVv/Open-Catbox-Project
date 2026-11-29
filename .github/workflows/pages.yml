@@ -1,4 +1,5 @@
-# GitHub Pages: the website (site/, with the launcher's fonts, sky and icon) at the root, and the rust docs under
+# GitHub Pages: the website (site/, with the launcher's fonts, sky and icon, and the example mod zipped) at the root,
+# and the rust docs under
 # rustdoc/
 
 name: Pages
@@ -45,6 +46,7 @@ jobs:
           cp launcher/ui/sky.js _site/
           cp -r launcher/ui/fonts _site/fonts
           cp launcher/icon.svg _site/favicon.svg
+          (cd examples && zip -r ../_site/example-mod.zip example-mod)
           cp -r target/doc _site/rustdoc
           echo "<meta http-equiv=refresh content=0;url=shin/index.html>" > _site/rustdoc/index.html
       # Set the right file permissions, based on https://github.com/actions/upload-pages-artifact#file-permissions.

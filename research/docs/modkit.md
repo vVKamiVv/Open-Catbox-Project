@@ -83,7 +83,7 @@ Mods run on the port only (decision 2), so `sdu` needs no `encode` commands for 
 ### 5. Documentation and an example
 
 - A modding guide on the website: extracting, the folder layout, what each format needs.
-- An example mod of the port's own making (a recoloured menu picture and one changed line), with no game files in it.
+- An example mod of the port's own making (a menu picture and one changed line), with no game files in it.
 
 ## Status
 
@@ -193,6 +193,13 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
     written anew, and 125 lines take a shorter but equivalent encoding of their text, so addresses after them
     shift; nothing in the port depends on fixed script addresses (they appear only in logs and the developer
     overlay).
+- **Step 5, the guide and an example: done (2026-11-29).** The website's Modding page (site/modding.html) covers
+  installing, getting sdu and the game's files, the folder layout, each format, text tables, story patches and
+  sharing. examples/example-mod/ replaces the title screen's logo texture (	itle/logo.png for /title.txa's
+  logo, drawn from the launcher icon's wings and fonts) and line 110, the second of Episode 1, with a 	ext.tsv;
+  the Pages build offers it zipped as example-mod.zip. Checked in the game with the English script: the title shows
+  the new logo in the game logo's place, and line 110 the new text. sdu is not in the releases yet: the guide
+  builds it from source.
 
 ## Risks
 
@@ -202,7 +209,7 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
   set, and a warning when a save was made with other script mods.
 - **What a mod may contain.** A mod ships only what it adds or changes. A changed picture is still based on the
   game's; whether to share it is the modder's call, but the kit itself never bundles game files, and the example mod
-  uses only the port's own art.
+  uses only the port's own art (examples/).
 - **Mods that clash.** Two mods replacing the same file: the higher one wins, and the Mods tab says which files
   overlap.
 - **Translations.** A script mod is made against one language's `main.snr`; it is marked with that language and
