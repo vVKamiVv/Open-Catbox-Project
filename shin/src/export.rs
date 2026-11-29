@@ -17,8 +17,7 @@ use image::RgbaImage;
 use shin_audio::AudioManager;
 use shin_core::{
     format::{
-        audio::{AudioSource, read_audio},
-        bustup::{default_builder::DefaultBustupBuilder, read_bustup},
+        audio::AudioSource,
         picture::{SimpleMergedPicture, read_picture},
     },
     layout::LayoutParams,
@@ -275,13 +274,20 @@ fn write(file: &Path, write: impl FnOnce(&Path) -> Result<()>) -> Result<PathBuf
 
 /// A `.pic` decoded whole, at full resolution
 pub fn decode_picture(data: &AssetDataAccessor) -> Result<RgbaImage> {
-    Ok(read_picture::<SimpleMergedPicture>(&data.read_all_sync(), ())?.image)
+    let bytes = data.read_all_sync();
+    if crate::asset::picture::is_png(&bytes) {
+        // a mod's PNG
+        return Ok(
+            image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)?.to_rgba8(),
+        );
+    }
+    Ok(read_picture::<SimpleMergedPicture>(&bytes, ())?.image)
 }
 
 /// A `.bup`'s base with `emotion`'s face, mouth and eyes as the sprite shows at rest: the second mouth and eyes,
 /// which an animated bustup starts from (`0x7100035350` leaves the first out), or the only ones
 pub fn compose_bustup(data: &AssetDataAccessor, emotion: &str) -> Result<RgbaImage> {
-    let bustup = read_bustup::<DefaultBustupBuilder>(&data.read_all_sync(), ())?;
+    let bustup = crate::asset::bustup::read_sprite(data)?;
     let mut image = bustup.base_image;
     if let Some(expression) = bustup.expressions.get(emotion) {
         let blocks = [&expression.face1, &expression.face2]
@@ -302,7 +308,7 @@ pub fn save_png(image: &RgbaImage, file: &Path) -> Result<PathBuf> {
 
 /// An `.nxa` track as a 16-bit WAV, once through (the loop is not repeated), titled `title`
 pub fn save_track(data: &AssetDataAccessor, title: &str, file: &Path) -> Result<PathBuf> {
-    let audio = read_audio(&data.read_all_sync())?;
+    let audio = crate::asset::audio::read_sound(&data.read_all_sync())?;
     let info = audio.info().clone();
     let mut source = AudioSource::new(audio.decode()?);
     let pcm = |s: f32| (s.clamp(-1.0, 1.0) * 32767.0).round() as i16;

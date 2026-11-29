@@ -127,11 +127,10 @@ impl Asset for CakeAssets {
         name: &str,
         data: AssetDataAccessor,
     ) -> anyhow::Result<Self> {
-        let data = data.read_all().await;
         let context = context.clone();
         let label = format!("TXA[{name}]");
         shin_tasks::compute::spawn(move || {
-            let archive = shin_core::format::texture_archive::read_texture_archive(&data)?;
+            let archive = crate::asset::texture_archive::read_archive(&data)?;
             let image = |name: &str| {
                 archive
                     .get_texture(name)

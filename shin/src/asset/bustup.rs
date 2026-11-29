@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Weak},
 };
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use bevy_utils::HashMap;
 use glam::{Vec2, vec2};
 use indexmap::IndexMap;
@@ -12,8 +12,10 @@ use shin_core::format::{
     bustup::{
         BustupBlockId, BustupBlockPromise, BustupBlockPromiseToken, BustupBuilder, BustupId,
         BustupSkeleton,
+        default_builder::{Bustup as CpuBustup, DefaultBustupBuilder, Tidy},
+        read_bustup,
     },
-    picture::PicBlock,
+    picture::{PicBlock, image_blocks},
 };
 
 use crate::asset::{
@@ -244,24 +246,160 @@ impl Asset for Bustup {
         data: AssetDataAccessor,
     ) -> Result<Self> {
         let label = format!("{}[{}]", name, args.expression);
-        let data = data.read_all().await;
         let context = context.clone();
 
+        let folder = data.folder().map(|f| f.to_path_buf());
+        let bytes = match (&folder, data.replaced()) {
+            (Some(_), Some(original)) => original.read_all().await,
+            (Some(_), None) => bail!(
+                "A sprite folder changes the game's sprite of the same name, and there is none"
+            ),
+            (None, _) => data.read_all().await,
+        };
         shin_tasks::compute::spawn(move || {
-            let args = GpuBustupBuilderArgs {
+            let gpu_args = GpuBustupBuilderArgs {
                 context: GpuTextureBuilderContext {
                     wgpu_device: &context.wgpu_device,
                     wgpu_queue: &context.wgpu_queue,
                 },
                 cache: &context.bustup_cache,
-                label,
-                expression: args.expression,
+                label: label.clone(),
+                expression: args.expression.clone(),
                 character_id: args.character_id,
                 disable_animations: args.disable_animations,
             };
+            let mut bustup = read_bustup::<GpuBustupBuilder>(&bytes, gpu_args)?;
+            let Some(folder) = folder else {
+                return Ok(bustup);
+            };
 
-            shin_core::format::bustup::read_bustup::<GpuBustupBuilder>(&data, args)
+            // a mod's sprite: only the parts it has PNGs for are built again, so the rest stay exactly the game's
+            let sprite = read_sprite(&data)?;
+            let has = |name: &str| folder.join(format!("{name}.png")).is_file();
+            let gpu = |block: PicBlock, part: &str| {
+                Arc::new(GpuPictureBlock::new(
+                    GpuTextureBuilderContext {
+                        wgpu_device: &context.wgpu_device,
+                        wgpu_queue: &context.wgpu_queue,
+                    },
+                    block,
+                    &format!("{label}/{part}"),
+                ))
+            };
+            if has("base") {
+                bustup.base_blocks = image_blocks(&sprite.base_image)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, ((x, y), mut block))| {
+                        block.offset_x = x;
+                        block.offset_y = y;
+                        gpu(block, &format!("base{i}"))
+                    })
+                    .collect();
+                bustup.effective_width = sprite.base_image.width() as u16;
+                bustup.effective_height = sprite.base_image.height() as u16;
+            }
+            let Some(expression) = sprite.expressions.get(&args.expression) else {
+                return Ok(bustup);
+            };
+            let name = &args.expression;
+            for (slot, face, part) in [
+                (&mut bustup.face1, &expression.face1, "face1"),
+                (&mut bustup.face2, &expression.face2, "face2"),
+            ] {
+                if let Some(face) = face.as_ref().filter(|_| has(&format!("{name}_{part}"))) {
+                    *slot = Some(gpu(face.clone(), part));
+                }
+            }
+            // which of the game's frames each kept one is: as `GpuBustupBuilder::new`, an animated sprite leaves the
+            // first out, else only the first is kept
+            let frame = |kept: usize| if args.disable_animations { 0 } else { kept + 1 };
+            for (slots, blocks, part) in [
+                (&mut bustup.mouth_blocks, &expression.mouths, "mouth"),
+                (&mut bustup.eye_blocks, &expression.eyes, "eye"),
+            ] {
+                for (kept, slot) in slots.iter_mut().enumerate() {
+                    let index = frame(kept);
+                    if let Some(block) = blocks
+                        .get(index)
+                        .filter(|_| has(&format!("{name}_{part}_{index}")))
+                    {
+                        *slot = gpu(block.clone(), &format!("{part}{index}"));
+                    }
+                }
+            }
+            Ok(bustup)
         })
         .await
     }
+}
+
+/// A sprite read whole on the CPU; or a mod's folder of PNGs standing in for it (`research/docs/modkit.md`, step 2),
+/// put into the game's sprite of the same name. The PNGs are named as `sdu bustup decode` writes them: `base.png`
+/// (the whole base, as the game draws it), `<expression>_face1.png`, `_face2.png`, `_mouth_<n>.png` and
+/// `_eye_<n>.png` (each part's texture with its one-pixel border, the same size as the game's; it keeps the part's
+/// place and shape)
+pub fn read_sprite(data: &AssetDataAccessor) -> Result<CpuBustup> {
+    let Some(folder) = data.folder() else {
+        return read_bustup::<DefaultBustupBuilder>(&data.read_all_sync(), Tidy(true));
+    };
+    let original = data
+        .replaced()
+        .context("A sprite folder changes the game's sprite of the same name, and there is none")?;
+    // as stored, so a part's pixels the game does not draw (but samples half a pixel into at its edges) stay the
+    // game's
+    let mut sprite = read_bustup::<DefaultBustupBuilder>(&original.read_all_sync(), Tidy(false))?;
+    let png = |name: &str| -> Result<Option<image::RgbaImage>> {
+        let path = folder.join(format!("{name}.png"));
+        if !path.is_file() {
+            return Ok(None);
+        }
+        Ok(Some(
+            image::open(&path)
+                .with_context(|| format!("Reading {}", path.display()))?
+                .to_rgba8(),
+        ))
+    };
+    let replace = |block: &mut PicBlock, name: &str| -> Result<()> {
+        if let Some(image) = png(name)? {
+            if image.dimensions() != block.data.dimensions() {
+                bail!(
+                    "{name}.png is {}x{}; the game's part is {}x{}",
+                    image.width(),
+                    image.height(),
+                    block.data.width(),
+                    block.data.height()
+                );
+            }
+            // only what the game draws comes from the PNG (`sdu` clears the rest)
+            for rect in block.opaque_rects.iter().chain(&block.transparent_rects) {
+                for y in rect.from_y as u32 + 1..rect.to_y as u32 + 1 {
+                    for x in rect.from_x as u32 + 1..rect.to_x as u32 + 1 {
+                        if x < image.width() && y < image.height() {
+                            block.data.put_pixel(x, y, *image.get_pixel(x, y));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    };
+    if let Some(base) = png("base")? {
+        sprite.base_image = base;
+    }
+    for (name, expression) in &mut sprite.expressions {
+        if let Some(face) = &mut expression.face1 {
+            replace(face, &format!("{name}_face1"))?;
+        }
+        if let Some(face) = &mut expression.face2 {
+            replace(face, &format!("{name}_face2"))?;
+        }
+        for (i, mouth) in expression.mouths.iter_mut().enumerate() {
+            replace(mouth, &format!("{name}_mouth_{i}"))?;
+        }
+        for (i, eye) in expression.eyes.iter_mut().enumerate() {
+            replace(eye, &format!("{name}_eye_{i}"))?;
+        }
+    }
+    Ok(sprite)
 }

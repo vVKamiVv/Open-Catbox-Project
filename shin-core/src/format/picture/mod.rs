@@ -513,6 +513,66 @@ pub fn draw_block(image: &mut RgbaImage, block: &PicBlock, x: i64, y: i64, blend
     }
 }
 
+/// Port-only (`research/docs/modkit.md`, step 2): a whole image, such as a mod's PNG, cut into blocks as the game's
+/// own pictures are, each with where its inside starts. Each block's texture has a one-pixel border repeating the
+/// neighbouring pixels (the game samples half a pixel into it at a block's right and bottom edges), its rect covers
+/// the inside; a block with any transparency is drawn blended, the rest opaque.
+pub fn image_blocks(image: &RgbaImage) -> Vec<((u32, u32), PicBlock)> {
+    // the inside of a block, so a texture is 1024 square with its border
+    const TILE: u32 = 1022;
+    let (width, height) = image.dimensions();
+    let mut blocks = Vec::new();
+    for y0 in (0..height).step_by(TILE as usize) {
+        for x0 in (0..width).step_by(TILE as usize) {
+            let (w, h) = (TILE.min(width - x0), TILE.min(height - y0));
+            let data = RgbaImage::from_fn(w + 2, h + 2, |dx, dy| {
+                let x = (x0 + dx).saturating_sub(1).min(width - 1);
+                let y = (y0 + dy).saturating_sub(1).min(height - 1);
+                *image.get_pixel(x, y)
+            });
+            let rect = PicBlockRect {
+                from_x: 0,
+                from_y: 0,
+                to_x: w as u16,
+                to_y: h as u16,
+            };
+            let opaque =
+                (y0..y0 + h).all(|y| (x0..x0 + w).all(|x| image.get_pixel(x, y)[3] == 255));
+            let (opaque_rects, transparent_rects) = if opaque {
+                (vec![rect], vec![])
+            } else {
+                (vec![], vec![rect])
+            };
+            blocks.push((
+                (x0, y0),
+                PicBlock {
+                    offset_x: 0,
+                    offset_y: 0,
+                    opaque_rects,
+                    transparent_rects,
+                    data,
+                },
+            ));
+        }
+    }
+    blocks
+}
+
+/// A picture from a whole image (see [`image_blocks`]), each block drawn at its position
+pub fn picture_from_image<B: PictureBuilder>(
+    args: B::Args,
+    image: &RgbaImage,
+    origin_x: i32,
+    origin_y: i32,
+) -> Result<B::Output> {
+    let (width, height) = image.dimensions();
+    let mut builder = B::new(args, width, height, origin_x, origin_y, 0);
+    for (index, (position, block)) in image_blocks(image).into_iter().enumerate() {
+        builder.add_block(index as u32, vec![position], block)?;
+    }
+    builder.build()
+}
+
 #[derive(Debug, Copy, Clone)]
 pub struct PictureHeaderInfo {
     pub origin_x: i16,
@@ -609,4 +669,57 @@ pub fn read_picture<B: PictureBuilder>(source: &[u8], builder_args: B::Args) -> 
     let builder = builder.into_inner();
 
     builder.build()
+}
+
+#[cfg(test)]
+mod from_image_tests {
+    use super::*;
+
+    #[test]
+    fn blocks_hold_the_image_with_a_border_and_cover_it() {
+        // 2100 x 30: three blocks across, the last one transparent
+        let image = RgbaImage::from_fn(2100, 30, |x, y| {
+            image::Rgba([
+                (x % 251) as u8,
+                y as u8,
+                7,
+                if x >= 2050 { 128 } else { 255 },
+            ])
+        });
+        let picture = picture_from_image::<SimplePicture>((), &image, 1050, 15).unwrap();
+        assert_eq!(
+            (picture.effective_width, picture.effective_height),
+            (2100, 30)
+        );
+        assert_eq!((picture.origin_x, picture.origin_y), (1050, 15));
+        assert_eq!(picture.blocks.len(), 3);
+        let mut covered = 0;
+        for (positions, block) in &picture.blocks {
+            let (x0, y0) = positions[0];
+            let rect = block
+                .opaque_rects
+                .iter()
+                .chain(&block.transparent_rects)
+                .next()
+                .unwrap();
+            let (w, h) = (rect.to_x as u32, rect.to_y as u32);
+            assert_eq!(block.data.dimensions(), (w + 2, h + 2));
+            for y in 0..h {
+                for x in 0..w {
+                    assert_eq!(
+                        block.data.get_pixel(x + 1, y + 1),
+                        image.get_pixel(x0 + x, y0 + y)
+                    );
+                }
+            }
+            // the border repeats the neighbours (or the edge)
+            assert_eq!(
+                block.data.get_pixel(0, 1),
+                image.get_pixel(x0.saturating_sub(1), y0)
+            );
+            assert_eq!(block.transparent_rects.len(), usize::from(x0 + w > 2050));
+            covered += w * h;
+        }
+        assert_eq!(covered, 2100 * 30);
+    }
 }

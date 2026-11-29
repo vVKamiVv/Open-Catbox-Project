@@ -92,7 +92,29 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
 - **Step 1, mod folders: done (2026-11-28).** `--mod <folder>` (repeatable, first on top) layers folders above the
   language (`locate.rs`, `LayeredAssetIo::try_with_dir_on_top`); the launcher's Mods tab adds mods from a folder or
   a `.zip`, turns them on and off, orders and removes them, and says which mods replace files of the ones below
-  (`launcher/src/mods.rs`; launcher.md, Mods). Mods still need the game's own formats until step 2.
+  (`launcher/src/mods.rs`; launcher.md, Mods).
+- **Step 2, common formats: done (2026-11-28).** A mod folder (or the language's `patch/`) may hold, in place of a
+  game file at the same path:
+  - **a picture** `name.png` for `name.pic`. It is cut into blocks as the game's pictures are (`image_blocks`) and
+    placed as the game's picture was when it is the same size, else around its centre.
+  - **a sound** `name.ogg` (Ogg Opus, mono or stereo, every packet the same length: encoders' default) for
+    `name.nxa`. A `LOOPSTART` tag (samples) sets where looping music starts again (`read_ogg_opus`).
+  - **a texture archive** as a folder `name/` for `name.txa`: each `<texture>.png` replaces the texture of that name
+    or adds one, the rest stay the game's (`texture_archive.rs`, `read_archive`).
+  - **a sprite** as a folder `name/` for `name.bup`, with the PNGs `sdu bustup decode` writes: `base.png`,
+    `<expression>_face1.png`, `_face2.png`, `_mouth_<n>.png`, `_eye_<n>.png`. Only the parts given are built again
+    (a part keeps the game's place and shape, and only the pixels the game draws come from the PNG); the rest stay
+    the game's blocks (`bustup.rs`, `read_sprite`).
+
+  The lookup is `LayeredAssetIo` (`read_from_layers`, `common_format`): at each folder layer the game's name is
+  looked for first, then the common form, which then carries the game's own file from the layers below. The
+  galleries' Save buttons read the same forms. Checked on Episode 1 line 301 against captures of the unchanged game:
+  a PNG background, the message box textures and a sprite's parts from `sdu`'s output draw identically (0 pixels
+  over 2 %); a whole sprite base in a PNG differs in about 160 pixels at the game's half-pixel tile seams.
+
+  On the way, `sdu`'s picture and sprite decoders, the sprite bake and the galleries' saved pictures were one pixel
+  off (each block's texture border pasted at its position), and the sprite tidy-up cleared each part's last drawn
+  row and column: all now draw blocks as the game does (`picture::draw_block`).
 
 ## Risks
 
