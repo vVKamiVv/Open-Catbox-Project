@@ -168,11 +168,15 @@ fn comments(tags: &[u8]) -> impl Iterator<Item = (String, String)> + '_ {
         let len = u32_at(at)?;
         let text = tags.get(at + 4..at + 4 + len)?;
         at += 4 + len;
+        // a comment without '=' is skipped, not the end
         let text = String::from_utf8_lossy(text);
-        let (key, value) = text.split_once('=')?;
-        Some((key.to_string(), value.to_string()))
+        Some(
+            text.split_once('=')
+                .map(|(key, value)| (key.to_string(), value.to_string())),
+        )
     })
     .take(count)
+    .flatten()
 }
 
 #[cfg(test)]
@@ -249,8 +253,8 @@ mod tests {
         let vendor = b"test";
         tags.extend((vendor.len() as u32).to_le_bytes());
         tags.extend(vendor);
-        tags.extend(2u32.to_le_bytes());
-        for c in [&b"TITLE=Sea"[..], b"LOOPSTART=48000"] {
+        tags.extend(3u32.to_le_bytes());
+        for c in [&b"TITLE=Sea"[..], b"NOVALUE", b"LOOPSTART=48000"] {
             tags.extend((c.len() as u32).to_le_bytes());
             tags.extend(c);
         }

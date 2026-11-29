@@ -57,26 +57,23 @@ fn load_from(dir: &Path) -> Result<Executable> {
 
 /// The string at `address`
 pub fn text_at(address: u64) -> Option<String> {
-    if let Some(text) = modded(address) {
-        return Some(text);
-    }
-    std::str::from_utf8(executable()?.c_string(address)?).ok().map(str::to_owned)
+    modded(address).or_else(|| {
+        std::str::from_utf8(executable()?.c_string(address)?).ok().map(str::to_owned)
+    })
 }
 
 /// A mod's text for the string at `address` (`exe:<address>` in its `text.tsv`)
 fn modded(address: u64) -> Option<String> {
-    let texts = crate::asset::texts::get()?;
-    texts
+    crate::asset::texts::get()?
         .get(&shin_core::format::text_table::executable_key(address))
         .map(str::to_owned)
 }
 
 /// The string a pointer at `address` points to
 pub fn text_at_pointer(address: u64) -> Option<String> {
-    if let Some(text) = modded(address) {
-        return Some(text);
-    }
-    std::str::from_utf8(executable()?.string_at_pointer(address)?).ok().map(str::to_owned)
+    modded(address).or_else(|| {
+        std::str::from_utf8(executable()?.string_at_pointer(address)?).ok().map(str::to_owned)
+    })
 }
 
 /// A UI text the original reads from its executable, where a translation's `.ips` rewrites it in place: its address,

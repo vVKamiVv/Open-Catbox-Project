@@ -146,7 +146,7 @@ $("#play").addEventListener("click", async () => {
   const lang = selectedLanguage();
   const msg = $("#play-msg");
   // a save played with other story mods may open its bookmarks in the wrong place
-  const warning = await invoke("story_check").catch(() => null);
+  const warning = await invoke("story_check", { lang }).catch(() => null);
   if (warning && !(await dialog.ask(warning,
     { title: "Story mods changed", kind: "warning", okLabel: "Play anyway", cancelLabel: "Cancel" }))) return;
   try {

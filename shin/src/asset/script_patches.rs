@@ -3,9 +3,9 @@
 //! applied when the scenario loads. A patch made for another script (another language or version) is skipped, and a
 //! set of patches that cannot apply leaves the script as it was; both are logged.
 
-use std::sync::OnceLock;
+use std::{collections::HashMap, sync::OnceLock};
 
-use shin_core::format::scenario::script_text::{Patch, apply, script_hash};
+use shin_core::format::scenario::script_text::{Patch, apply_and_move, script_hash};
 use tracing::{error, info, warn};
 
 use crate::asset::system::LayeredAssetIo;
@@ -22,11 +22,7 @@ pub fn load(io: &LayeredAssetIo) {
             .and_then(|p| p.parent())
             .and_then(|p| p.file_name())
             .map_or("a mod".to_string(), |n| n.to_string_lossy().into_owned());
-        let bytes = data.read_all_sync();
-        match std::str::from_utf8(&bytes)
-            .map_err(anyhow::Error::from)
-            .and_then(Patch::parse)
-        {
+        match Patch::parse_bytes(&data.read_all_sync()) {
             Ok(patch) => patches.push((name, patch)),
             Err(e) => warn!("Skipping {name}'s script.patch: {e:#}"),
         }
@@ -34,10 +30,11 @@ pub fn load(io: &LayeredAssetIo) {
     let _ = PATCHES.set(patches);
 }
 
-/// The script with the mods' patches made for it applied; the script as it is without any
-pub fn patched(script: Vec<u8>) -> Vec<u8> {
+/// The script with the mods' patches made for it applied, and where each of its instructions moved (old address to
+/// new); the script as it is, and no moves, without any
+pub fn patched(script: Vec<u8>) -> (Vec<u8>, Option<HashMap<u32, u32>>) {
     let Some(patches) = PATCHES.get().filter(|p| !p.is_empty()) else {
-        return script;
+        return (script, None);
     };
     let hash = script_hash(&script);
     let fitting: Vec<(String, Patch)> = patches
@@ -56,19 +53,19 @@ pub fn patched(script: Vec<u8>) -> Vec<u8> {
         .cloned()
         .collect();
     if fitting.is_empty() {
-        return script;
+        return (script, None);
     }
-    match apply(&script, &fitting) {
-        Ok(patched) => {
+    match apply_and_move(&script, &fitting) {
+        Ok((patched, moved)) => {
             let names: Vec<&str> = fitting.iter().map(|(n, _)| n.as_str()).collect();
             info!("Applied the script patches of {}", names.join(", "));
-            patched
+            (patched, Some(moved))
         }
         Err(e) => {
             error!(
                 "The mods' script patches could not be applied, so the script is unchanged: {e:#}"
             );
-            script
+            (script, None)
         }
     }
 }

@@ -57,7 +57,14 @@ pub fn executable_key(address: u64) -> String {
 }
 
 impl TextTable {
+    /// A table file as read: UTF-8
+    pub fn parse_bytes(bytes: &[u8]) -> Result<Self> {
+        Self::parse(std::str::from_utf8(bytes)?)
+    }
+
     pub fn parse(text: &str) -> Result<Self> {
+        // editors on Windows may start the file with a byte-order mark
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let mut entries = HashMap::new();
         for (number, line) in text.lines().enumerate() {
             let line = line.trim_end_matches('\r');
@@ -77,6 +84,28 @@ impl TextTable {
         for (key, value) in lower.entries {
             self.entries.entry(key).or_insert(value);
         }
+    }
+
+    /// Moves the keys that name a place in the script (`choice:`, `chapter:`) to where a story patch put it (`moved`:
+    /// old address to new, as `script_text::apply_and_move` gives)
+    pub fn move_addresses(&mut self, moved: &HashMap<u32, u32>) {
+        self.entries = std::mem::take(&mut self.entries)
+            .into_iter()
+            .map(|(key, text)| {
+                let mut parts = key.splitn(3, ':');
+                let (kind, address, rest) = (parts.next(), parts.next(), parts.next());
+                let new = match (kind, address.and_then(|a| u32::from_str_radix(a, 16).ok())) {
+                    (Some(kind @ ("choice" | "chapter")), Some(old)) => {
+                        moved.get(&old).map(|&new| match rest {
+                            Some(rest) => format!("{kind}:{new:08x}:{rest}"),
+                            None => format!("{kind}:{new:08x}"),
+                        })
+                    }
+                    _ => None,
+                };
+                (new.unwrap_or(key), text)
+            })
+            .collect();
     }
 
     pub fn is_empty(&self) -> bool {
@@ -270,5 +299,16 @@ mod tests {
         for (key, text) in &texts {
             assert_eq!(back.get(key), Some(text.as_str()));
         }
+
+        let bom = TextTable::parse("\u{feff}msg:1\tx\n").unwrap();
+        assert_eq!(bom.get("msg:1"), Some("x"), "a byte-order mark is skipped");
+
+        // a story patch moved the code: the keys naming places follow it, the rest stay
+        let mut moved =
+            TextTable::parse("choice:00000010:1\ta\nchapter:00000020\tb\nmsg:16\tc\n").unwrap();
+        moved.move_addresses(&HashMap::from([(0x10, 0x14), (0x20, 0x20)]));
+        assert_eq!(moved.get("choice:00000014:1"), Some("a"));
+        assert_eq!(moved.get("chapter:00000020"), Some("b"));
+        assert_eq!(moved.get("msg:16"), Some("c"));
     }
 }

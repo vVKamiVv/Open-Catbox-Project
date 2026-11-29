@@ -224,8 +224,7 @@ impl Asset for Picture {
             };
             let context = context.clone();
             return shin_tasks::compute::spawn(move || {
-                let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)?
-                    .to_rgba8();
+                let image = decode_png(&bytes)?;
                 let (width, height) = image.dimensions();
                 let (origin_x, origin_y) = original
                     .filter(|o| {
@@ -276,4 +275,9 @@ impl Asset for Picture {
 /// A PNG file (a mod's picture, `research/docs/modkit.md`, step 2) rather than a `.pic`
 pub fn is_png(bytes: &[u8]) -> bool {
     bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+}
+
+/// A mod's PNG picture, decoded
+pub fn decode_png(bytes: &[u8]) -> Result<image::RgbaImage> {
+    Ok(image::load_from_memory_with_format(bytes, image::ImageFormat::Png)?.to_rgba8())
 }

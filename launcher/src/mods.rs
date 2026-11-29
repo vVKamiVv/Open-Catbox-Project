@@ -111,18 +111,39 @@ fn story(dir: &Path, scripts: &[(String, String)]) -> (Option<Vec<String>>, Opti
 /// A mod's story patch (`research/docs/modkit.md`, step 4)
 pub const STORY_PATCH: &str = "script.patch";
 
-/// The story mods turned on, top first, each with a fingerprint of its patch: what a save was played with
-pub fn story_mods(data: &Path, saved: &[Entry]) -> String {
+/// Whether any installed mod has a story patch
+pub fn any_story(data: &Path, saved: &[Entry]) -> bool {
+    order(data, saved)
+        .iter()
+        .any(|e| folder(data).join(&e.id).join(STORY_PATCH).is_file())
+}
+
+/// The story mods turned on whose patch was made for `script` (the played language's script hash, worked out only
+/// when a story mod is on; any, when it is unknown), top first, each with a fingerprint of its patch: what a save was
+/// played with. The game skips the others.
+pub fn story_mods(
+    data: &Path,
+    saved: &[Entry],
+    script: impl FnOnce() -> Option<String>,
+) -> String {
+    let mut script = Some(script);
+    let mut hash: Option<Option<String>> = None;
     enabled(data, saved)
         .iter()
         .filter_map(|dir| {
             let bytes = fs::read(dir.join(STORY_PATCH)).ok()?;
+            let hash = hash.get_or_insert_with(|| script.take().and_then(|f| f()));
+            if let Some(script) = hash.as_deref() {
+                let patch = Patch::parse_bytes(&bytes).ok()?;
+                if patch.script() != script {
+                    return None;
+                }
+            }
             let name = dir.file_name()?.to_string_lossy().into_owned();
             Some(format!("{name}:{}", script_hash(&bytes)))
         })
         .collect::<Vec<_>>()
-        .join("
-")
+        .join("\n")
 }
 
 /// The story mods a save was last played with (beside it), compared with `now`: a warning when they differ and the
@@ -133,7 +154,8 @@ pub fn story_warning(savedata: &Path, now: &str) -> Option<String> {
     }
     let last = fs::read_to_string(story_record(savedata)).unwrap_or_default();
     (last.trim() != now.trim()).then(|| {
-        "This save was last played with other story mods, so its bookmarks may open in the wrong place.          Play anyway? A new save avoids this."
+        "This save was last played with other story mods, so its bookmarks may open in the wrong place. \
+         Play anyway? A new save avoids this."
             .to_string()
     })
 }
@@ -151,7 +173,8 @@ pub fn list(data: &Path, saved: &[Entry], scripts: &[(String, String)]) -> Vec<M
         let (meta, problem) = match fs::read_to_string(dir.join("mod.json")) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => (Meta::default(), None),
             Err(e) => (Meta::default(), Some(e.to_string())),
-            Ok(text) => match serde_json::from_str(&text) {
+            // (a byte-order mark, as some Windows editors write, is skipped)
+            Ok(text) => match serde_json::from_str(text.trim_start_matches('\u{feff}')) {
                 Ok(meta) => (meta, None),
                 Err(e) => (Meta::default(), Some(format!("mod.json: {e}"))),
             },
@@ -427,7 +450,7 @@ mod tests {
 
         // a save that exists and was played without it warns; once recorded, it does not
         let save = root.join("saves").join("SAVEDATA");
-        let now = story_mods(&data, &saved);
+        let now = story_mods(&data, &saved, || None);
         assert!(now.starts_with("Story:"));
         assert!(story_warning(&save, &now).is_none(), "no save yet");
         write(&save, "x");
@@ -436,7 +459,10 @@ mod tests {
         assert!(story_warning(&save, &now).is_none());
         // turned off: the save was played with it, so it warns again
         let off = vec![Entry { id: "Story".into(), on: false }];
-        assert!(story_warning(&save, &story_mods(&data, &off)).is_some());
+        assert!(story_warning(&save, &story_mods(&data, &off, || None)).is_some());
+        // a patch for another language's script is not played with
+        assert_eq!(story_mods(&data, &saved, || Some("bb".into())), "");
+        assert_eq!(story_mods(&data, &saved, || Some("00000000000000aa".into())), now);
         fs::remove_dir_all(&root).ok();
     }
 

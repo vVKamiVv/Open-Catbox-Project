@@ -99,8 +99,11 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
     placed as the game's picture was when it is the same size, else around its centre.
   - **a sound** `name.ogg` (Ogg Opus, mono or stereo, every packet the same length: encoders' default) for
     `name.nxa`. A `LOOPSTART` tag (samples) sets where looping music starts again (`read_ogg_opus`).
-  - **a texture archive** as a folder `name/` for `name.txa`: each `<texture>.png` replaces the texture of that name
-    or adds one, the rest stay the game's (`texture_archive.rs`, `read_archive`).
+  - **a texture archive** as a folder `name/` for `name.txa`: each `<texture>.png` replaces the texture of that name,
+    the rest stay the game's; other files there are left alone, as the folder may also hold pictures (`title/` holds
+    `/title.txa`'s textures and `/title/bg01.pic`'s PNG) (`texture_archive.rs`, `read_archive`).
+  - Several mods' folders for the same texture archive or sprite stack, the higher one's PNGs winning.
+  - `text.tsv`, `script.patch` and `mod.json` may start with a UTF-8 byte-order mark.
   - **a sprite** as a folder `name/` for `name.bup`, with the PNGs `sdu bustup decode` writes: `base.png`,
     `<expression>_face1.png`, `_face2.png`, `_mouth_<n>.png`, `_eye_<n>.png`. Only the parts given are built again
     (a part keeps the game's place and shape, and only the pixels the game draws come from the PNG); the rest stay
@@ -122,7 +125,7 @@ Work happens on the `modkit` branch and stays unreleased until all five steps ar
 
   | Key | Text | Applied in |
   |---|---|---|
-  | `msg:<number>` | a line, by message number (what `--capture-messages` takes) | the script VM (`Scripter::set_texts`) |
+  | `msg:<number>` | a line, by message number (what `--capture-messages` takes) | the script VM (`Scenario::set_texts`) |
   | `choice:<address>`, `choice:<address>:<n>` | a choice's title and option `n` | the script VM |
   | `chapter:<address>` | an episode or chapter title (`SAVEINFO`) | the script VM |
   | `tip:<n>:title`, `tip:<n>:content` | tip `n` | the scenario's tables, when it loads |

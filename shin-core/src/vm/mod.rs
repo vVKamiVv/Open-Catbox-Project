@@ -81,7 +81,7 @@ pub struct Scripter {
     instruction_reader: InstructionReader,
     position: CodeAddress,
     breakpoints: CodeBreakpointSet,
-    /// Mods' texts put into the commands (port-only, `format::text_table`)
+    /// Mods' texts put into the commands (port-only, `format::text_table`; the scenario's, see `Scenario::set_texts`)
     texts: Option<Arc<TextTable>>,
 }
 
@@ -99,13 +99,8 @@ impl Scripter {
             instruction_reader: scenario.instruction_reader(scenario.entrypoint_address()),
             position: scenario.entrypoint_address(),
             breakpoints: CodeBreakpointSet::new(),
-            texts: None,
+            texts: scenario.texts().cloned(),
         }
-    }
-
-    /// Mods' texts to put into the lines, choices and chapter titles the script shows
-    pub fn set_texts(&mut self, texts: Option<Arc<TextTable>>) {
-        self.texts = texts.filter(|t| !t.is_empty());
     }
 
     /// Execute one instruction
