@@ -7,11 +7,11 @@
 mod audio_source;
 mod ogg;
 
-use std::io::Read;
+use std::{io::Read, ops::Range};
 
 use anyhow::{Result, bail};
 pub use audio_source::{AudioBuffer, AudioFrameSource, AudioSource};
-pub use ogg::to_ogg_opus;
+pub use ogg::{read_ogg_opus, to_ogg_opus};
 use binrw::{BinRead, BinWrite};
 use opus::Channels;
 
@@ -52,6 +52,8 @@ pub struct AudioInfo {
 pub struct AudioFile {
     info: AudioInfo,
     data: Vec<u8>,
+    /// Where each Opus packet is in `data`: all `frame_size` long in an NXA, any length from an Ogg Opus file
+    packets: Vec<Range<usize>>,
 }
 
 impl AudioFile {
@@ -76,14 +78,15 @@ impl AsRef<AudioFile> for AudioFile {
 
 pub struct AudioFileFrameReader<F: AsRef<AudioFile>> {
     file: F,
-    bytes_position: usize,
+    /// The next packet's index
+    position: usize,
 }
 
 impl<F: AsRef<AudioFile>> AudioFileFrameReader<F> {
     pub fn new(file: F) -> Self {
         Self {
             file,
-            bytes_position: 0,
+            position: 0,
         }
     }
 
@@ -91,37 +94,27 @@ impl<F: AsRef<AudioFile>> AudioFileFrameReader<F> {
         &self.file.as_ref().info
     }
 
-    pub fn frame_size(&self) -> usize {
-        self.audio_info().frame_size as usize
-    }
-
     fn frame_samples(&self) -> usize {
         self.audio_info().frame_samples as usize
     }
 
     pub fn frames_position(&self) -> usize {
-        self.bytes_position / self.frame_size()
+        self.position
     }
 
     pub fn seek_to_frames(&mut self, new_frames_position: usize) {
-        self.bytes_position = self.frame_size() * new_frames_position;
+        self.position = new_frames_position;
     }
 
     pub fn get_next_frame(&mut self) -> Option<&[u8]> {
-        let data = &self.file.as_ref().data;
-        if self.bytes_position >= data.len() {
-            return None;
-        }
-
-        let data = &data[self.bytes_position..][..self.frame_size()];
-
-        self.bytes_position += self.frame_size();
-
-        Some(data)
+        let file = self.file.as_ref();
+        let packet = file.packets.get(self.position)?.clone();
+        self.position += 1;
+        Some(&file.data[packet])
     }
 
     pub fn has_next_frame(&self) -> bool {
-        self.bytes_position < self.file.as_ref().data.len()
+        self.position < self.file.as_ref().packets.len()
     }
 }
 
@@ -257,9 +250,17 @@ pub fn read_audio(data: &[u8]) -> Result<AudioFile> {
 
     let mut data = Vec::new();
     cur.read_to_end(&mut data)?;
+    let frame_size = header.info.frame_size as usize;
+    if frame_size == 0 {
+        bail!("NXA frame size is 0");
+    }
+    let packets = (0..data.len() / frame_size)
+        .map(|i| i * frame_size..(i + 1) * frame_size)
+        .collect();
 
     Ok(AudioFile {
         info: header.info,
         data,
+        packets,
     })
 }

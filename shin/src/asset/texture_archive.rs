@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use shin_core::format::texture_archive::{TextureArchive as Archive, read_texture_archive};
 pub use shin_derive::TextureArchive;
 use shin_render::gpu_texture::GpuTexture;
 
@@ -28,11 +29,10 @@ impl<T: TextureArchive> Asset for T {
         data: AssetDataAccessor,
     ) -> Result<Self> {
         let label = format!("TXA[{}]", name);
-        let data = data.read_all().await;
         let context = context.clone();
 
         shin_tasks::compute::spawn(move || {
-            let archive = shin_core::format::texture_archive::read_texture_archive(&data)?;
+            let archive = read_archive(&data)?;
 
             let mut builder = T::Builder::new();
 
@@ -91,11 +91,10 @@ impl Asset for NamedTextures {
         data: AssetDataAccessor,
     ) -> Result<Self> {
         let label = format!("TXA[{}]", name);
-        let data = data.read_all().await;
         let context = context.clone();
 
         shin_tasks::compute::spawn(move || {
-            let archive = shin_core::format::texture_archive::read_texture_archive(&data)?;
+            let archive = read_archive(&data)?;
             let mut order = archive.name_to_index.iter().collect::<Vec<_>>();
             order.sort_by_key(|&(_, &index)| index);
             Ok(Self {
@@ -134,9 +133,8 @@ impl Asset for TextureImages {
         _name: &str,
         data: AssetDataAccessor,
     ) -> Result<Self> {
-        let data = data.read_all().await;
         shin_tasks::compute::spawn(move || {
-            let archive = shin_core::format::texture_archive::read_texture_archive(&data)?;
+            let archive = read_archive(&data)?;
             let mut textures = archive.textures.into_iter().map(Some).collect::<Vec<_>>();
             Ok(Self {
                 by_name: archive
@@ -148,4 +146,50 @@ impl Asset for TextureImages {
         })
         .await
     }
+}
+
+/// The archive; or a mod's folder of PNGs standing in for it (`research/docs/modkit.md`, step 2), merged over the
+/// game's: each `<texture>.png`, named as `sdu texture-archive decode` writes them, replaces the texture of that name
+/// (keeping its place, so the engine's lookups by number still find it) or adds one
+pub fn read_archive(data: &AssetDataAccessor) -> Result<Archive> {
+    let Some(folder) = data.folder() else {
+        return read_texture_archive(&data.read_all_sync());
+    };
+    let mut archive = match data.replaced() {
+        Some(original) => read_texture_archive(&original.read_all_sync())?,
+        None => Archive {
+            textures: Vec::new(),
+            name_to_index: Default::default(),
+            vindex_to_index: Default::default(),
+        },
+    };
+    for entry in
+        std::fs::read_dir(folder).with_context(|| format!("Reading {}", folder.display()))?
+    {
+        let path = entry?.path();
+        let is_png = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("png"));
+        let Some(name) = path.file_stem().and_then(|n| n.to_str()).filter(|_| is_png) else {
+            continue;
+        };
+        let image = image::open(&path)
+            .with_context(|| format!("Reading {}", path.display()))?
+            .to_rgba8();
+        let known = archive
+            .name_to_index
+            .iter()
+            .find(|(known, _)| known.eq_ignore_ascii_case(name))
+            .map(|(_, &index)| index);
+        match known {
+            Some(index) => archive.textures[index] = image,
+            None => {
+                archive
+                    .name_to_index
+                    .insert(name.to_string(), archive.textures.len());
+                archive.textures.push(image);
+            }
+        }
+    }
+    Ok(archive)
 }

@@ -202,22 +202,30 @@ impl DirAssetIo {
     }
 
     fn read_file(&self, path: &str) -> Result<AssetDataAccessor> {
-        let relative = path.trim_start_matches('/');
-        let full_path = self.root_path.join(relative);
-        if full_path.exists() {
-            return Ok(AssetDataAccessor::from_file(full_path));
-        }
-        // the game's paths are matched without regard to case, as inside its archives; on case-sensitive file
-        // systems (Linux) an unpacked folder may spell them differently
-        match find_ignoring_case(&self.root_path, relative) {
+        match self.find(path, false) {
             Some(found) => Ok(AssetDataAccessor::from_file(found)),
             None => bail!("Asset {:?} not found", path),
         }
     }
+
+    /// The file (or with `folder`, the folder) at `path`. The game's paths are matched without regard to case, as
+    /// inside its archives; on case-sensitive file systems (Linux) an unpacked folder may spell them differently
+    fn find(&self, path: &str, folder: bool) -> Option<PathBuf> {
+        let relative = path.trim_start_matches('/');
+        let full_path = self.root_path.join(relative);
+        if if folder {
+            full_path.is_dir()
+        } else {
+            full_path.is_file()
+        } {
+            return Some(full_path);
+        }
+        find_ignoring_case(&self.root_path, relative, folder)
+    }
 }
 
-/// `relative` under `root`, each part matched without regard to case
-fn find_ignoring_case(root: &Path, relative: &str) -> Option<PathBuf> {
+/// `relative` under `root`, each part matched without regard to case; a folder with `folder`, else a file
+fn find_ignoring_case(root: &Path, relative: &str, folder: bool) -> Option<PathBuf> {
     let mut current = root.to_path_buf();
     for part in relative.split('/').filter(|part| !part.is_empty()) {
         let exact = current.join(part);
@@ -236,7 +244,12 @@ fn find_ignoring_case(root: &Path, relative: &str) -> Option<PathBuf> {
                 .path()
         };
     }
-    current.is_file().then_some(current)
+    (if folder {
+        current.is_dir()
+    } else {
+        current.is_file()
+    })
+    .then_some(current)
 }
 
 #[cfg(test)]
@@ -249,9 +262,9 @@ mod case_tests {
         std::fs::create_dir_all(root.join("BGM")).unwrap();
         std::fs::write(root.join("BGM").join("Umib_001.NXA"), b"x").unwrap();
         // (on case-insensitive file systems the plain path is found already)
-        let found = find_ignoring_case(&root, "bgm/umib_001.nxa").unwrap();
+        let found = find_ignoring_case(&root, "bgm/umib_001.nxa", false).unwrap();
         assert_eq!(std::fs::read(&found).unwrap(), b"x");
-        assert!(find_ignoring_case(&root, "bgm/missing.nxa").is_none());
+        assert!(find_ignoring_case(&root, "bgm/missing.nxa", false).is_none());
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
@@ -323,21 +336,55 @@ impl LayeredAssetIo {
     }
 
     fn read_file(&self, path: &str) -> Result<AssetDataAccessor> {
-        let mut errors = Vec::new();
+        read_from_layers(&self.io, path)
+    }
+}
 
-        for io in &self.io {
-            match io.read_file(path) {
-                Ok(data) => return Ok(data),
-                Err(err) => errors.push(err),
+/// The first layer's file; a folder (a mod's, or a patch folder) may instead hold it in a common format (see
+/// [`common_format`]), which then wins at that layer and carries the game's own file from the layers below
+fn read_from_layers(layers: &[AssetIo], path: &str) -> Result<AssetDataAccessor> {
+    let mut errors = Vec::new();
+    for (i, io) in layers.iter().enumerate() {
+        match io.read_file(path) {
+            Ok(data) => return Ok(data),
+            Err(err) => errors.push(err),
+        }
+        if let (AssetIo::Dir(dir), Some(alternative)) = (io, common_format(path)) {
+            let found = match &alternative {
+                CommonFormat::File(path) => dir.read_file(path).ok(),
+                CommonFormat::Folder(path) => {
+                    dir.find(path, true).map(AssetDataAccessor::from_folder)
+                }
+            };
+            if let Some(data) = found {
+                return Ok(data.replacing(read_from_layers(&layers[i + 1..], path).ok()));
             }
         }
-
-        Err(anyhow!(
-            "Failed to read asset {:?} from all layers: {:?}",
-            path,
-            errors
-        ))
     }
+
+    Err(anyhow!(
+        "Failed to read asset {:?} from all layers: {:?}",
+        path,
+        errors
+    ))
+}
+
+enum CommonFormat {
+    File(String),
+    Folder(String),
+}
+
+/// Port-only (`research/docs/modkit.md`, step 2): what a mod may hold instead of the game's file at `path`: a PNG
+/// for a picture, an Ogg Opus file for a sound, a folder of PNGs (named as `sdu` decodes them) for a texture archive
+/// or a sprite
+fn common_format(path: &str) -> Option<CommonFormat> {
+    let (stem, extension) = path.rsplit_once('.')?;
+    Some(match extension.to_ascii_lowercase().as_str() {
+        "pic" => CommonFormat::File(format!("{stem}.png")),
+        "nxa" => CommonFormat::File(format!("{stem}.ogg")),
+        "txa" | "bup" => CommonFormat::Folder(stem.to_string()),
+        _ => return None,
+    })
 }
 
 /// Drops each `dir/..` pair: some table entries reach another directory this way (the title's sea sound is BGM

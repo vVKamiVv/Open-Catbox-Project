@@ -3,7 +3,7 @@
 //! layered ROMs (a translation's `patch.rom` over `data.rom`, `research/docs/engine-internals.md` §20), plus the texts
 //! kept in the game's executable ([`executable`]).
 
-mod audio;
+pub mod audio;
 #[expect(unused)]
 pub mod bustup;
 pub mod executable;

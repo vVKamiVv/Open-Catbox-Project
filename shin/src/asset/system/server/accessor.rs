@@ -1,4 +1,9 @@
-use std::{io, io::Read as _, path::PathBuf, sync::Arc};
+use std::{
+    io,
+    io::Read as _,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use shin_core::{
     format::rom::{RomFileReader, RomReader},
@@ -8,18 +13,24 @@ use shin_core::{
 #[derive(Clone)]
 enum AssetDataAccessorInner {
     File(PathBuf),
+    /// A mod's folder of PNGs standing in for a `.txa` or `.bup` (see [`AssetDataAccessor::folder`])
+    Folder(PathBuf),
     RomFile(RomFileReader<StatelessFile, Arc<RomReader<StatelessFile>>>),
 }
 
 #[derive(Clone)]
 pub struct AssetDataAccessor {
     inner: AssetDataAccessorInner,
+    /// The game's own file, when this is a mod's file in a common format standing in for it (`.png` for `.pic`,
+    /// `.ogg` for `.nxa`); `None` when the game has no such file
+    replaces: Option<Box<AssetDataAccessor>>,
 }
 
 impl AssetDataAccessor {
     pub(super) fn from_file(path: PathBuf) -> AssetDataAccessor {
         AssetDataAccessor {
             inner: AssetDataAccessorInner::File(path),
+            replaces: None,
         }
     }
 
@@ -28,7 +39,33 @@ impl AssetDataAccessor {
     ) -> AssetDataAccessor {
         AssetDataAccessor {
             inner: AssetDataAccessorInner::RomFile(reader),
+            replaces: None,
         }
+    }
+
+    pub(super) fn from_folder(path: PathBuf) -> AssetDataAccessor {
+        AssetDataAccessor {
+            inner: AssetDataAccessorInner::Folder(path),
+            replaces: None,
+        }
+    }
+
+    /// The mod's folder when this stands in for a texture archive or a sprite; its file reads are then empty
+    pub fn folder(&self) -> Option<&Path> {
+        match &self.inner {
+            AssetDataAccessorInner::Folder(path) => Some(path),
+            _ => None,
+        }
+    }
+
+    pub(super) fn replacing(mut self, original: Option<AssetDataAccessor>) -> AssetDataAccessor {
+        self.replaces = original.map(Box::new);
+        self
+    }
+
+    /// The game's file this one stands in for (see `replaces`)
+    pub fn replaced(&self) -> Option<&AssetDataAccessor> {
+        self.replaces.as_deref()
     }
 }
 
@@ -47,6 +84,10 @@ impl AssetDataAccessor {
                     inner: AssetDataCursorInner::RomFile(reader),
                 }
             }
+            // only texture archives and sprites come as folders, and they are read whole
+            AssetDataAccessorInner::Folder(path) => {
+                panic!("{} is a folder, not a file", path.display())
+            }
         }
     }
 
@@ -62,6 +103,7 @@ impl AssetDataAccessor {
                     .expect("Reading rom file");
                 result
             }
+            AssetDataAccessorInner::Folder(_) => Vec::new(),
         }
     }
 

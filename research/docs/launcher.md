@@ -165,6 +165,9 @@ The **Mods** tab lists the folders in `data\mods\`. A mod is a folder laid out l
 - **Play** passes the mods turned on as `--mod`, top first. The game layers them above the language, the top one
   above the rest, so where two replace the same file the higher one wins; a mod covered that way says which mod
   above it replaces some of its files. A missing folder is skipped with a warning in the log.
+- A mod's files can be the game's own formats or common ones in their place: `name.png` for a picture
+  (`name.pic`), `name.ogg` (Ogg Opus) for a sound (`name.nxa`), and a folder `name\` of PNGs for a texture archive
+  (`name.txa`) or a sprite (`name.bup`), named as `sdu` decodes them; see [modkit.md](modkit.md), Status.
 - Code: `launcher/src/mods.rs`; the game side in `shin/src/asset/system/locate.rs`.
 
 ## Settings and logs

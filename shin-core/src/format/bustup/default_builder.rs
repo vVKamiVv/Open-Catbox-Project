@@ -11,8 +11,13 @@ use crate::format::{
 
 pub struct DefaultBustupBuilder;
 
+/// Whether each part's texture is tidied: the pixels outside what the game draws cleared (what `sdu` writes), or
+/// kept as stored (to rebuild a part exactly, as a mod's sprite does)
+#[derive(Debug, Clone, Copy)]
+pub struct Tidy(pub bool);
+
 impl BustupBuilder for DefaultBustupBuilder {
-    type Args = ();
+    type Args = Tidy;
     type Skeleton<'a> = BustupSkeleton<'a>;
     type BlockType = PicBlock;
     type Output = Bustup;
@@ -22,11 +27,13 @@ impl BustupBuilder for DefaultBustupBuilder {
     }
 
     fn new_block(
-        _args: &Self::Args,
+        args: &Self::Args,
         _data_offset: u32,
         mut block: PicBlock,
     ) -> anyhow::Result<Self::BlockType> {
-        cleanup_unused_areas(&mut block);
+        if args.0 {
+            cleanup_unused_areas(&mut block);
+        }
         Ok(block)
     }
 

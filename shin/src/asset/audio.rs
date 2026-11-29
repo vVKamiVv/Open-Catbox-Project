@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use shin_core::format::{
-    audio::{AudioFile, read_audio},
+    audio::{AudioFile, read_audio, read_ogg_opus},
     sysse::{SysSe, read_sys_se},
 };
 
@@ -17,7 +17,16 @@ impl Asset for AudioFile {
         _name: &str,
         data: AssetDataAccessor,
     ) -> Result<Self> {
-        read_audio(&data.read_all().await).context("Parsing audio file")
+        read_sound(&data.read_all().await)
+    }
+}
+
+/// An `.nxa`, or a mod's Ogg Opus file standing in for one (`research/docs/modkit.md`, step 2)
+pub fn read_sound(bytes: &[u8]) -> Result<AudioFile> {
+    if bytes.starts_with(b"OggS") {
+        read_ogg_opus(bytes).context("Reading a mod's Ogg Opus file")
+    } else {
+        read_audio(bytes).context("Parsing audio file")
     }
 }
 

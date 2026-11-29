@@ -2,7 +2,9 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use anyhow::Result;
 use glam::{Vec2, vec2};
-use shin_core::format::picture::{PicBlock, PicBlockRect, PictureBuilder};
+use shin_core::format::picture::{
+    PicBlock, PicBlockRect, PictureBuilder, picture_from_image, read_picture_header,
+};
 use shin_render::{
     gpu_texture::GpuTexture,
     shaders::types::{
@@ -211,7 +213,43 @@ impl Asset for Picture {
         data: AssetDataAccessor,
     ) -> Result<Self> {
         let label = format!("Pic[{}]", name);
-        let data = data.read_all().await;
+        let bytes = data.read_all().await;
+
+        if is_png(&bytes) {
+            // a mod's PNG standing in for the game's picture: placed as the game's was when it is the same size,
+            // else around its centre
+            let original = match data.replaced() {
+                Some(original) => read_picture_header(&original.read_all().await).ok(),
+                None => None,
+            };
+            let context = context.clone();
+            return shin_tasks::compute::spawn(move || {
+                let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)?
+                    .to_rgba8();
+                let (width, height) = image.dimensions();
+                let (origin_x, origin_y) = original
+                    .filter(|o| {
+                        (o.effective_width as u32, o.effective_height as u32) == (width, height)
+                    })
+                    .map_or((width as i32 / 2, height as i32 / 2), |o| {
+                        (o.origin_x as i32, o.origin_y as i32)
+                    });
+                picture_from_image::<GpuPictureBuilder>(
+                    (
+                        GpuTextureBuilderContext {
+                            wgpu_device: &context.wgpu_device,
+                            wgpu_queue: &context.wgpu_queue,
+                        },
+                        label,
+                    ),
+                    &image,
+                    origin_x,
+                    origin_y,
+                )
+            })
+            .await;
+        }
+        let data = bytes;
 
         // TODO: lookup if there's already a picture with this ID in the cache
         // Not sure if it makes sense to do so though: we are already caching pictures by their name
@@ -233,4 +271,9 @@ impl Asset for Picture {
         })
         .await
     }
+}
+
+/// A PNG file (a mod's picture, `research/docs/modkit.md`, step 2) rather than a `.pic`
+pub fn is_png(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\x89PNG\r\n\x1a\n")
 }

@@ -2,7 +2,10 @@ use std::{fmt::Write, path::PathBuf};
 
 use image::RgbaImage;
 use itertools::Itertools;
-use shin_core::format::{bustup::default_builder::DefaultBustupBuilder, picture::PicBlock};
+use shin_core::format::{
+    bustup::default_builder::{DefaultBustupBuilder, Tidy},
+    picture::PicBlock,
+};
 
 #[derive(clap::Subcommand, Debug)]
 pub enum BustupCommand {
@@ -35,7 +38,7 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
         } => {
             let bustup = std::fs::read(bustup_path)?;
             let bustup =
-                shin_core::format::bustup::read_bustup::<DefaultBustupBuilder>(&bustup, ())?;
+                shin_core::format::bustup::read_bustup::<DefaultBustupBuilder>(&bustup, Tidy(true))?;
 
             std::fs::create_dir_all(&output_path)?;
 
@@ -111,7 +114,7 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
         } => {
             let bustup = std::fs::read(bustup_path)?;
             let bustup =
-                shin_core::format::bustup::read_bustup::<DefaultBustupBuilder>(&bustup, ())?;
+                shin_core::format::bustup::read_bustup::<DefaultBustupBuilder>(&bustup, Tidy(true))?;
 
             std::fs::create_dir_all(&output_path)?;
 
