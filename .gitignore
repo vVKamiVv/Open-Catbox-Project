@@ -8,3 +8,6 @@ __pycache__/
 
 # the bundler's copy of shin (launcher/bundle.linux.json, bundle.macos.json)
 launcher/binaries/
+
+# Android build output (android/build-apk.ps1)
+/android/build/

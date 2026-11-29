@@ -101,12 +101,52 @@ the updater) are left out on Android, as on Linux and macOS where they differ.
 - **Updates:** the launcher's updater does not exist on Android. An update is a newer APK from the release page;
   apps such as Obtainium can watch GitHub releases for players who want automatic updates.
 
+## Status
+
+Work happens on the `android` branch.
+
+- **Step 1, the game in the emulator: done (2026-11-29).** The title screen and the story (Episode 1's first lines)
+  draw in the emulator, through Vulkan.
+  - **The game is a library.** `shin/src/lib.rs` holds it, with `shin::run`; `shin/src/main.rs` is the PC program
+    (`shin.exe`, as before). `shin-android` is the Android library, `libshin_android.so`: its `android_main` calls
+    `shin::android::main` (`shin/src/android.rs`), which passes the game the folders below as the launcher's command
+    line would.
+  - **Folders**, in the app's external files folder (`/sdcard/Android/data/io.github.vvkamivv.opencatbox/files`):
+    `data/` laid out as the PC launcher's data folder, `language.txt` (optional: `en`, `enx` or `ja`; else the first
+    installed), `saves/` (`SAVEDATA`, `settings.json`) and `logs/shin.log`, this run's log, panics included.
+  - **The APK** (`android/build-apk.ps1`): cargo-ndk builds the library for `arm64-v8a` and `x86_64` (minimum API
+    28), with the NDK's `libc++_shared.so`, since the sound output is C++. aapt2 packs `android/AndroidManifest.xml`
+    (Android's own NativeActivity, no Java code, landscape, full screen); zipalign and apksigner finish it with the
+    Android debug key.
+  - **Movies are skipped** until step 4: a movie whose decoder cannot start is now skipped with an error in the log,
+    on every system, instead of stopping the game (`shin-video/src/video_player.rs`).
+  - **Still open in step 1:** the navigation bar's gesture handle stays visible (hiding it needs Android's immersive
+    mode, a Java call).
+
+**To run it** (with the emulator, or a phone with USB debugging on):
+
+```powershell
+.\android\build-apk.ps1 -Abi x86_64       # arm64-v8a for a phone; both by default
+adb install -r android\build\OpenCatbox.apk
+adb shell mkdir -p /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/data
+adb push <data folder>\. /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/data
+adb shell chmod -R a+rwX /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/data
+adb shell am start -n io.github.vvkamivv.opencatbox/android.app.NativeActivity
+adb pull /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/logs/shin.log
+```
+
+Files `adb push` writes belong to the shell user, and the app cannot read them until `chmod` opens them; the
+launcher on the phone (step 5) will write them as the app. The data folder needs about 11 GB: an emulator's default
+storage is too small, so the test emulator (`OpenCatbox_Test`, API 37 x86_64) has a 32 GB data partition. It runs
+without a window or sound (`emulator -avd OpenCatbox_Test -no-window -no-audio`), with screenshots from
+`adb shell screencap`, so testing needs no one's screen.
+
 ## Testing
 
 - **Builds:** CI can build the APK, but it cannot run it.
 - **Emulator:** Android Studio's emulator runs on the maintainer's PC. Driving it needs the screen, so only when the
   maintainer agrees. The PC has the SDK (platforms 35 to 37, build-tools 36), NDK 28.2, the emulator and system
-  images; the Rust Android targets and `cargo-ndk` are not installed yet.
+  images, the Rust Android targets and `cargo-ndk`. Run headless (above), it needs no one's screen.
 - **A real phone:** touch, speed, movies and GPU drivers need one. The Honor X7b is the test phone; players with
   other phones can report through the issue forms.
 

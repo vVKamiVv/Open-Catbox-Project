@@ -1060,7 +1060,8 @@ pub fn run_window<A: ShinApp>(
 
     #[cfg(target_os = "android")]
     {
-        event_loop_builder = event_loop_builder.android_app(android_app);
+        use winit::platform::android::EventLoopBuilderExtAndroid;
+        event_loop_builder.with_android_app(android_app);
     }
 
     let event_loop = event_loop_builder.build().unwrap();
