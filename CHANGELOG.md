@@ -2,13 +2,13 @@
 
 What changed in each release.
 
-## Unreleased
+## v0.4.0 — 2026-11-29
 
-- **Mods** (not in a release yet): a Mods tab in the launcher to add mods from a folder or a `.zip`,
-  turn them on and off and order them. The game loads them over its own files, which mods can give as PNG pictures,
-  Ogg Opus sounds, and folders of PNGs for sprites and interface textures, and change any text (lines, choices,
-  chapter titles, tips, menus) with a text table, or change the story itself with a script patch. A modding guide on the website, with an
-  example mod, and `sdu`, the tool to unpack the game's files, now comes with each release.
+- **Mods:** a new **Mods** tab in the launcher adds mods from a folder or a `.zip`, turns them on and off and puts
+  them in order. Mods can change pictures, sprites, music, voices and movies with PNG and Ogg files, change any text
+  (lines, choices, chapter titles, tips, menus), and even change the story.
+- **Make your own:** a [modding guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html) with an example
+  mod, and `sdu`, the tool that turns the game's files into ones you can edit, now comes with each release.
 - Pictures and sprites saved from the galleries are no longer shifted by one pixel.
 - Discord status: the button to this project now reads **Github**.
 
