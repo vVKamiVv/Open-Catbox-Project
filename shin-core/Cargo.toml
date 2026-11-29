@@ -43,6 +43,8 @@ bitvec = "1.0.1"
 opus = { git = "https://github.com/DCNick3/opus-rs.git", rev = "a3de7e71b35ab0a80be38c0d2420b18f0bd41411", default-features = false, features = ["unsafe-libopus-backend"] }
 serde = { version = "1.0.204", features = ["derive"] }
 serde-big-array = "0.5.1"
+# the text form of scripts (format::scenario::script_text)
+ron = "0.8.1"
 num-integer = "0.1.46"
 chrono = { version = "0.4.38", features = ["serde"] }
 indexmap = { workspace = true }

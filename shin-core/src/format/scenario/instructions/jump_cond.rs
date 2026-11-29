@@ -4,7 +4,7 @@ use binrw::{BinRead, BinResult, BinWrite, Endian};
 use num_derive::{FromPrimitive, ToPrimitive};
 use num_traits::{FromPrimitive, ToPrimitive};
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq, FromPrimitive, ToPrimitive)]
+#[derive(serde::Serialize, serde::Deserialize, Copy, Clone, Debug, PartialEq, Eq, FromPrimitive, ToPrimitive)]
 pub enum JumpCondType {
     /// `L == R`
     Equal = 0x0,
@@ -27,7 +27,7 @@ pub enum JumpCondType {
 /// Jump condition
 ///
 /// Describes how to get a boolean value from two numbers
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Copy, Clone, PartialEq, Eq)]
 pub struct JumpCond {
     /// If true, the condition is negated
     pub is_negated: bool,

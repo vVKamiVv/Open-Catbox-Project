@@ -354,3 +354,43 @@ mod tests {
         };
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only): a constant as a number, a register by name
+impl serde::Serialize for UntypedNumberSpec {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Constant(c) => serializer.serialize_i32(*c),
+            Self::Register(r) => serializer.serialize_str(&r.to_string()),
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for UntypedNumberSpec {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Form {
+            Constant(i32),
+            Register(String),
+        }
+        Ok(match Form::deserialize(deserializer)? {
+            Form::Constant(c) => Self::Constant(c),
+            Form::Register(r) => Self::Register(
+                r.parse()
+                    .map_err(|e| serde::de::Error::custom(format!("{r:?} is not a register ({e:?})")))?,
+            ),
+        })
+    }
+}
+
+impl<T> serde::Serialize for NumberSpec<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de, T> serde::Deserialize<'de> for NumberSpec<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        UntypedNumberSpec::deserialize(deserializer).map(Self::new)
+    }
+}

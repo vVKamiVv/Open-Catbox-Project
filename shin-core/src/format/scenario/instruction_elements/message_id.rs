@@ -76,3 +76,16 @@ mod tests {
         assert_enc_dec_pair(&MessageId(0xffffff), "ffffff");
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only)
+impl serde::Serialize for MessageId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_u32(self.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for MessageId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        u32::deserialize(deserializer).map(Self)
+    }
+}

@@ -6,7 +6,7 @@ use num_traits::{FromPrimitive, ToPrimitive};
 
 use crate::format::scenario::instruction_elements::{NumberSpec, Register, UntypedNumberSpec};
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, FromPrimitive, ToPrimitive)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Copy, Clone, PartialEq, Eq, FromPrimitive, ToPrimitive)]
 pub enum UnaryOperationType {
     /// Ignore the source and return 0
     Zero = 0,
@@ -18,7 +18,7 @@ pub enum UnaryOperationType {
     Abs = 3,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Copy, Clone, PartialEq, Eq)]
 pub struct UnaryOperation {
     pub ty: UnaryOperationType,
     /// Where to write the result to

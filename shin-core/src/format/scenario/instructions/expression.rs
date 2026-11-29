@@ -25,7 +25,7 @@ use crate::format::scenario::instruction_elements::NumberSpec;
 /// - unbool(x): Convert boolean to integer (e.g. `false` -> `0`, `true` -> `-1` (sic!))
 /// - angle(x): Convert fixed-point integer to angle in radians (e.g. `1000` -> 2pi)
 /// - unangle(x): Convert angle in radians to fixed-point integer (e.g. 2pi -> `1000`)
-#[derive(BinRead, BinWrite, Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, BinRead, BinWrite, Copy, Clone, Debug, PartialEq, Eq)]
 #[brw(little)]
 pub enum ExpressionTerm {
     /// Push a number onto the stack
@@ -326,5 +326,18 @@ mod tests {
             },
             e => panic!("unexpected error: {:?}", e),
         }
+    }
+}
+
+// the text form of scripts (`format::scenario::script_text`, port-only): the terms in order
+impl serde::Serialize for Expression {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.0.iter())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Expression {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Vec::<ExpressionTerm>::deserialize(deserializer).map(Self::new_unchecked)
     }
 }

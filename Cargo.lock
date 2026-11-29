@@ -6259,6 +6259,7 @@ dependencies = [
  "proc-bitfield",
  "rand",
  "rayon",
+ "ron 0.8.1",
  "serde",
  "serde-big-array",
  "shin-derive",

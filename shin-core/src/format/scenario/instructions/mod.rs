@@ -31,7 +31,7 @@ use crate::{
 
 /// Represents an instruction read from a script.
 #[allow(non_camel_case_types)]
-#[derive(BinRead, BinWrite, PartialEq, Eq, Debug, Clone)]
+#[derive(serde::Serialize, serde::Deserialize, BinRead, BinWrite, PartialEq, Eq, Debug, Clone)]
 #[brw(little)]
 pub enum Instruction {
     /// Unary operation

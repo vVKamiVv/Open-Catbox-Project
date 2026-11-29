@@ -210,3 +210,18 @@ mod tests {
         assert_enc_dec_pair(&Register::from_argument(15), "0f10");
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only): by name, as `Display` writes it
+impl serde::Serialize for Register {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.to_string())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Register {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = String::deserialize(deserializer)?;
+        name.parse()
+            .map_err(|e| serde::de::Error::custom(format!("{name:?} is not a register ({e:?})")))
+    }
+}

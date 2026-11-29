@@ -56,6 +56,18 @@ pub enum ScenarioCommand {
         scenario_path: PathBuf,
         output_filename: Option<PathBuf>,
     },
+    /// Write the scenario as a listing to make a mod's script.patch from: one instruction per line with its address,
+    /// the places jumped to marked as labels
+    ExportScript {
+        scenario_path: PathBuf,
+        output_filename: Option<PathBuf>,
+    },
+    /// Apply mods' script.patch files to a scenario, as the game does, and write the result (to check a patch)
+    ApplyPatch {
+        scenario_path: PathBuf,
+        output_path: PathBuf,
+        patches: Vec<PathBuf>,
+    },
 }
 
 fn make_output(output_filename: Option<PathBuf>) -> Result<Box<dyn std::io::Write>> {
@@ -324,6 +336,34 @@ pub fn scenario_command(command: ScenarioCommand) -> Result<()> {
             scenario_path,
             output_filename,
         } => export_text(scenario_path, output_filename),
+        ScenarioCommand::ExportScript {
+            scenario_path,
+            output_filename,
+        } => {
+            let scenario = std::fs::read(scenario_path).context("Reading the scenario")?;
+            let scenario = shin_core::format::scenario::Scenario::new(Bytes::from(scenario))?;
+            let listing = shin_core::format::scenario::script_text::export(&scenario);
+            make_output(output_filename)?.write_all(listing.as_bytes())?;
+            Ok(())
+        }
+        ScenarioCommand::ApplyPatch {
+            scenario_path,
+            output_path,
+            patches,
+        } => {
+            use shin_core::format::scenario::script_text::{Patch, apply};
+            let original = std::fs::read(scenario_path).context("Reading the scenario")?;
+            let patches = patches
+                .iter()
+                .map(|p| {
+                    let text = std::fs::read_to_string(p).with_context(|| format!("Reading {}", p.display()))?;
+                    Ok((p.display().to_string(), Patch::parse(&text).with_context(|| format!("In {}", p.display()))?))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let patched = apply(&original, &patches)?;
+            std::fs::write(&output_path, patched).context("Writing the patched scenario")?;
+            Ok(())
+        }
     }
 }
 

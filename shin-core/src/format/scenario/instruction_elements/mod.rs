@@ -1,7 +1,7 @@
 //! Defines common types used in instructions. You know, almost like elements of instruction.
 
 mod bitmask_number_array;
-mod code_address;
+pub mod code_address;
 mod message_id;
 mod number_spec;
 mod register;

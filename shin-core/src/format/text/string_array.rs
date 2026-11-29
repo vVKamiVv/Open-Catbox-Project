@@ -104,3 +104,16 @@ mod tests {
         assert_enc_dec_pair(&StringArray::new(["日本"]), "060093fa967b0000");
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only)
+impl serde::Serialize for StringArray {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.0.iter())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for StringArray {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Vec::<String>::deserialize(deserializer).map(Self::new)
+    }
+}

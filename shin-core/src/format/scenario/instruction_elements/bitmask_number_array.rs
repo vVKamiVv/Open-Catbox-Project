@@ -201,3 +201,21 @@ mod tests {
         );
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only): the eight numbers
+impl<T1, T2, T3, T4, T5, T6, T7, T8> serde::Serialize
+    for BitmaskNumberArray<T1, T2, T3, T4, T5, T6, T7, T8>
+{
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        (self.0, self.1, self.2, self.3, self.4, self.5, self.6, self.7).serialize(serializer)
+    }
+}
+
+impl<'de, T1, T2, T3, T4, T5, T6, T7, T8> serde::Deserialize<'de>
+    for BitmaskNumberArray<T1, T2, T3, T4, T5, T6, T7, T8>
+{
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let (a, b, c, d, e, f, g, h) = serde::Deserialize::deserialize(deserializer)?;
+        Ok(Self(a, b, c, d, e, f, g, h))
+    }
+}
