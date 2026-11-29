@@ -260,3 +260,16 @@ mod tests {
         assert_enc_dec_pair(&U16FixupString::new("日本"), "050093fa967b00");
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only): the text as it is
+impl<L: StringLengthDesc, F: StringFixup> serde::Serialize for SJisString<L, F> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+impl<'de, L: StringLengthDesc, F: StringFixup + 'static> serde::Deserialize<'de> for SJisString<L, F> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(Self::new)
+    }
+}

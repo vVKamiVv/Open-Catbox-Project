@@ -9,7 +9,7 @@ use crate::format::scenario::instruction_elements::{NumberSpec, Register, Untype
 /// An operation on two numbers
 ///
 /// See [super::ExpressionTerm] for details on how the numbers are interpreted and functions used to describe operations
-#[derive(Debug, Copy, Clone, PartialEq, Eq, FromPrimitive, ToPrimitive)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Copy, Clone, PartialEq, Eq, FromPrimitive, ToPrimitive)]
 pub enum BinaryOperationType {
     /// `R`: Ignore the left operand and return the right operand
     MovRight = 0x00,
@@ -57,7 +57,7 @@ pub enum BinaryOperationType {
     ACursedOperation = 0x11,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Copy, Clone, PartialEq, Eq)]
 pub struct BinaryOperation {
     pub ty: BinaryOperationType,
     pub destination: Register,

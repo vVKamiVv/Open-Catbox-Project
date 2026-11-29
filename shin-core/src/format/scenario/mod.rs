@@ -5,6 +5,7 @@
 pub mod info;
 pub mod instruction_elements;
 pub mod instructions;
+pub mod script_text;
 pub mod types;
 
 use std::io::Cursor;

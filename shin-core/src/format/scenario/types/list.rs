@@ -225,3 +225,21 @@ mod tests {
         ));
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only): a list
+impl<L: Into<usize> + TryFrom<usize> + 'static, T: serde::Serialize, const N: usize> serde::Serialize
+    for SmallList<L, T, N>
+{
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.0.iter())
+    }
+}
+
+impl<'de, L: Into<usize> + TryFrom<usize> + 'static, T: serde::Deserialize<'de>, const N: usize>
+    serde::Deserialize<'de> for SmallList<L, T, N>
+{
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Vec::<T>::deserialize(deserializer)
+            .map(|v| Self(v.into_iter().collect(), std::marker::PhantomData))
+    }
+}

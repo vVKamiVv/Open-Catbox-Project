@@ -63,3 +63,16 @@ mod tests {
         assert_dec(&U8Bool(true), "ff");
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only)
+impl serde::Serialize for U8Bool {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool(self.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for U8Bool {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        bool::deserialize(deserializer).map(Self)
+    }
+}

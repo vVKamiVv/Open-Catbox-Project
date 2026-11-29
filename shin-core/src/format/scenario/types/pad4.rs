@@ -55,3 +55,16 @@ impl<T: for<'a> BinWrite<Args<'a> = ()>> BinWrite for Pad4<T> {
         Ok(())
     }
 }
+
+// the text form of scripts (`format::scenario::script_text`, port-only): the value alone
+impl<T: serde::Serialize> serde::Serialize for Pad4<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de, T: serde::Deserialize<'de>> serde::Deserialize<'de> for Pad4<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        T::deserialize(deserializer).map(Self)
+    }
+}

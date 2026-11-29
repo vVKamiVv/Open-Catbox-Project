@@ -207,7 +207,8 @@ fn codegen_command_compiletime_type(input: &CommandVariant) -> TokenStream {
         .unwrap_or_else(|| quote!());
 
     quote! {
-        #[derive(#BIN_READ, #BIN_WRITE, PartialEq, Eq, Clone, Debug)]
+        // serde: the text form of scripts (`format::scenario::script_text`, port-only)
+        #[derive(#BIN_READ, #BIN_WRITE, PartialEq, Eq, Clone, Debug, ::serde::Serialize, ::serde::Deserialize)]
         #doc
         #[brw(little, magic(#magic))]
         pub struct #name {
@@ -306,7 +307,7 @@ pub fn impl_command(input: Structure) -> TokenStream {
         }
 
         /// Enum over all possible commands (compile-time representation).
-        #[derive(#BIN_READ, #BIN_WRITE, PartialEq, Eq, Clone, Debug)]
+        #[derive(#BIN_READ, #BIN_WRITE, PartialEq, Eq, Clone, Debug, ::serde::Serialize, ::serde::Deserialize)]
         pub enum CompiletimeCommand {
             #(#variant_names(compiletime::#variant_names)),*
         }
