@@ -1,6 +1,7 @@
 //! Mods' text tables (`research/docs/modkit.md`, step 3; the format in `shin_core::format::text_table`): every
 //! layer's `/text.tsv` (each mod's, and a translation's `patch/` folder's), merged once at startup, a higher mod's
-//! entry winning. The script's commands, the scenario's tables and the executable's texts read it.
+//! entry winning. The scenario (its tables, and through it the script's commands) and the executable's texts read
+//! it.
 
 use std::sync::{Arc, OnceLock};
 
@@ -17,11 +18,7 @@ pub const PATH: &str = "/text.tsv";
 pub fn load(io: &LayeredAssetIo) {
     let mut merged = TextTable::default();
     for data in io.read_every_layer(PATH) {
-        let bytes = data.read_all_sync();
-        match std::str::from_utf8(&bytes)
-            .map_err(anyhow::Error::from)
-            .and_then(TextTable::parse)
-        {
+        match TextTable::parse_bytes(&data.read_all_sync()) {
             Ok(table) => merged.add_below(table),
             Err(e) => warn!("Skipping a mod's text.tsv: {e:#}"),
         }

@@ -8,14 +8,17 @@ pub mod instructions;
 pub mod script_text;
 pub mod types;
 
-use std::io::Cursor;
+use std::{io::Cursor, sync::Arc};
 
 use anyhow::{bail, Result};
 use binrw::{BinRead, BinWrite};
 use bytes::Bytes;
 use instruction_elements::CodeAddress;
 
-use crate::format::scenario::{info::ScenarioInfoTables, instructions::Instruction};
+use crate::format::{
+    scenario::{info::ScenarioInfoTables, instructions::Instruction},
+    text_table::TextTable,
+};
 
 #[derive(Debug, Copy, Clone, BinRead, BinWrite)]
 #[brw(little, magic = b"SNR ")]
@@ -58,6 +61,8 @@ pub struct Scenario {
     info_tables: ScenarioInfoTables,
     entrypoint_address: CodeAddress,
     raw_data: Bytes,
+    /// Mods' texts for the script's lines, choices and chapter titles (port-only, `format::text_table`)
+    texts: Option<Arc<TextTable>>,
 }
 
 impl Scenario {
@@ -74,16 +79,26 @@ impl Scenario {
             info_tables,
             entrypoint_address: CodeAddress(header.code_offset),
             raw_data: data,
+            texts: None,
         })
+    }
+
+    /// Mods' texts every [`Scripter`](crate::vm::Scripter) of this scenario puts into its commands, and into the
+    /// tables (tips, the Characters screen, music titles) now
+    pub fn set_texts(&mut self, texts: Option<Arc<TextTable>>) {
+        let texts = texts.filter(|t| !t.is_empty());
+        if let Some(texts) = &texts {
+            texts.apply_to_info_tables(&mut self.info_tables);
+        }
+        self.texts = texts;
+    }
+
+    pub fn texts(&self) -> Option<&Arc<TextTable>> {
+        self.texts.as_ref()
     }
 
     pub fn info_tables(&self) -> &ScenarioInfoTables {
         &self.info_tables
-    }
-
-    /// The tables to change, as mods' text tables do (`format::text_table`)
-    pub fn info_tables_mut(&mut self) -> &mut ScenarioInfoTables {
-        &mut self.info_tables
     }
 
     pub fn raw(&self) -> &[u8] {

@@ -277,9 +277,7 @@ pub fn decode_picture(data: &AssetDataAccessor) -> Result<RgbaImage> {
     let bytes = data.read_all_sync();
     if crate::asset::picture::is_png(&bytes) {
         // a mod's PNG
-        return Ok(
-            image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)?.to_rgba8(),
-        );
+        return crate::asset::picture::decode_png(&bytes);
     }
     Ok(read_picture::<SimpleMergedPicture>(&bytes, ())?.image)
 }

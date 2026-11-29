@@ -248,14 +248,17 @@ impl Asset for Bustup {
         let label = format!("{}[{}]", name, args.expression);
         let context = context.clone();
 
-        let folder = data.folder().map(|f| f.to_path_buf());
-        let bytes = match (&folder, data.replaced()) {
-            (Some(_), Some(original)) => original.read_all().await,
-            (Some(_), None) => bail!(
-                "A sprite folder changes the game's sprite of the same name, and there is none"
-            ),
-            (None, _) => data.read_all().await,
+        // the mods' folders standing in for this sprite (top first), over the game's own file
+        let mut folders = Vec::new();
+        let mut game = Some(&data);
+        while let Some(folder) = game.and_then(|d| d.folder()) {
+            folders.push(folder.to_path_buf());
+            game = game.and_then(|d| d.replaced());
+        }
+        let Some(game) = game else {
+            bail!("A sprite folder changes the game's sprite of the same name, and there is none");
         };
+        let bytes = game.read_all().await;
         shin_tasks::compute::spawn(move || {
             let gpu_args = GpuBustupBuilderArgs {
                 context: GpuTextureBuilderContext {
@@ -269,13 +272,21 @@ impl Asset for Bustup {
                 disable_animations: args.disable_animations,
             };
             let mut bustup = read_bustup::<GpuBustupBuilder>(&bytes, gpu_args)?;
-            let Some(folder) = folder else {
-                return Ok(bustup);
-            };
 
             // a mod's sprite: only the parts it has PNGs for are built again, so the rest stay exactly the game's
+            let names: std::collections::HashSet<String> = folders
+                .iter()
+                .flat_map(|f| std::fs::read_dir(f).into_iter().flatten().flatten())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .collect();
+            let has = |name: &str| names.contains(&format!("{name}.png"));
+            let prefix = format!("{}_", args.expression);
+            let changes_this_expression = names.iter().any(|n| n.starts_with(&prefix));
+            // (the whole sprite is decoded on the CPU for that, so not when nothing here changes)
+            if !has("base") && !changes_this_expression {
+                return Ok(bustup);
+            }
             let sprite = read_sprite(&data)?;
-            let has = |name: &str| folder.join(format!("{name}.png")).is_file();
             let gpu = |block: PicBlock, part: &str| {
                 Arc::new(GpuPictureBlock::new(
                     GpuTextureBuilderContext {
@@ -346,9 +357,13 @@ pub fn read_sprite(data: &AssetDataAccessor) -> Result<CpuBustup> {
     let original = data
         .replaced()
         .context("A sprite folder changes the game's sprite of the same name, and there is none")?;
-    // as stored, so a part's pixels the game does not draw (but samples half a pixel into at its edges) stay the
-    // game's
-    let mut sprite = read_bustup::<DefaultBustupBuilder>(&original.read_all_sync(), Tidy(false))?;
+    let mut sprite = match original.folder() {
+        // a lower mod's folder, over the game's sprite
+        Some(_) => read_sprite(original)?,
+        // as stored, so a part's pixels the game does not draw (but samples half a pixel into at its edges) stay the
+        // game's
+        None => read_bustup::<DefaultBustupBuilder>(&original.read_all_sync(), Tidy(false))?,
+    };
     let png = |name: &str| -> Result<Option<image::RgbaImage>> {
         let path = folder.join(format!("{name}.png"));
         if !path.is_file() {

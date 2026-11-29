@@ -350,7 +350,7 @@ fn launch(lang: String) -> Result<u32, String> {
     let id = child.id();
     *GAME.lock().unwrap() = Some(child);
     // the story mods this save is now played with (see `story_check`)
-    let story = mods::story_mods(&data, &settings.mods);
+    let story = mods::story_mods(&data, &settings.mods, || script_hash(&data, &lang));
     let record = mods::story_record(&savedata);
     if story.is_empty() {
         let _ = fs::remove_file(record);
@@ -518,13 +518,13 @@ async fn mods_list() -> Vec<mods::Mod> {
     tauri::async_runtime::spawn_blocking(|| {
         let settings = load_settings();
         let data = data_dir(&settings);
+        // (reading and hashing a script is only worth it when a mod has a story patch)
+        let story = mods::any_story(&data, &settings.mods);
         let scripts: Vec<(String, String)> = ["en", "enx", "ja"]
             .into_iter()
+            .filter(|_| story)
             .filter(|lang| langs::installed(&data, lang).is_some())
-            .filter_map(|lang| {
-                let script = music::script(&data, lang)?;
-                Some((lang.to_string(), shin_core::format::scenario::script_text::script_hash(&script)))
-            })
+            .filter_map(|lang| Some((lang.to_string(), script_hash(&data, lang)?)))
             .collect();
         mods::list(&data, &settings.mods, &scripts)
     })
@@ -532,13 +532,27 @@ async fn mods_list() -> Vec<mods::Mod> {
     .unwrap_or_default()
 }
 
-/// A warning when the picked save was last played with other story mods than the ones now on
+/// The hash of a language's script, which story patches name (`script_text::script_hash`)
+fn script_hash(data: &Path, lang: &str) -> Option<String> {
+    let script = music::script(data, lang)?;
+    Some(shin_core::format::scenario::script_text::script_hash(&script))
+}
+
+/// A warning when the picked save was last played with other story mods than the ones now on for `lang`
 #[tauri::command]
-fn story_check() -> Option<String> {
-    let settings = load_settings();
-    let main = home::get().savedata();
-    let savedata = saves::profile_save(&main, settings.save_profile.as_deref()).unwrap_or(main);
-    mods::story_warning(&savedata, &mods::story_mods(&data_dir(&settings), &settings.mods))
+async fn story_check(lang: String) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = load_settings();
+        let data = data_dir(&settings);
+        let main = home::get().savedata();
+        let savedata =
+            saves::profile_save(&main, settings.save_profile.as_deref()).unwrap_or(main);
+        let now = mods::story_mods(&data, &settings.mods, || script_hash(&data, &lang));
+        mods::story_warning(&savedata, &now)
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 /// The order and on/off of every mod, top first, as the Mods tab shows them

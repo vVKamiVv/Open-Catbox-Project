@@ -13,11 +13,14 @@ impl Asset for Scenario {
         _name: &str,
         data: AssetDataAccessor,
     ) -> anyhow::Result<Self> {
-        let script = crate::asset::script_patches::patched(data.read_all().await);
+        let (script, moved) = crate::asset::script_patches::patched(data.read_all().await);
         let mut scenario = Scenario::new(script.into())?;
-        if let Some(texts) = crate::asset::texts::get() {
-            texts.apply_to_info_tables(scenario.info_tables_mut());
+        let mut texts = crate::asset::texts::get();
+        // a story patch moved the code: the keys naming places in it (choices, chapter titles) follow it
+        if let (Some(texts), Some(moved)) = (&mut texts, &moved) {
+            Arc::make_mut(texts).move_addresses(moved);
         }
+        scenario.set_texts(texts);
         Ok(scenario)
     }
 }

@@ -130,7 +130,14 @@ fn address(text: &str) -> Result<u32> {
 }
 
 impl Patch {
+    /// A patch file as read: UTF-8
+    pub fn parse_bytes(bytes: &[u8]) -> Result<Self> {
+        Self::parse(std::str::from_utf8(bytes)?)
+    }
+
     pub fn parse(text: &str) -> Result<Self> {
+        // editors on Windows may start the file with a byte-order mark
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let (result, _labels) = with_patch_labels(|| -> Result<Self> {
             let mut script = None;
             let mut edits: Vec<Edit> = Vec::new();
@@ -201,6 +208,15 @@ impl Patch {
 /// The script with `patches` (named, top first) applied, as a new script file. Each patch must have been made for
 /// this script; changes that overlap are refused.
 pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
+    apply_and_move(original, patches).map(|(script, _)| script)
+}
+
+/// As [`apply`], also giving where each of the original script's instructions now starts (by its old address), for
+/// what names places by address, as text tables' `choice:` and `chapter:` keys
+pub fn apply_and_move(
+    original: &[u8],
+    patches: &[(String, Patch)],
+) -> Result<(Vec<u8>, HashMap<u32, u32>)> {
     let scenario = Scenario::new(original.to_vec().into())?;
     let hash = script_hash(original);
     let (list, end) = instructions(&scenario);
@@ -273,7 +289,7 @@ pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
     // the new sequence; an original address marks where its code now starts
     let mut items: Vec<(Option<u32>, Item)> = Vec::new();
     let mut skip_until = None;
-    for (address, instruction) in list.iter().cloned() {
+    for (address, instruction) in list {
         if skip_until.is_some_and(|to| address < to) {
             continue;
         }
@@ -309,7 +325,9 @@ pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
     let mut position = code_start;
     let mut new_address: HashMap<u32, u32> = HashMap::new();
     let mut label_address: HashMap<u32, u32> = HashMap::new();
-    for (mark, item) in &items {
+    // each instruction's bytes, kept for the next pass unless it jumps (its targets are written anew)
+    let mut written: Vec<Option<Vec<u8>>> = Vec::new();
+    for (mark, item) in &mut items {
         if let Some(original) = mark {
             new_address.insert(*original, position);
         }
@@ -317,9 +335,14 @@ pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
             Item::Label(id) => {
                 label_address.insert(*id, position);
             }
-            Item::Instruction(i) => position += encoded(i)?.len() as u32,
+            Item::Instruction(i) => {
+                let bytes = encoded(i)?;
+                position += bytes.len() as u32;
+                written.push(targets_mut(i).is_empty().then_some(bytes));
+            }
         }
     }
+    let mut written = written.into_iter();
     new_address.entry(end as u32).or_insert(position);
 
     // the code, with every jump pointed at its new place
@@ -329,6 +352,7 @@ pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
         let Item::Instruction(mut instruction) = item else {
             continue;
         };
+        let kept = written.next().flatten();
         for target in targets_mut(&mut instruction) {
             let original = target.0;
             let resolved = if original >= PATCH_LABELS {
@@ -348,7 +372,10 @@ pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
         if let Instruction::Command(CompiletimeCommand::MSGSET(msgset)) = &instruction {
             max_message = max_message.max(msgset.msg_id.0);
         }
-        code.extend(encoded(&instruction)?);
+        match kept {
+            Some(bytes) => code.extend(bytes),
+            None => code.extend(encoded(&instruction)?),
+        }
     }
 
     // the header (its size and line count updated), the tables, the code, and what followed the code
@@ -362,7 +389,7 @@ pub fn apply(original: &[u8], patches: &[(String, Patch)]) -> Result<Vec<u8>> {
     header.write(&mut written)?;
     let written = written.into_inner();
     out[..written.len()].copy_from_slice(&written);
-    Ok(out)
+    Ok((out, new_address))
 }
 
 fn encoded(instruction: &Instruction) -> Result<Vec<u8>> {

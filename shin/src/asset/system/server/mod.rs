@@ -202,30 +202,27 @@ impl DirAssetIo {
     }
 
     fn read_file(&self, path: &str) -> Result<AssetDataAccessor> {
-        match self.find(path, false) {
+        match self.find(path, Path::is_file) {
             Some(found) => Ok(AssetDataAccessor::from_file(found)),
             None => bail!("Asset {:?} not found", path),
         }
     }
 
-    /// The file (or with `folder`, the folder) at `path`. The game's paths are matched without regard to case, as
-    /// inside its archives; on case-sensitive file systems (Linux) an unpacked folder may spell them differently
-    fn find(&self, path: &str, folder: bool) -> Option<PathBuf> {
+    /// The file (`Path::is_file`) or folder (`Path::is_dir`) at `path`. The game's paths are matched without regard
+    /// to case, as inside its archives; on case-sensitive file systems (Linux) an unpacked folder may spell them
+    /// differently
+    fn find(&self, path: &str, kind: fn(&Path) -> bool) -> Option<PathBuf> {
         let relative = path.trim_start_matches('/');
         let full_path = self.root_path.join(relative);
-        if if folder {
-            full_path.is_dir()
-        } else {
-            full_path.is_file()
-        } {
+        if kind(&full_path) {
             return Some(full_path);
         }
-        find_ignoring_case(&self.root_path, relative, folder)
+        find_ignoring_case(&self.root_path, relative, kind)
     }
 }
 
-/// `relative` under `root`, each part matched without regard to case; a folder with `folder`, else a file
-fn find_ignoring_case(root: &Path, relative: &str, folder: bool) -> Option<PathBuf> {
+/// `relative` under `root`, each part matched without regard to case, when it is of `kind` (a file or a folder)
+fn find_ignoring_case(root: &Path, relative: &str, kind: fn(&Path) -> bool) -> Option<PathBuf> {
     let mut current = root.to_path_buf();
     for part in relative.split('/').filter(|part| !part.is_empty()) {
         let exact = current.join(part);
@@ -244,16 +241,13 @@ fn find_ignoring_case(root: &Path, relative: &str, folder: bool) -> Option<PathB
                 .path()
         };
     }
-    (if folder {
-        current.is_dir()
-    } else {
-        current.is_file()
-    })
-    .then_some(current)
+    kind(&current).then_some(current)
 }
 
 #[cfg(test)]
 mod case_tests {
+    use std::path::Path;
+
     use super::find_ignoring_case;
 
     #[test]
@@ -262,9 +256,9 @@ mod case_tests {
         std::fs::create_dir_all(root.join("BGM")).unwrap();
         std::fs::write(root.join("BGM").join("Umib_001.NXA"), b"x").unwrap();
         // (on case-insensitive file systems the plain path is found already)
-        let found = find_ignoring_case(&root, "bgm/umib_001.nxa", false).unwrap();
+        let found = find_ignoring_case(&root, "bgm/umib_001.nxa", Path::is_file).unwrap();
         assert_eq!(std::fs::read(&found).unwrap(), b"x");
-        assert!(find_ignoring_case(&root, "bgm/missing.nxa", false).is_none());
+        assert!(find_ignoring_case(&root, "bgm/missing.nxa", Path::is_file).is_none());
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
@@ -358,7 +352,7 @@ fn read_from_layers(layers: &[AssetIo], path: &str) -> Result<AssetDataAccessor>
             let found = match &alternative {
                 CommonFormat::File(path) => dir.read_file(path).ok(),
                 CommonFormat::Folder(path) => {
-                    dir.find(path, true).map(AssetDataAccessor::from_folder)
+                    dir.find(path, Path::is_dir).map(AssetDataAccessor::from_folder)
                 }
             };
             if let Some(data) = found {

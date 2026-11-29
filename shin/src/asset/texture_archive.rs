@@ -149,20 +149,21 @@ impl Asset for TextureImages {
 }
 
 /// The archive; or a mod's folder of PNGs standing in for it (`research/docs/modkit.md`, step 2), merged over the
-/// game's: each `<texture>.png`, named as `sdu texture-archive decode` writes them, replaces the texture of that name
-/// (keeping its place, so the engine's lookups by number still find it) or adds one
+/// archive below it (the game's, or a lower mod's folder over it): each `<texture>.png`, named as
+/// `sdu texture-archive decode` writes them, replaces the texture of that name, keeping its place so the engine's
+/// lookups by number still find it. Other files are left alone (the folder may also hold a mod's pictures, as
+/// `title/` holds both `/title.txa`'s textures and `/title/bg01.pic`'s PNG).
 pub fn read_archive(data: &AssetDataAccessor) -> Result<Archive> {
     let Some(folder) = data.folder() else {
         return read_texture_archive(&data.read_all_sync());
     };
-    let mut archive = match data.replaced() {
-        Some(original) => read_texture_archive(&original.read_all_sync())?,
-        None => Archive {
-            textures: Vec::new(),
-            name_to_index: Default::default(),
-            vindex_to_index: Default::default(),
-        },
-    };
+    let original = data.replaced().with_context(|| {
+        format!(
+            "{} changes a texture archive the game does not have",
+            folder.display()
+        )
+    })?;
+    let mut archive = read_archive(original)?;
     for entry in
         std::fs::read_dir(folder).with_context(|| format!("Reading {}", folder.display()))?
     {
@@ -173,23 +174,17 @@ pub fn read_archive(data: &AssetDataAccessor) -> Result<Archive> {
         let Some(name) = path.file_stem().and_then(|n| n.to_str()).filter(|_| is_png) else {
             continue;
         };
-        let image = image::open(&path)
-            .with_context(|| format!("Reading {}", path.display()))?
-            .to_rgba8();
-        let known = archive
+        let Some(index) = archive
             .name_to_index
             .iter()
             .find(|(known, _)| known.eq_ignore_ascii_case(name))
-            .map(|(_, &index)| index);
-        match known {
-            Some(index) => archive.textures[index] = image,
-            None => {
-                archive
-                    .name_to_index
-                    .insert(name.to_string(), archive.textures.len());
-                archive.textures.push(image);
-            }
-        }
+            .map(|(_, &index)| index)
+        else {
+            continue;
+        };
+        archive.textures[index] = image::open(&path)
+            .with_context(|| format!("Reading {}", path.display()))?
+            .to_rgba8();
     }
     Ok(archive)
 }
