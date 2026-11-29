@@ -12,6 +12,7 @@ pub mod mask;
 pub mod movie;
 pub mod picture;
 mod scenario;
+pub mod script_patches;
 pub mod system;
 pub mod texts;
 pub mod texture_archive;

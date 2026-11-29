@@ -145,6 +145,10 @@ async function install(lang) {
 $("#play").addEventListener("click", async () => {
   const lang = selectedLanguage();
   const msg = $("#play-msg");
+  // a save played with other story mods may open its bookmarks in the wrong place
+  const warning = await invoke("story_check").catch(() => null);
+  if (warning && !(await dialog.ask(warning,
+    { title: "Story mods changed", kind: "warning", okLabel: "Play anyway", cancelLabel: "Cancel" }))) return;
   try {
     $("#play").disabled = true;
     await invoke("launch", { lang });
@@ -484,8 +488,19 @@ async function loadMods() {
       text.textContent = mod.description;
       lines.push(text);
     }
+    if (mod.story) {
+      const names = mod.story.map((id) => {
+        const lang = LANGS.find((l) => l.id === id);
+        return lang ? (lang.id === "ja" ? lang.name : lang.variant) : id;
+      });
+      const story = document.createElement("p");
+      story.textContent = names.length ? `Changes the story · for ${names.join(", ")}` : "Changes the story";
+      lines.push(story);
+    }
     for (const warning of [
       mod.covered_by.length && `Some of its files are replaced by ${mod.covered_by.join(", ")}, above it.`,
+      mod.story && !mod.story.length && !mod.problem
+        && "Its story changes were made for a script none of your languages has, so the game skips them.",
       mod.problem,
     ].filter(Boolean)) {
       const p = document.createElement("p");

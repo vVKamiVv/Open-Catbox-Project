@@ -349,6 +349,14 @@ fn launch(lang: String) -> Result<u32, String> {
         .map_err(|e| format!("Cannot start the game: {e}"))?;
     let id = child.id();
     *GAME.lock().unwrap() = Some(child);
+    // the story mods this save is now played with (see `story_check`)
+    let story = mods::story_mods(&data, &settings.mods);
+    let record = mods::story_record(&savedata);
+    if story.is_empty() {
+        let _ = fs::remove_file(record);
+    } else {
+        let _ = fs::write(record, story);
+    }
     settings.language = Some(lang);
     store_settings(&settings)?;
     Ok(id)
@@ -504,10 +512,33 @@ fn delete_profile(name: String) -> Result<(), String> {
     Ok(())
 }
 
+/// The mods, each story patch with the installed languages it was made for
 #[tauri::command]
-fn mods_list() -> Vec<mods::Mod> {
+async fn mods_list() -> Vec<mods::Mod> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let settings = load_settings();
+        let data = data_dir(&settings);
+        let scripts: Vec<(String, String)> = ["en", "enx", "ja"]
+            .into_iter()
+            .filter(|lang| langs::installed(&data, lang).is_some())
+            .filter_map(|lang| {
+                let script = music::script(&data, lang)?;
+                Some((lang.to_string(), shin_core::format::scenario::script_text::script_hash(&script)))
+            })
+            .collect();
+        mods::list(&data, &settings.mods, &scripts)
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// A warning when the picked save was last played with other story mods than the ones now on
+#[tauri::command]
+fn story_check() -> Option<String> {
     let settings = load_settings();
-    mods::list(&data_dir(&settings), &settings.mods)
+    let main = home::get().savedata();
+    let savedata = saves::profile_save(&main, settings.save_profile.as_deref()).unwrap_or(main);
+    mods::story_warning(&savedata, &mods::story_mods(&data_dir(&settings), &settings.mods))
 }
 
 /// The order and on/off of every mod, top first, as the Mods tab shows them
@@ -716,6 +747,7 @@ fn main() {
             add_mod,
             remove_mod,
             mods_folder,
+            story_check,
             music_tracks,
             music_track,
             music_settings,

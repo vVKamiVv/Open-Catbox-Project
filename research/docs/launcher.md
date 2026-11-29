@@ -168,7 +168,9 @@ The **Mods** tab lists the folders in `data\mods\`. A mod is a folder laid out l
 - A mod's files can be the game's own formats or common ones in their place: `name.png` for a picture
   (`name.pic`), `name.ogg` (Ogg Opus) for a sound (`name.nxa`), and a folder `name\` of PNGs for a texture archive
   (`name.txa`) or a sprite (`name.bup`), named as `sdu` decodes them; and a `text.tsv` changes lines, choices,
-  chapter titles, tips, character texts, music titles and menu texts. See [modkit.md](modkit.md), Status.
+  chapter titles, tips, character texts, music titles and menu texts, and a `script.patch` changes the story itself. A
+  mod card says which installed languages its story patch was made for, and Play asks first when the picked save was
+  last played with other story mods (`story-mods.txt` beside it). See [modkit.md](modkit.md), Status.
 - Code: `launcher/src/mods.rs`; the game side in `shin/src/asset/system/locate.rs`.
 
 ## Settings and logs

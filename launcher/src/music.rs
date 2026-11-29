@@ -114,6 +114,11 @@ fn read(roms: &mut [RomReader<StatelessFile>], path: &str) -> Option<Vec<u8>> {
     })
 }
 
+/// The language's script (`/main.snr`) as the game reads it, for the Mods tab's story patches
+pub fn script(data: &Path, lang: &str) -> Option<Vec<u8>> {
+    read(&mut roms(data, lang), "/main.snr")
+}
+
 /// The Music Box's tracks in its order
 pub fn tracks(data: &Path, lang: &str) -> Result<Vec<Track>, String> {
     let mut roms = roms(data, lang);

@@ -94,7 +94,7 @@ comments at the top of the named file.
 | Releases (`scripts/`) | launcher/README.md | documented | documented |
 | Music player (`music.rs`, `ui/music.js`, v0.2.7) | launcher.md (Music); launcher/README.md; module doc | – | documented |
 | Saves: slots, backups, several saves (`saves.rs`, v0.3.1) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
-| Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`; modkit steps 1-3, unreleased) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
+| Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables, script patches (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`, `script_text.rs`; modkit steps 1-4, unreleased) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
 | Linux and macOS: packages, home, updates (`install/other.rs`, `release-unix.yml`, v0.3.0) | launcher.md (Linux and macOS); [linux-macos-port.md](linux-macos-port.md); launcher/README.md | – | documented |
 | UI (`ui/`) and design | launcher.md (Design); README ("Wanted: a designer") | documented | documented |
 
