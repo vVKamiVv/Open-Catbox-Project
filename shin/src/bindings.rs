@@ -466,6 +466,11 @@ pub fn lower(raw: &RawInputState) -> EnumMap<AppAction, bool> {
     if cfg!(target_os = "macos") {
         mac_shortcuts(raw, &mut actions);
     }
+    // Android's Back button (and a keyboard's Back key) always cancels; it is not in the table, so it cannot be
+    // unbound by accident
+    if raw.keyboard.contains(&C::BrowserBack) {
+        actions[AppAction::Cancel] = true;
+    }
     actions
 }
 

@@ -122,6 +122,19 @@ Work happens on the `android` branch.
     on every system, instead of stopping the game (`shin-video/src/video_player.rs`).
   - **Still open in step 1:** the navigation bar's gesture handle stays visible (hiding it needs Android's immersive
     mode, a Java call).
+- **Step 2, background and return: done (2026-11-29).** Checked in the emulator: in the story, Home, then back, then
+  Back.
+  - **To the background** (winit's `suspended`, `shin-window`): no more frames until the app returns, as the
+    window's surface goes; the game writes the save as on closing (`App::suspended`), since Android may end a
+    backgrounded app without warning, and silences the sound.
+  - **Back** (`resumed`): a new surface (`surface_reinit`, as before), and the time away does not count as game
+    time, so the story waits where it was. Returning while the game is still starting no longer reaches the two
+    `todo!()`s: start-up goes on with the same window.
+  - **Sound** is muted, not paused (`AudioManager::set_muted`, the main track's volume): kira 0.9 cannot pause its
+    output, so music and voices go on silently meanwhile. Not heard yet, as the test emulator runs without sound.
+  - **The Back button** is cancel, always (`bindings::lower`; not in the rebindable table, so it cannot be unbound).
+    winit gives it no physical key, only its meaning (`NamedKey::BrowserBack`), which `shin-input` now records as
+    `KeyCode::BrowserBack`; winit marks it handled, so Android does not close the app.
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 

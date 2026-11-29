@@ -6,7 +6,7 @@ use petitset::PetitSet;
 use tracing::{error, warn};
 use winit::{
     event::{ElementState, WindowEvent},
-    keyboard::{KeyCode, PhysicalKey},
+    keyboard::{Key, KeyCode, NamedKey, PhysicalKey},
 };
 
 use crate::inputs::{
@@ -140,7 +140,17 @@ impl RawInputAccumulator {
                 is_synthetic: false,
                 ..
             } => {
-                if let PhysicalKey::Code(keycode) = event.physical_key {
+                let keycode = match event.physical_key {
+                    PhysicalKey::Code(keycode) => Some(keycode),
+                    // Android's Back button has no physical code in winit, only its meaning
+                    PhysicalKey::Unidentified(_)
+                        if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
+                    {
+                        Some(KeyCode::BrowserBack)
+                    }
+                    PhysicalKey::Unidentified(_) => None,
+                };
+                if let Some(keycode) = keycode {
                     match event.state {
                         ElementState::Pressed => {
                             state.last_device = InputDevice::KeyboardMouse;
