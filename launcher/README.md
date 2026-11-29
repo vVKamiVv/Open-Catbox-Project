@@ -101,13 +101,14 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
    .\launcher\scripts\release.ps1 -OutDir release
    ```
 
-   It builds `shin.exe`, then the launcher with it inside (dist profile, static C runtime, build paths remapped, into
-   `target\installer`), stops if either binary holds this PC's user name or checkout path, signs the Setup with
-   `cargo tauri signer sign` and the key in `%USERPROFILE%\.open-catbox\updater.key` (+ `.password`), and writes
-   `OpenCatbox-Setup.exe`, `OpenCatbox-Setup.exe.sig`, `latest.json` and `SHA256SUMS.txt`. Needs the Tauri CLI
+   It builds `shin.exe`, `sdu.exe` (the modding tool), then the launcher with `shin.exe` inside (dist profile, static
+   C runtime, build paths remapped, into `target\installer`), stops if any binary holds this PC's user name or
+   checkout path, signs the Setup with `cargo tauri signer sign` and the key in
+   `%USERPROFILE%\.open-catbox\updater.key` (+ `.password`), and writes `OpenCatbox-Setup.exe`,
+   `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-windows.zip` and `SHA256SUMS.txt`. Needs the Tauri CLI
    (`cargo install tauri-cli --version "^2" --locked`).
-3. Create the GitHub release `vX.Y.Z` and upload those four files. The Linux and macOS packages follow a few minutes
-   later, from the workflow above.
+3. Create the GitHub release `vX.Y.Z` and upload those five files. The Linux and macOS packages (and `sdu` for them)
+   follow a few minutes later, from the workflow above.
 
 The private key never goes into the repository; without it (and its password) no update can be published.
 

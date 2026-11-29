@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Builds a launcher release: OpenCatbox-Setup.exe, its updater signature, latest.json and SHA-256 sums.
+  Builds a launcher release: OpenCatbox-Setup.exe, its updater signature, latest.json, sdu-windows.zip (the modding
+  tool) and SHA-256 sums.
 
 .DESCRIPTION
   OpenCatbox-Setup.exe is the launcher with shin.exe inside: run, it installs itself (see launcher/src/install.rs).
@@ -11,10 +12,12 @@
      of this PC goes out with them: both binaries are searched for those and any hit stops the release.
   2. The Setup is signed for the updater with the key in -KeyDir (updater.key and updater.key.password). They are read
      into environment variables for the signing command only and never printed.
-  3. make-latest-json.ps1 writes latest.json for the GitHub release v<version>, then SHA256SUMS.txt lists the files.
+  3. make-latest-json.ps1 writes latest.json for the GitHub release v<version>; sdu.exe, built and checked as shin.exe,
+     is zipped as sdu-windows.zip; then SHA256SUMS.txt lists the files.
 
   The version is the one in launcher/Cargo.toml; the notes are its "## v<version>" section of CHANGELOG.md.
-  Upload OpenCatbox-Setup.exe, OpenCatbox-Setup.exe.sig, latest.json and SHA256SUMS.txt to the release v<version>.
+  Upload OpenCatbox-Setup.exe, OpenCatbox-Setup.exe.sig, latest.json, sdu-windows.zip and SHA256SUMS.txt to the
+  release v<version>.
 
 .EXAMPLE
   .\launcher\scripts\release.ps1 -OutDir release
@@ -60,6 +63,8 @@ $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1F
 try {
   Push-Location $root
   Invoke-Native "Building shin" { cargo build --profile dist --target-dir $targetDir -p shin }
+  # on its own, so its dependencies' features cannot change shin.exe
+  Invoke-Native "Building sdu" { cargo build --profile dist --target-dir $targetDir -p sdu }
   $env:OPEN_CATBOX_SHIN = Join-Path $built "shin.exe"
   Invoke-Native "Building the launcher" { cargo build --profile dist --target-dir $targetDir -p open-catbox-launcher --features installer }
 } finally {
@@ -76,7 +81,7 @@ $needles = @(
   @($root, [StringComparison]::OrdinalIgnoreCase),
   @($root.Replace('\', '/'), [StringComparison]::OrdinalIgnoreCase)
 )
-foreach ($exe in (Join-Path $built "shin.exe"), (Join-Path $built "open-catbox-launcher.exe")) {
+foreach ($exe in (Join-Path $built "shin.exe"), (Join-Path $built "sdu.exe"), (Join-Path $built "open-catbox-launcher.exe")) {
   $text = $latin1.GetString([IO.File]::ReadAllBytes($exe))
   foreach ($needle in $needles) {
     $n = $needle[0]
@@ -100,7 +105,9 @@ try {
 
 & (Join-Path $PSScriptRoot "make-latest-json.ps1") -Version $version -NotesFile $NotesFile -OutDir $OutDir
 
-$files = "OpenCatbox-Setup.exe", "OpenCatbox-Setup.exe.sig", "latest.json"
+Compress-Archive -LiteralPath (Join-Path $built "sdu.exe") -DestinationPath (Join-Path $OutDir "sdu-windows.zip") -Force
+
+$files = "OpenCatbox-Setup.exe", "OpenCatbox-Setup.exe.sig", "latest.json", "sdu-windows.zip"
 $sums = $files | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $OutDir $_)).Hash.ToLower())  $_" }
 [IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $OutDir) "SHA256SUMS.txt"), ($sums -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
 Write-Output "Release v$version in $OutDir`: $($files -join ', '), SHA256SUMS.txt. Upload them to the GitHub release v$version."

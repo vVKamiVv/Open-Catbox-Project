@@ -8,7 +8,7 @@ What changed in each release.
   turn them on and off and order them. The game loads them over its own files, which mods can give as PNG pictures,
   Ogg Opus sounds, and folders of PNGs for sprites and interface textures, and change any text (lines, choices,
   chapter titles, tips, menus) with a text table, or change the story itself with a script patch. A modding guide on the website, with an
-  example mod.
+  example mod, and `sdu`, the tool to unpack the game's files, now comes with each release.
 - Pictures and sprites saved from the galleries are no longer shifted by one pixel.
 - Discord status: the button to this project now reads **Github**.
 
