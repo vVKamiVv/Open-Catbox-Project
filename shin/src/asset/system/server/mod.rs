@@ -324,6 +324,11 @@ impl LayeredAssetIo {
         Ok(())
     }
 
+    /// The file at `path` in every layer that has it, top first (each mod's `text.tsv`, which are merged)
+    pub fn read_every_layer(&self, path: &str) -> Vec<AssetDataAccessor> {
+        self.io.iter().filter_map(|io| io.read_file(path).ok()).collect()
+    }
+
     /// A folder above every layer so far: it wins over them
     pub fn try_with_dir_on_top(&mut self, dir_path: impl AsRef<Path>) -> Result<()> {
         self.io.insert(0, AssetIo::new_dir(dir_path)?);

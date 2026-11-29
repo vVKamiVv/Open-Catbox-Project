@@ -1214,6 +1214,7 @@ pub(crate) fn build_log(scenario: &Scenario, global: SaveData, entry: GameDataEn
     let target = entry.save_position;
     let stop_unread = global.settings.v11_disallowskipunread;
     let mut scripter = Scripter::new(scenario, entry.scenario_id, entry.random_seed);
+    scripter.set_texts(crate::asset::texts::get());
     let mut vm_state = VmState::new(global, entry);
     // the stops are this builder's own; replay_command passes every save point
     vm_state.save.target = u32::MAX;
@@ -1420,6 +1421,7 @@ fn replay(
     let mut sset_threshold = target;
     loop {
         let mut scripter = Scripter::new(scenario, entry.scenario_id, entry.random_seed);
+        scripter.set_texts(crate::asset::texts::get());
         if let Some(address) = entry_point {
             debug!("Starting execution from {:?}", address);
             scripter.unsafe_set_position(address);

@@ -6,7 +6,8 @@ What changed in each release.
 
 - **Mods** (in progress, not in a release yet): a Mods tab in the launcher to add mods from a folder or a `.zip`,
   turn them on and off and order them. The game loads them over its own files, which mods can give as PNG pictures,
-  Ogg Opus sounds, and folders of PNGs for sprites and interface textures.
+  Ogg Opus sounds, and folders of PNGs for sprites and interface textures, and change any text (lines, choices,
+  chapter titles, tips, menus) with a text table.
 - Pictures and sprites saved from the galleries are no longer shifted by one pixel.
 - Discord status: the button to this project now reads **Github**.
 

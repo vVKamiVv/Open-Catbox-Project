@@ -50,6 +50,12 @@ pub enum ScenarioCommand {
         scenario_path: PathBuf,
         output_filename: Option<PathBuf>,
     },
+    /// Write the scenario's texts as a mod's text table (`text.tsv`): its lines, choices, chapter titles, tips,
+    /// character texts and music titles, each under the key a mod uses to change it
+    ExportText {
+        scenario_path: PathBuf,
+        output_filename: Option<PathBuf>,
+    },
 }
 
 fn make_output(output_filename: Option<PathBuf>) -> Result<Box<dyn std::io::Write>> {
@@ -314,5 +320,19 @@ pub fn scenario_command(command: ScenarioCommand) -> Result<()> {
             scenario_path,
             output_filename,
         } => disassemble(scenario_path, output_filename),
+        ScenarioCommand::ExportText {
+            scenario_path,
+            output_filename,
+        } => export_text(scenario_path, output_filename),
     }
+}
+
+fn export_text(scenario_path: PathBuf, output_filename: Option<PathBuf>) -> Result<()> {
+    use shin_core::format::text_table::{scenario_texts, write_table};
+    let scenario = std::fs::read(scenario_path).context("Reading the scenario")?;
+    let scenario = shin_core::format::scenario::Scenario::new(Bytes::from(scenario))
+        .context("Parsing the scenario")?;
+    let texts = scenario_texts(&scenario);
+    make_output(output_filename)?.write_all(write_table(&texts).as_bytes())?;
+    Ok(())
 }
