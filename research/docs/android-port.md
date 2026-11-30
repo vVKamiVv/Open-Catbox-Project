@@ -245,9 +245,10 @@ adb pull /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/logs/shin.log
 
 Files `adb push` writes belong to the shell user, and the app cannot read them until `chmod` opens them; the
 launcher's setup writes them as the app. The data folder needs about 11 GB: an emulator's default storage is too
-small, so the test emulator (`OpenCatbox_Test`, API 37 x86_64) has a 32 GB data partition. It runs without a window
-or sound (`emulator -avd OpenCatbox_Test -no-window -no-audio`), with screenshots from `adb shell screencap`, so
-testing needs no one's screen. The build needs the Tauri CLI and Android Studio's JDK besides the SDK and NDK; the
+small, so the test emulator used for steps 1 to 5 (`OpenCatbox_Test`, API 37 x86_64, deleted on 2026-11-30 to free
+the space; make it again the same way) had a 32 GB data partition (`disk.dataPartition.size=32G` in its
+`config.ini`). It ran without a window or sound (`emulator -avd OpenCatbox_Test -no-window -no-audio`), with
+screenshots from `adb shell screencap`, so testing needed no one's screen. The build needs the Tauri CLI and Android Studio's JDK besides the SDK and NDK; the
 first build downloads Gradle and its libraries.
 
 ## Testing
