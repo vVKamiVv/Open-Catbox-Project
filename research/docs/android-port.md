@@ -1,6 +1,7 @@
 # Android: the plan
 
 Whether the port can run on Android phones, tablets and Chromebooks, what is in the way, and the order to do it in.
+The fixes found by testing, before a release, are planned in `android-fixes.md`.
 Written 2026-11-08, when work started. File references are as of v0.3.1. The decisions are at the end.
 
 ## Where it stands
