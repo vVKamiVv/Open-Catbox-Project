@@ -67,8 +67,8 @@ Not planned: vibration (the original has none) and anything that changes the gam
 
 ## 4. Still to test
 
-- Setup from the NSP and `prod.keys` picked on the device (BlueStacks Desktop can now do this).
-- Save import and export, and language downloads, on the device.
+- Save import and export on the device. (Setup from picked files and language downloads work: tested in BlueStacks
+  Desktop.)
 - The Honor X7b: touch, speed, its hardware movie decoder and its GPU driver.
 - A real controller: the right stick, triggers, a hat D-pad, and its prompts.
 - The first signed release build from CI (`release-android.yml`), once the branch is on `master`.
