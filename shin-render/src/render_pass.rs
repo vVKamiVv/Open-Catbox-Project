@@ -38,6 +38,8 @@ pub struct RenderPass<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder> {
     pass: wgpu::RenderPass<'encoder>,
     /// Where the picture sits in the target (x, y, width, height), as the window's 16:9 area; scissor rects follow it
     viewport: Option<(f32, f32, f32, f32)>,
+    /// The target's size: scissor rects are kept inside it
+    target_size: (u32, u32),
 }
 
 impl<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder>
@@ -99,6 +101,7 @@ impl<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder>
             device,
             pass,
             viewport,
+            target_size: target_color.size,
         }
     }
 
@@ -522,7 +525,12 @@ impl<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder>
             }
             None => (x, y, width, height),
         };
-        self.pass.set_scissor_rect(x, y, width, height);
+        // a rect from a size that is not the target's yet (a screen drawn before it saw a resize) would be a fatal
+        // validation error: it is kept inside the target, and is right again from the next frame
+        let (tw, th) = self.target_size;
+        let (x, y) = (x.min(tw), y.min(th));
+        self.pass
+            .set_scissor_rect(x, y, width.min(tw - x), height.min(th - y));
     }
 
     #[tracing::instrument(skip_all)]

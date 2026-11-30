@@ -130,30 +130,32 @@ pub struct MediaCodecH264Decoder {
     frame_number: u32,
     /// The last picture's start time, to check the display order (MediaCodec's promise, which phones keep or not)
     last_start: Option<u64>,
+    /// Time spent in `read_frame`, logged at the end: whether the phone decodes fast enough
+    busy: Duration,
 }
 
 // SAFETY: an AMediaCodec may be used from any thread; the decoder is only used by one at a time (`&mut self`)
 unsafe impl Send for MediaCodecH264Decoder {}
 
 impl MediaCodecH264Decoder {
-    /// Hands MediaCodec the next sample, or the end of the stream, if it has room for one
-    fn feed(&mut self) -> Result<()> {
+    /// Hands MediaCodec the next sample, or the end of the stream, if it has room for one; true if it took a sample
+    fn feed(&mut self) -> Result<bool> {
         if self.input_done {
-            return Ok(());
+            return Ok(false);
         }
         let DequeuedInputBufferResult::Buffer(mut buffer) = self
             .codec
             .dequeue_input_buffer(Duration::ZERO)
             .context("MediaCodec: dequeue_input_buffer")?
         else {
-            return Ok(());
+            return Ok(false);
         };
         let Some(sample) = (self.next_sample)()? else {
             self.input_done = true;
             self.codec
                 .queue_input_buffer(buffer, 0, 0, 0, BUFFER_FLAG_END_OF_STREAM)
                 .context("MediaCodec: queue the end of the stream")?;
-            return Ok(());
+            return Ok(false);
         };
         self.packet.clear();
         self.converter
@@ -180,7 +182,7 @@ impl MediaCodecH264Decoder {
                     self.packet.len()
                 )
             })?;
-        Ok(())
+        Ok(true)
     }
 }
 
@@ -217,13 +219,28 @@ impl H264DecoderTrait for MediaCodecH264Decoder {
             output_done: false,
             frame_number: 0,
             last_start: None,
+            busy: Duration::ZERO,
         })
     }
 
     fn read_frame(&mut self) -> Result<Option<(FrameTiming, Nv12Frame)>> {
+        let started = std::time::Instant::now();
+        let frame = self.next_picture();
+        self.busy += started.elapsed();
+        frame
+    }
+
+    fn frame_size(&mut self) -> Result<PhysicalSize<u32>> {
+        Ok(self.size)
+    }
+}
+
+impl MediaCodecH264Decoder {
+    fn next_picture(&mut self) -> Result<Option<(FrameTiming, Nv12Frame)>> {
         let mut waited = Duration::ZERO;
         while !self.output_done {
-            self.feed()?;
+            // every free input buffer: a decoder with several samples in hand keeps working while the game draws
+            while self.feed()? {}
             let buffer = match self
                 .codec
                 .dequeue_output_buffer(POLL)
@@ -279,14 +296,12 @@ impl H264DecoderTrait for MediaCodecH264Decoder {
         }
         // the samples still in `timings` gave no picture
         info!(
-            "MediaCodec: end of the movie, {} pictures, {} samples without one",
+            "MediaCodec: end of the movie, {} pictures, {} samples without one, {:.1} s decoding ({:.0} pictures a second)",
             self.frame_number,
-            self.timings.len()
+            self.timings.len(),
+            self.busy.as_secs_f64(),
+            self.frame_number as f64 / self.busy.as_secs_f64().max(0.001)
         );
         Ok(None)
-    }
-
-    fn frame_size(&mut self) -> Result<PhysicalSize<u32>> {
-        Ok(self.size)
     }
 }
