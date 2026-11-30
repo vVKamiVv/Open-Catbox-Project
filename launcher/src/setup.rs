@@ -81,14 +81,14 @@ fn run_in(
     }
 
     let keys = Keys::parse(
-        &fs::read_to_string(&input.prod_keys).map_err(|e| format!("Cannot read prod.keys: {e}"))?,
+        &crate::open_picked(&input.prod_keys).and_then(std::io::read_to_string).map_err(|e| format!("Cannot read prod.keys: {e}"))?,
     );
     if keys.get::<32>("header_key").is_err() {
         return Err("This prod.keys has no header_key. Please choose the prod.keys dumped from your Switch (e.g. with Lockpick_RCM).".into());
     }
     let title_keys = match &input.title_keys {
         Some(p) => nx::parse_title_keys(
-            &fs::read_to_string(p).map_err(|e| format!("Cannot read title.keys: {e}"))?,
+            &crate::open_picked(p).and_then(std::io::read_to_string).map_err(|e| format!("Cannot read title.keys: {e}"))?,
         ),
         None => HashMap::new(),
     };

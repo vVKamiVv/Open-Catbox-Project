@@ -288,7 +288,7 @@ fn copy_tree(from: &Path, to: &Path) -> Result<usize, String> {
 /// Unpacks an archive, dropping a single folder that holds everything (as zipping a mod's folder makes). Entry names
 /// are untrusted: names that would leave the folder are refused.
 fn unzip(zip: &Path, to: &Path) -> Result<usize, String> {
-    let mut archive = zip::ZipArchive::new(File::open(zip).map_err(|e| e.to_string())?)
+    let mut archive = zip::ZipArchive::new(crate::open_picked(zip).map_err(|e| e.to_string())?)
         .map_err(|e| format!("Not a valid zip: {e}"))?;
     let mut names = Vec::new();
     for i in 0..archive.len() {

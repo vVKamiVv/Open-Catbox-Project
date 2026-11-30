@@ -39,7 +39,7 @@ impl FileRegion {
     }
 
     pub fn whole(path: &Path) -> io::Result<Self> {
-        let file = File::open(path)?;
+        let file = crate::open_picked(path)?;
         let len = file.metadata()?.len();
         Ok(Self::new(file, 0, len))
     }

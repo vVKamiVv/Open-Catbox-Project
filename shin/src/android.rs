@@ -4,12 +4,14 @@
 //! ```text
 //! <files>/                       the app's external files folder (Android/data/<package>/files)
 //!   data/                        the game data, laid out as the PC launcher's (data.rom, languages/<lang>/...)
+//!   launch.txt                   the launcher's command line for the game, one argument a line; without it:
 //!   language.txt                 the language to play (en, enx, ja); else the first one installed
 //!   saves/SAVEDATA, settings.json
 //!   logs/shin.log                this run's log (Android shows programs no console)
 //! ```
 //!
-//! For now the data is copied there by hand (`adb push`) from a data folder the PC launcher set up.
+//! The launcher (the same app) sets the folder up and writes `launch.txt`; for testing, a data folder the PC launcher
+//! set up can be copied there by hand (`adb push`) instead.
 
 use std::{fs, path::Path, sync::Mutex};
 
@@ -38,13 +40,19 @@ pub fn main(app: AndroidApp) {
         .map(|lang| data.join("languages").join(lang))
         .find(|dir| dir.is_dir());
 
-    let mut args = vec!["shin".into(), "--assets-dir".into(), data.into_os_string()];
-    if let Some(language) = language {
-        args.extend(["--patch-dir".into(), language.clone().into_os_string()]);
-        args.extend(["--exefs".into(), language.join("exefs").into_os_string()]);
+    let mut args: Vec<std::ffi::OsString> = vec!["shin".into()];
+    // the launcher's command line, one argument a line
+    if let Ok(launch) = fs::read_to_string(files.join("launch.txt")) {
+        args.extend(launch.lines().filter(|l| !l.is_empty()).map(Into::into));
+    } else {
+        args.extend(["--assets-dir".into(), data.into_os_string()]);
+        if let Some(language) = language {
+            args.extend(["--patch-dir".into(), language.clone().into_os_string()]);
+            args.extend(["--exefs".into(), language.join("exefs").into_os_string()]);
+        }
+        args.extend(["--savedata".into(), saves.join("SAVEDATA").into_os_string()]);
+        args.extend(["--settings".into(), saves.join("settings.json").into_os_string()]);
     }
-    args.extend(["--savedata".into(), saves.join("SAVEDATA").into_os_string()]);
-    args.extend(["--settings".into(), saves.join("settings.json").into_os_string()]);
     let cli = match Cli::try_parse_from(args) {
         Ok(cli) => cli,
         Err(e) => {

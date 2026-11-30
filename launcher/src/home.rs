@@ -74,6 +74,17 @@ impl Home {
 pub fn get() -> &'static Home {
     static HOME: OnceLock<Home> = OnceLock::new();
     HOME.get_or_init(|| {
+        // Android: the app's own files folder, laid out as a portable home (data/, saves/), which the game reads
+        #[cfg(target_os = "android")]
+        {
+            let dir = crate::android::files_dir();
+            return Home {
+                dir: dir.clone(),
+                portable: true,
+                appdata: dir,
+            };
+        }
+        #[allow(unreachable_code)]
         let appdata = std::env::var_os("OPEN_CATBOX_APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(user_data_dir);

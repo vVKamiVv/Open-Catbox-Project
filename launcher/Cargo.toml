@@ -8,6 +8,11 @@ authors = ["TruEKami"]
 repository = "https://github.com/vVKamiVv/Open-Catbox-Project"
 publish = false
 
+# a library too: Android loads the launcher as one (Tauri's mobile entry point), the PC program is `main.rs`
+[lib]
+name = "open_catbox_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
 
@@ -30,6 +35,11 @@ xts-mode = "0.5"
 shin-core = { path = "../shin-core" }
 # the save manager's backup names and dates
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# the app's files folder and starting the game's activity (src/android.rs), as Tauri does it
+jni = "0.21"
+ndk-context = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 # the installer's Installed apps entry (src/install/windows.rs)
