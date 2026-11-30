@@ -216,7 +216,12 @@ Work happens on the `android` branch.
   - **Signing:** `build-apk.ps1` signs with the release key when `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`
     are set (alias `opencatbox`), else with the debug key. The release job fails without the key's secrets
     (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`): an APK signed with another key could not update, or be
-    updated by, the real one. The key itself is made once and kept like the updater key.
+    updated by, the real one. The key was made on 2026-11-30 and is kept like the updater key: on the maintainer's PC
+    (`%USERPROFILE%\.open-catbox\android.keystore`, PKCS12, alias `opencatbox`, its password in
+    `android.keystore.password`) and in the two secrets. RSA 4096, valid 10,000 days, `CN=Open Catbox Project`.
+    Its certificate's SHA-256 is `7c6c493b1b274113f9939574e4bdc70e9e0fb77ed6951fd07a8ea43a91940413`, which
+    `apksigner verify --print-certs OpenCatbox.apk` shows for a genuine APK. Losing the key means installed copies
+    can never be updated, so the folder needs a backup.
   - **The Downloads page** has an Android panel (`OpenCatbox.apk`, picked as "your system" on Android): installing,
     the 11 GB, that uninstalling deletes the saves, and updating by installing over it or with Obtainium.
   - **Versions:** Tauri sets the APK's version from the launcher's (`versionCode` major × 1000000 + minor × 1000 +
