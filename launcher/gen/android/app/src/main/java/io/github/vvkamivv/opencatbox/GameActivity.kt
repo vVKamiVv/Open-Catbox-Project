@@ -13,6 +13,18 @@ import android.view.WindowManager
  * This class only hides the system bars, which needs Java.
  */
 class GameActivity : NativeActivity() {
+  /** The Advanced tab's "Status bar" setting: the clock and battery shown at the top, the game below them */
+  @Volatile private var statusBarShown = false
+
+  /** Called from Rust (shin/src/android.rs) when the setting is loaded or changed */
+  @Suppress("unused")
+  fun setStatusBarShown(shown: Boolean) {
+    runOnUiThread {
+      statusBarShown = shown
+      hideSystemBars()
+    }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     window.attributes.layoutInDisplayCutoutMode =
@@ -28,8 +40,11 @@ class GameActivity : NativeActivity() {
   /** Full screen; a swipe from the edge shows the bars for a moment */
   private fun hideSystemBars() {
     if (android.os.Build.VERSION.SDK_INT >= 30) {
+      // with the status bar shown, the window ends below it, so it covers nothing of the game
+      window.setDecorFitsSystemWindows(statusBarShown)
       window.insetsController?.let {
-        it.hide(WindowInsets.Type.systemBars())
+        it.hide(if (statusBarShown) WindowInsets.Type.navigationBars() else WindowInsets.Type.systemBars())
+        if (statusBarShown) it.show(WindowInsets.Type.statusBars())
         it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
       }
     } else {

@@ -6162,6 +6162,7 @@ dependencies = [
  "image",
  "indexmap 2.14.2",
  "itertools 0.14.0",
+ "jni 0.21.1",
  "kira",
  "num-derive",
  "num-traits",

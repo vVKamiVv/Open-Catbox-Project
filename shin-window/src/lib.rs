@@ -81,6 +81,9 @@ pub struct DisplaySettings {
     pub frame_cap: Option<u32>,
     /// Supersampling: the canvas is rendered this many times larger and filtered down to the window
     pub render_scale: f32,
+    /// The canvas is rendered at most this many pixels high and scaled up to the window (a phone's Resolution
+    /// setting); `None` for the window's own
+    pub max_height: Option<u32>,
 }
 
 impl Default for DisplaySettings {
@@ -91,6 +94,7 @@ impl Default for DisplaySettings {
             vsync: true,
             frame_cap: None,
             render_scale: 1.0,
+            max_height: None,
         }
     }
 }
@@ -277,6 +281,10 @@ impl WindowState {
             .min(max / shown.width.max(1) as f32)
             .min(max / shown.height.max(1) as f32)
             .max(1.0);
+        let scale = match self.display.max_height {
+            Some(cap) => scale.min(cap as f32 / shown.height.max(1) as f32),
+            None => scale,
+        };
         params.with_render_scale(scale)
     }
 
@@ -934,6 +942,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     winit.apply_display::<A>(display);
                 }
                 let viewport_params = winit.viewport::<A>(winit.window.inner_size());
+                // (a canvas smaller than the window, the Resolution setting, is scaled up the same way)
                 if viewport_params.canvas_size == viewport_params.canvas_display_size {
                     *supersample = None;
                 } else if supersample.is_none() {

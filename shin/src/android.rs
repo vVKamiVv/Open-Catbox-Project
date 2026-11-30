@@ -13,7 +13,11 @@
 //! The launcher (the same app) sets the folder up and writes `launch.txt`; for testing, a data folder the PC launcher
 //! set up can be copied there by hand (`adb push`) instead.
 
-use std::{fs, path::Path, sync::Mutex};
+use std::{
+    fs,
+    path::Path,
+    sync::{Mutex, OnceLock},
+};
 
 use clap::Parser as _;
 use tracing::error;
@@ -22,7 +26,11 @@ use winit::platform::android::activity::AndroidApp;
 
 use crate::cli::Cli;
 
+/// The app, for the settings that live outside the game ([`apply_settings`])
+static APP: OnceLock<AndroidApp> = OnceLock::new();
+
 pub fn main(app: AndroidApp) {
+    let _ = APP.set(app.clone());
     let Some(files) = app.external_data_path().or_else(|| app.internal_data_path()) else {
         return;
     };
@@ -78,4 +86,34 @@ fn init_logging(logs: &Path) {
         )
         .init();
     std::panic::set_hook(Box::new(|info| error!("{info}")));
+}
+
+/// The Advanced tab's phone settings that Android applies: the screen staying on (a window flag) and the status bar
+/// (`GameActivity.setStatusBarShown`, in Java). Called when the settings are loaded and when they change.
+pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
+    use winit::platform::android::activity::WindowManagerFlags as Flags;
+    let Some(app) = APP.get() else {
+        return;
+    };
+    let keep = Flags::KEEP_SCREEN_ON;
+    if settings.keep_screen_on {
+        app.set_window_flags(keep, Flags::empty());
+    } else {
+        app.set_window_flags(Flags::empty(), keep);
+    }
+
+    // SAFETY: android-activity's pointers to the JavaVM and the activity live as long as the app
+    let Ok(vm) = (unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }) else {
+        return;
+    };
+    let Ok(mut env) = vm.attach_current_thread() else {
+        return;
+    };
+    let activity = unsafe { jni::objects::JObject::from_raw(app.activity_as_ptr().cast()) };
+    let shown = jni::objects::JValue::Bool(settings.status_bar.into());
+    if let Err(e) = env.call_method(&activity, "setStatusBarShown", "(Z)V", &[shown]) {
+        // e.g. started as Android's plain NativeActivity (testing by hand), which has no such method
+        let _ = env.exception_clear();
+        tracing::warn!("Cannot show or hide the status bar: {e}");
+    }
 }

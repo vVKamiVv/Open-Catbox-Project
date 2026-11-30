@@ -3,7 +3,7 @@
 //! into the action it stands for, finds the button or key bound to it, and draws that in the active style: the
 //! game's own glyphs for a Switch pad, glyphs painted here at startup for Xbox and PlayStation pads (by position: the
 //! Switch's A, the east button, is Xbox B and PlayStation ○), and key caps with the key's name in the game's font for
-//! the keyboard. The style is the PC tab's "Button prompts", or with Auto the device used last.
+//! the keyboard. The style is the Advanced tab's "Button prompts", or with Auto the device used last.
 
 use std::{
     cell::RefCell,
@@ -264,7 +264,7 @@ fn resolve(glyph: u8, style: Style, table: &bindings::Table) -> Drawn {
 }
 
 static ATLAS: OnceLock<GpuTexture> = OnceLock::new();
-/// The PC tab's setting (as [`ButtonPrompts`]) and the device used last
+/// The Advanced tab's setting (as [`ButtonPrompts`]) and the device used last
 static MODE: AtomicU8 = AtomicU8::new(0);
 static DEVICE: AtomicU8 = AtomicU8::new(0);
 /// The last gamepad's style, for the Controls screen while the keyboard is in use
@@ -324,7 +324,7 @@ pub fn pad_style() -> Style {
     }
 }
 
-/// Once a frame: takes the PC tab's setting and lays out the key names the bindings now need
+/// Once a frame: takes the Advanced tab's setting and lays out the key names the bindings now need
 pub fn refresh(ctx: &PreRenderContext, font: &Arc<GpuFontLazy>) {
     let mode = match port_settings::get().button_prompts {
         ButtonPrompts::Auto => 0,
