@@ -3,7 +3,7 @@
 What testing on the emulator and in BlueStacks Desktop (2026-11-30) left to do before an Android release, in the order
 to do it. The port itself is described in `android-port.md`.
 
-## 1. The PC tab becomes "Advanced"
+## 1. The PC tab becomes "Advanced" (in progress)
 
 **Progress (2026-11-30):** written and compiling on PC and Android, not yet tried in the game: the rename, the rows
 per system, the four phone rows and their effects (the window flag, `GameActivity.setStatusBarShown`, the background
@@ -73,6 +73,6 @@ Not planned: vibration (the original has none) and anything that changes the gam
 
 - Save import and export on the device. (Setup from picked files and language downloads work: tested in BlueStacks
   Desktop.)
-- The Honor X7b: touch, speed, its hardware movie decoder and its GPU driver.
+- A real arm64 phone: touch, speed, its hardware movie decoder and its GPU driver.
 - A real controller: the right stick, triggers, a hat D-pad, and its prompts.
 - The first signed release build from CI (`release-android.yml`), once the branch is on `master`.

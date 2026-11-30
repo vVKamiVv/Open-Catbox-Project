@@ -140,7 +140,7 @@ shin.exe --assets-dir <data> --patch-dir <data>\languages\<lang> --exefs <data>\
 ```
 
 `--fullscreen` is added when the launcher's Fullscreen setting is on: the game then starts in borderless fullscreen
-for that run (F11 still toggles it, and the game's own PC tab is left as it was). How the game uses these folders is
+for that run (F11 still toggles it, and the game's own Advanced tab is left as it was). How the game uses these folders is
 in [engine-internals.md](engine-internals.md) §20. `shin.exe` is looked for next to the launcher (where installing
 puts it), then, in builds from source, in `target\release\` of the checkout.
 

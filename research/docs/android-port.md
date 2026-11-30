@@ -40,7 +40,7 @@ Written 2026-11-08, when work started. File references are as of v0.3.1. The dec
 - **Controllers.** gilrs 0.11 has no Android backend. Android reports controller buttons and sticks to the app as key
   and motion events, which shin-input would map instead.
 - **PC-only settings.** Window mode, window size, V-Sync, F11, and the keyboard bindings and their prompts have no
-  meaning on a phone. The PC tab of the config menu needs a reduced version.
+  meaning on a phone. The PC tab of the config menu needs a reduced version (done in the fixes: the Advanced tab).
 
 **The launcher does not fit Android as it is.** It is a desktop program that starts `shin` as a separate process
 (`launcher/src/main.rs`, `launch`), installs and updates itself, and reads the player's NSPs and `prod.keys` from
@@ -198,7 +198,7 @@ Work happens on the `android` branch.
     deletes it with the saves.
   - **Checked in the emulator:** the launcher finds the data and saves, Play starts the game with the movie and the
     system bars hidden, and a mod `.zip` added through the picker.
-  - **Checked by the maintainer in BlueStacks Desktop** (Android 16, 2026-11-30): setup from the NSP and
+  - **Checked in BlueStacks Desktop** (Android 16, 2026-11-30): setup from the NSP and
     `prod.keys` picked on the device, and language downloads. Not checked yet: importing and exporting a save.
   - **Controllers, completed:** winit is patched (a copy of 0.30.9 in `third_party/winit`, through
     `[patch.crates-io]`; `third_party/winit/PATCHED.md` lists the changes). A motion event from a joystick-class
@@ -258,7 +258,7 @@ first build downloads Gradle and its libraries.
 - **Emulator:** Android Studio's emulator runs on the maintainer's PC. Driving it needs the screen, so only when the
   maintainer agrees. The PC has the SDK (platforms 35 to 37, build-tools 36), NDK 28.2, the emulator and system
   images, the Rust Android targets and `cargo-ndk`. Run headless (above), it needs no one's screen.
-- **A real phone:** touch, speed, movies and GPU drivers need one. The Honor X7b is the test phone; players with
+- **A real phone:** touch, speed, movies and GPU drivers need one. A real arm64 phone is the next test; players with
   other phones can report through the issue forms.
 
 ## Risks
@@ -286,4 +286,5 @@ first build downloads Gradle and its libraries.
 **Storage:** accepted as it is. The Android launcher warns before setup that the game data needs about 11 GB, and
 that uninstalling the app deletes it together with the saves, so saves worth keeping should be exported first.
 
-**Testing device:** an Honor X7b (Android, arm64) for real-device tests; the emulator covers the rest.
+**Testing device:** a real arm64 phone for real-device tests; an emulator (and since step 6, BlueStacks Desktop) covers
+the rest.
