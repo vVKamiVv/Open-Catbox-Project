@@ -8,7 +8,10 @@ to do it. The port itself is described in `android-port.md`.
 **Done (2026-11-30)**, checked in BlueStacks Desktop: the tab reads "Advanced" and fits beside the original three;
 on Android it shows Frame-rate cap (60 by default; a value Android does not offer, from an older file, becomes 60
 when the settings load), Resolution, Keep screen on, Status bar, Sound in the background, Button prompts, Confirm
-button and Controls. Keep screen on and the status bar cannot be seen in a desktop window; they need a phone.
+button and Controls. Resolution 720p and back to Full change the canvas as they should. "ADVANCED" at the art's size
+ran into the tab's pointed ends: a label wider than the art's "MISCELLANEOUS" is condensed to fit, as the art does.
+Keep screen on and the status bar cannot be seen in a desktop window; they need a phone. Not yet seen on PC: the
+renamed tab and wide windows (the same code as on Android, where both are right).
 Found on the way:
 - `AndroidApp::set_window_flags` deadlocks when called from the game: it takes a write lock that winit holds for
   reading while it hands out events. Both window settings go through `GameActivity.applySettings` instead.
