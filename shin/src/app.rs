@@ -404,7 +404,7 @@ impl ShinApp for App {
             input
         };
         if input[AppAction::ToggleFullscreen].is_clicked {
-            // F11 flips between the window and borderless fullscreen, as the PC tab's window mode
+            // F11 flips between the window and borderless fullscreen, as the Advanced tab's window mode
             port_settings::update(|s| {
                 s.window_mode = match s.window_mode {
                     port_settings::WindowMode::Windowed => port_settings::WindowMode::Borderless,
@@ -696,7 +696,10 @@ impl ShinApp for App {
     /// closing; the sound is silenced until it returns
     fn suspended(&mut self) {
         self.write_save();
-        self.audio_manager.set_muted(true);
+        // the Advanced tab's "Sound in the background" (phones) keeps it playing
+        if !crate::port_settings::get().background_sound {
+            self.audio_manager.set_muted(true);
+        }
     }
 
     fn resumed(&mut self) {

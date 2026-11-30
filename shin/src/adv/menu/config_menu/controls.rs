@@ -1,4 +1,4 @@
-//! Port-only: the Controls screen, opened from the PC tab's "Controls…". It takes the Config screen's place inside its
+//! Port-only: the Controls screen, opened from the Advanced tab's "Controls…". It takes the Config screen's place inside its
 //! window: one row per remappable action with its keyboard/mouse and controller bindings. A or a tap on a binding
 //! waits for the new key or button (Escape or B held for half a second, a click or 5 seconds give up; a quick
 //! Escape or B binds it), refusing one another action already reads in the same place; Y or the Default button puts

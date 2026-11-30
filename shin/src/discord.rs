@@ -2,7 +2,7 @@
 //! chapter as the save slots name them (`SAVEINFO`), and for how long. It talks to the Discord app on the same
 //! computer through its local IPC socket (`\\.\pipe\discord-ipc-N` on Windows, `discord-ipc-N` in the runtime or
 //! temporary folder elsewhere, including Flatpak's and Snap's), on a thread of its own so the game never waits on
-//! it. Without Discord nothing happens; it tries again every 15 seconds. The PC tab's "Discord status" turns it off.
+//! it. Without Discord nothing happens; it tries again every 15 seconds. The Advanced tab's "Discord status" turns it off.
 //!
 //! The protocol: frames of a little-endian opcode and length, then JSON. A handshake (opcode 0) with the application
 //! id, then `SET_ACTIVITY` commands (opcode 1), each answered by Discord; opcode 2 closes, 3 is a ping to answer

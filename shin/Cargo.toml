@@ -86,6 +86,8 @@ replace_with = { workspace = true }
 # on Android: the log file (`android.rs`)
 [target.'cfg(target_os = "android")'.dependencies]
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+# the status bar setting, a call into GameActivity (`android.rs`)
+jni = "0.21"
 
 # the game is a library (`run`), started by `shin.exe` on PC and by the `shin-android` library on Android
 [lib]

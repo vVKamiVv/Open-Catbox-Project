@@ -5,6 +5,10 @@ to do it. The port itself is described in `android-port.md`.
 
 ## 1. The PC tab becomes "Advanced"
 
+**Progress (2026-11-30):** written and compiling on PC and Android, not yet tried in the game: the rename, the rows
+per system, the four phone rows and their effects (the window flag, `GameActivity.setStatusBarShown`, the background
+sound, the canvas's `max_height`). Next: build, check the tab and each setting in BlueStacks Desktop, then section 2.
+
 The Config screen's fourth tab (`shin/src/adv/menu/config_menu.rs`, `PC_TAB`) holds the port's own settings, most of
 them about a PC window. On a phone, "PC" is the wrong name and half its rows mean nothing.
 

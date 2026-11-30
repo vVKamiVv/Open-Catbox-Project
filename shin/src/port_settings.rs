@@ -1,6 +1,6 @@
 //! The port's own settings, which the Switch original has no counterpart for: the window, the frame timing,
 //! supersampling, the button prompts and the remapped controls. They live in `settings.json` next to the save file (`%APPDATA%\shin\settings.json` on Windows),
-//! not in `SAVEDATA`, whose format stays the original's; the Config screen's "PC" tab edits them and every change is
+//! not in `SAVEDATA`, whose format stays the original's; the Config screen's "Advanced" tab edits them and every change is
 //! written at once. The touch effects stay the save's own setting (`v17_showtoucheffect`, the Miscellaneous tab).
 
 use std::{
@@ -46,7 +46,13 @@ pub const WINDOW_SIZES: [[u32; 2]; 5] = [
     [3840, 2160],
 ];
 /// The frame-rate caps offered; 0 is no cap
-pub const FRAME_CAPS: [u32; 6] = [0, 30, 60, 120, 144, 240];
+#[cfg(not(target_os = "android"))]
+pub const FRAME_CAPS: &[u32] = &[0, 30, 60, 120, 144, 240];
+/// On Android: 30 saves battery, 90 and 120 suit phones with such screens; Android syncs to the screen besides
+#[cfg(target_os = "android")]
+pub const FRAME_CAPS: &[u32] = &[30, 60, 90, 120];
+/// The resolutions offered on Android, as the canvas's height at most; 0 is the screen's own
+pub const RESOLUTIONS: [u32; 3] = [0, 1080, 720];
 /// The supersampling factors offered
 pub const SUPERSAMPLING: [f32; 3] = [1.0, 1.5, 2.0];
 
@@ -68,6 +74,14 @@ pub struct PortSettings {
     pub bindings: BTreeMap<String, Vec<String>>,
     /// Discord shows the episode and chapter being played (see [`crate::discord`])
     pub discord: bool,
+    /// Android: the screen stays on while the game is open
+    pub keep_screen_on: bool,
+    /// Android: the status bar (clock, battery) is shown while playing
+    pub status_bar: bool,
+    /// Android: music and voices keep playing while another app is in front
+    pub background_sound: bool,
+    /// Android: the canvas's height at most (one of [`RESOLUTIONS`]); 0 for the screen's own
+    pub resolution: u32,
 }
 
 impl PortSettings {
@@ -75,12 +89,16 @@ impl PortSettings {
         window_mode: WindowMode::Windowed,
         window_size: [1920, 1080],
         vsync: true,
-        frame_cap: 0,
+        frame_cap: if cfg!(target_os = "android") { 60 } else { 0 },
         supersampling: 1.0,
         button_prompts: ButtonPrompts::Auto,
         bottom_confirms: false,
         bindings: BTreeMap::new(),
         discord: true,
+        keep_screen_on: true,
+        status_bar: false,
+        background_sound: false,
+        resolution: 0,
     };
 
     /// What the window is asked for
@@ -98,6 +116,8 @@ impl PortSettings {
             frame_cap: (self.frame_cap > 0).then_some(self.frame_cap),
             // a hand-edited file cannot ask for absurd sizes
             render_scale: self.supersampling.clamp(1.0, 2.0),
+            max_height: (cfg!(target_os = "android") && self.resolution > 0)
+                .then_some(self.resolution.max(360)),
         }
     }
 }
@@ -137,6 +157,8 @@ pub fn load(path: Option<PathBuf>) {
     };
     crate::bindings::apply(&settings.bindings);
     shin_input::inputs::set_bottom_confirms(settings.bottom_confirms);
+    #[cfg(target_os = "android")]
+    crate::android::apply_settings(&settings);
     *SETTINGS.lock().unwrap() = settings;
     *PATH.lock().unwrap() = path;
 }
@@ -158,6 +180,10 @@ pub fn update(change: impl FnOnce(&mut PortSettings)) {
         crate::bindings::apply(&settings.bindings);
     }
     shin_input::inputs::set_bottom_confirms(settings.bottom_confirms);
+    #[cfg(target_os = "android")]
+    if (settings.keep_screen_on, settings.status_bar) != (old.keep_screen_on, old.status_bar) {
+        crate::android::apply_settings(&settings);
+    }
     if let Some(path) = PATH.lock().unwrap().as_deref() {
         if let Err(e) = write(path, &settings) {
             warn!("Saving the PC settings failed: {e:?}");
