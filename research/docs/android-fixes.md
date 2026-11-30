@@ -81,8 +81,9 @@ Not planned: vibration (the original has none) and anything that changes the gam
 
 ## 4. Still to test
 
-- Save import and export on the device. (Setup from picked files and language downloads work: tested in BlueStacks
-  Desktop.)
+- Gallery exports, once a save has something unlocked in the galleries. (Setup from picked files, language downloads,
+  and save export and import work: tested in BlueStacks Desktop. Export at first left the file open until the
+  launcher closed, so Android listed it as 0 bytes; a file picked to write to is now closed once written.)
 - A real arm64 phone: touch, speed, its hardware movie decoder and its GPU driver.
 - A real controller: the right stick, triggers, a hat D-pad, and its prompts.
 - The first signed release build from CI (`release-android.yml`), once the branch is on `master`.

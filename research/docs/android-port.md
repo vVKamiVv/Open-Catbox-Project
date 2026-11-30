@@ -199,7 +199,8 @@ Work happens on the `android` branch.
   - **Checked in the emulator:** the launcher finds the data and saves, Play starts the game with the movie and the
     system bars hidden, and a mod `.zip` added through the picker.
   - **Checked in BlueStacks Desktop** (Android 16, 2026-11-30): setup from the NSP and
-    `prod.keys` picked on the device, and language downloads. Not checked yet: importing and exporting a save.
+    `prod.keys` picked on the device, language downloads, and exporting a save to Downloads and importing it back (the
+same bytes, with the old save kept in the backups).
   - **Controllers, completed:** winit is patched (a copy of 0.30.9 in `third_party/winit`, through
     `[patch.crates-io]`; `third_party/winit/PATCHED.md` lists the changes). A motion event from a joystick-class
     source now goes out as one `DeviceEvent::Motion` per axis, numbered as Android numbers them, instead of a touch;

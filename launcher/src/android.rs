@@ -162,10 +162,19 @@ pub fn content_path(uri: &str, write: bool) -> Result<PathBuf, String> {
 static PICKED: Mutex<Option<HashMap<PathBuf, OwnedFd>>> = Mutex::new(None);
 
 /// A picked file, from its start, if `path` is one
-pub fn picked_file(path: &Path) -> Option<std::io::Result<File>> {
-    let picked = PICKED.lock().unwrap();
-    let fd = picked.as_ref()?.get(path)?;
-    Some(fd.try_clone().map(File::from).and_then(|mut file| {
+///
+/// `take`: the file itself rather than a copy, for a file picked to write to, which is written once: closing it when
+/// the writing is done is what makes Android record its size (until then the Files app shows it as 0 bytes). Files
+/// to read stay, as a retried setup reads them again.
+pub fn picked_file(path: &Path, take: bool) -> Option<std::io::Result<File>> {
+    let mut picked = PICKED.lock().unwrap();
+    let picked = picked.as_mut()?;
+    let fd = if take {
+        Ok(picked.remove(path)?)
+    } else {
+        picked.get(path)?.try_clone()
+    };
+    Some(fd.map(File::from).and_then(|mut file| {
         file.seek(SeekFrom::Start(0))?;
         Ok(file)
     }))

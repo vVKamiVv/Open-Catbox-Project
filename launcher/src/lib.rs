@@ -399,7 +399,7 @@ fn start_game(_data: &Path, args: &[OsString], debug_logging: bool) -> Result<u3
 /// else from its path
 pub fn open_picked(path: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(target_os = "android")]
-    if let Some(file) = android::picked_file(path) {
+    if let Some(file) = android::picked_file(path, false) {
         return file;
     }
     std::fs::File::open(path)
@@ -409,7 +409,7 @@ pub fn open_picked(path: &Path) -> std::io::Result<std::fs::File> {
 /// created at its path
 pub fn create_picked(path: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(target_os = "android")]
-    if let Some(file) = android::picked_file(path) {
+    if let Some(file) = android::picked_file(path, true) {
         return file;
     }
     std::fs::File::create(path)
