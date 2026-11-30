@@ -45,7 +45,8 @@ command, effect and transition the game uses is implemented.
 
 ### Extras over the Switch version
 
-- **PC settings**: window mode and size, V-Sync, frame-rate cap, supersampling.
+- **Advanced settings**: window mode and size, V-Sync, frame-rate cap, supersampling; on Android, resolution, keeping
+  the screen on, the status bar and sound in the background.
 - **Discord status**: your Discord profile shows the episode and chapter you are reading, with a link to
   this project. Turn it off in
   **Config → PC**.

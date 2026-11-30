@@ -1173,7 +1173,7 @@ option moves the cursor as a press does, without the flash.
 
 ---
 
-## 18. Port-only: the PC settings and frame-rate independence (**not in the original**)
+## 18. Port-only: the port's settings and frame-rate independence (**not in the original**)
 
 Nothing in this section exists in the Switch release; it records what the port adds on top.
 
@@ -1184,7 +1184,8 @@ original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `e
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
 (0 = none, 30/60/120/144/240), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
 `switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
-below) and `discord` (Discord status, below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
+below), `discord` (Discord status, below), and on Android `keep_screen_on`, `status_bar`, `background_sound` and
+`resolution` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
 writing it; F11 toggles windowed/borderless and is saved. The touch effects stay the save's own setting (v17, the
 Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` (`DisplaySettings`).
 
@@ -1195,16 +1196,25 @@ stretched) and the heading and text in Gelasio. Choosing it writes the save and 
 does. With every item unlocked the list has 12 rows, which still fit: the original's layout moves the list up and the
 logo left.
 
-**The PC tab.** A fourth Config tab (`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at
-`960 - 150 * 4 + 300 * page`), the PC tab is the first tab's ends with mirrored strips of the parchment beside its
+**The Advanced tab** (called the PC tab until 2026-11-30, when the port reached Android). A fourth Config tab
+(`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at `960 - 150 * 4 + 300 * page`), the
+Advanced tab is the first tab's ends with mirrored strips of the parchment beside its
 lettering between them, and its label in Cinzel. The labels and option words are in Gelasio, bold and narrowed to the
 art's lettering, with its soft shadow, their capitals centred 46 px down the 88 px row as the art's are
 (`shin/src/ui/serif.rs`: rasterised with ab_glyph at twice the virtual size, fonts in `shin/fonts`, SIL OFL). Japanese,
 which these faces lack, uses the system font. Window mode and supersampling are rows of the existing buttons with text, V-Sync uses the
 art's Off/On, as does Discord status, window size, frame cap and button prompts are one wide button stepped by left/right or by tapping its
-halves, and "Controls…" (A or a tap) opens the Controls screen. The PC tab is taller than the 666 px view, so its
+halves, and "Controls…" (A or a tap) opens the Controls screen. The Advanced tab is taller than the 666 px view, so its
 list is clipped and scrolls to the cursor. Sounds, keys, pad and touch behave as on the other tabs; Reset also
 resets these (not `bindings`).
+
+**On Android** the rows are per system (`PC_ONLY`, `PHONE_ONLY`): window mode, window size, V-Sync, supersampling
+and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 by default); and four rows are added.
+**Resolution** (Full, 1080p, 720p) caps the canvas's height (`DisplaySettings::max_height`), drawn at that size and
+scaled up to the screen by the supersampling pass. **Keep screen on** (on by default) sets the window flag
+`KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery through `GameActivity.setStatusBarShown`,
+with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
+another app is in front (`App::suspended`). Code: `shin/src/android.rs` (`apply_settings`).
 
 **Discord status.** With Discord open on the same computer, the player's profile shows the piece and chapter being
 played, the two lines the save slots show (`SAVEINFO`, as committed by AUTOSAVE: "Episode1 Legend of the golden
@@ -1239,7 +1249,7 @@ goes back. Every change is written to `settings.json` at once.
 **Button prompts** (`shin/src/ui/prompts.rs`). Every key-help glyph the screens draw from their `key` atlas goes
 through `prompts::draw`: the Switch glyph stands for an action (A confirm, B cancel, X backlog, Y system menu, L/R
 auto/skip, + −, ZR the galleries' Save), and the button or key bound to it now is drawn in the active style. The
-style is the PC tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
+style is the Advanced tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
 family from gilrs: vendor 0x057E Nintendo, 0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as
 Xbox). Switch pads use the game's own glyphs; Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
 grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3/R3) are painted at startup into a
@@ -1247,7 +1257,7 @@ grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3
 with the key's short name in Gelasio, or arrow caps for the d-pad glyphs. The buttons keep mapping by
 position, so a pad plays the same whatever the prompts say (Xbox B and PlayStation ○ confirm, as the Switch's A).
 
-**Confirm button.** The PC tab's "Confirm button" row is Right (the default, as on the Switch: the right face button
+**Confirm button.** The Advanced tab's "Confirm button" row is Right (the default, as on the Switch: the right face button
 confirms) or Bottom (`bottom_confirms`: Xbox A and PlayStation ✕ confirm, as Western releases do). With Bottom the
 south and east face buttons trade places where controller input enters the game (`shin-input/src/inputs.rs`,
 `GamepadButton::from_gilrs`), before the bindings see them, and `prompts.rs` swaps the same two glyphs back, so every
@@ -1320,7 +1330,7 @@ no `.ips`. The port has no language setting of its own: the language is whatever
 **The executable's texts** (`shin/src/asset/executable.rs`, `shin-core/src/format/executable.rs`). The folder holding
 `main` is the first of `--exefs`, `SHIN_EXEFS` and an `exefs` folder next to the assets; its `.ips` patches are
 applied over it (§3). Without one, those texts (the culprit game's testimonies and evidence, the system dialogs) stay
-empty. The PC tab draws its own labels in English, or in Japanese when the executable's texts are Japanese (§18).
+empty. The Advanced tab draws its own labels in English, or in Japanese when the executable's texts are Japanese (§18).
 
 The last asset folder is `<data dir>/shin/assets` (`%APPDATA%\shin\assets` on Windows), as `locate_assets`'s doc
 comment says; the code inherited from shin joined `../../..` to the data dir instead, which pointed outside it, and
