@@ -3,7 +3,7 @@
 What testing on the emulator and in BlueStacks Desktop (2026-11-30) left to do before an Android release, in the order
 to do it. The port itself is described in `android-port.md`.
 
-## 1. The PC tab becomes "Advanced" (in progress)
+## 1. The PC tab becomes "Advanced" (done; two rows need a phone)
 
 **Done (2026-11-30)**, checked in BlueStacks Desktop: the tab reads "Advanced" and fits beside the original three;
 on Android it shows Frame-rate cap (60 by default; a value Android does not offer, from an older file, becomes 60
@@ -19,7 +19,7 @@ Found on the way:
 - A desktop window's title bar (and the status bar when shown) covered the game's top: the activity draws to the
   whole window. The canvas is now laid out in Android's content rect (`android_content_area` in `shin-window`).
 
-The Config screen's fourth tab (`shin/src/adv/menu/config_menu.rs`, `PC_TAB`) holds the port's own settings, most of
+The Config screen's fourth tab (`shin/src/adv/menu/config_menu.rs`, `ADVANCED_TAB`, before it `PC_TAB`) holds the port's own settings, most of
 them about a PC window. On a phone, "PC" is the wrong name and half its rows mean nothing.
 
 **The name:** "Advanced" (「詳細設定」), on every system. One name keeps the guides and screenshots the same
@@ -58,18 +58,32 @@ Not planned: vibration (the original has none) and anything that changes the gam
 
 ## 2. Game fixes on Android
 
-- **Exports from the galleries** (written, not yet tried on a device; pictures, music, movies: `shin/src/export.rs`, `character_box.rs`,
-  `movie_box.rs`) look for the user's Pictures, Music and Videos folders, which do not exist on Android, so saving
-  fails. On Android they go to the shared Pictures, Music and Movies folders through Android's MediaStore (from
-  Rust, as the launcher's file picker does), in an `Umineko` album, where the Gallery and Files apps show them.
-- **Exit** on the title screen: done. It returned to the launcher, but the next Play reused the cached `:game`
-  process, where the log and winit's event loop cannot be set up twice: a black window. The game's process now ends
-  when the game does (`shin::android::main`), and Play starts a fresh one.
+- **Exports from the galleries** (`shin/src/export.rs`, `character_box.rs`, `movie_box.rs`): done, checked in
+  BlueStacks Desktop with a picture, a WAV and an MP4. They looked for the user's Pictures, Music and Videos folders,
+  which do not exist on Android, so saving failed. On Android a file is written to `exports/` in the app's folder
+  first, then moved through Android's MediaStore (from Rust, as the launcher's file picker does) into the shared
+  Pictures, Music and Movies folders, under `Umineko` (`Pictures/Umineko/Pictures`, `Music/Umineko`,
+  `Movies/Umineko`), where the Gallery and Files apps show them (`shin::android::publish`). Each file is created
+  pending and marked finished once written, so Android records its real size: without that, a 60 MB WAV showed as
+  0.9 MB. Where MediaStore refuses, the file stays in `exports/`.
+- **Sound:** checked in BlueStacks Desktop. While the opening movie plays the game is an active AAudio media player
+  (Android's audio service lists it); in the background the sound is muted, and the log says whether it was muted
+  or kept playing ("Sound in the background").
+- **Exit** on the title screen: done, checked in BlueStacks Desktop with Exit and then Play again. It returned to the
+  launcher, but the next Play reused the cached `:game` process, where the log and winit's event loop cannot be set
+  up twice: a black window. The game's process now ends when the game does (`shin::android::main`), and Play starts
+  a fresh one.
+- **Leaving the game through the launcher's icon:** done, checked in BlueStacks Desktop. Opening the launcher from its
+  icon while the game runs makes Android destroy the game's activity. winit ignored that, its event loop ran on
+  without the activity, and the next Play's new activity waited on it until Android reported the app as not
+  responding. The patched winit now ends the event loop on `MainEvent::Destroy` (`third_party/winit/PATCHED.md`), so
+  the game ends and its process exits as with Exit.
 - **Screens drawn before their first update** (ten menus start with a 1920 × 1080 size and learn the real one in
-  their update): since the BlueStacks fix, their clipping can no longer stop the game, but it is off for that one
-  frame. They get the canvas size when they open.
-- **Movies on slow phones:** decoding now keeps up in BlueStacks (30 pictures a second, with Android's software
-  decoder). If a real phone's is slower, decoding moves to its own thread, so the game never waits on it.
+  their update): still open. Since the BlueStacks fix, their clipping can no longer stop the game, but it is off for
+  that one frame. They get the canvas size when they open.
+- **Movies on slow phones:** still open, if a real phone needs it. Decoding keeps up in BlueStacks (30 pictures a
+  second, with Android's software decoder). If a real phone's is slower, decoding moves to its own thread, so the
+  game never waits on it.
 - **Debug logging:** done. The launcher writes the filter to `log-filter.txt` next to `launch.txt` (removed when
   off), and the game reads it when it sets up its log; the switch shows on Android again.
 
@@ -84,12 +98,13 @@ Not planned: vibration (the original has none) and anything that changes the gam
 
 ## 4. Still to test
 
-- Gallery exports of music and movies. (A picture from the Picture Box saved to `Pictures/Umineko/Pictures` through
-  MediaStore, 1.7 MB, in BlueStacks Desktop with a complete save; music and movies take the same path into Music and
-  Movies. Setup from picked files, language downloads,
-  and save export and import work: tested in BlueStacks Desktop. Export at first left the file open until the
-  launcher closed, so Android listed it as 0 bytes; a file picked to write to is now closed once written.)
-- A real arm64 phone: touch, speed, its hardware movie decoder and its GPU driver.
+Checked in BlueStacks Desktop so far: setup from picked files, language downloads, save export and import (export at
+first left the file open until the launcher closed, so Android listed it as 0 bytes; a file picked to write to is now
+closed once written), the Advanced tab, the sound, the gallery exports, Exit and Play again, and leaving the game
+through the launcher's icon. Still open besides the testing below: the menus' first frame size and, if a phone needs
+it, movie decoding on its own thread (step 2).
+
+- A real arm64 phone: touch, speed, its hardware movie decoder and its GPU driver; Keep screen on and the status bar.
 - A real controller: the right stick, triggers, a hat D-pad, and its prompts. BlueStacks Desktop does not pass a PC
   controller to Android as one (Android lists only its touch screen, keyboards and mouse), so this needs a phone or a
   Chromebook with a controller.

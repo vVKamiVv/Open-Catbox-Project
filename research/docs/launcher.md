@@ -189,7 +189,8 @@ The **Mods** tab lists the folders in `data\mods\`. A mod is a folder laid out l
   still running, since it would write its own save back. **Export…** copies the save or a backup to a file.
 - The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
-  needs.
+  needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its
+  filter to `log-filter.txt` next to `launch.txt`, which the game reads.
 
 ## Music
 

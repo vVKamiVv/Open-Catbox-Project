@@ -308,7 +308,7 @@ impl WindowState {
         {
             self.apply_mode();
         }
-        if old.render_scale != display.render_scale {
+        if old.render_scale != display.render_scale || old.max_height != display.max_height {
             self.resize_source
                 .resize(self.viewport::<A>(self.window.inner_size()));
         }
@@ -904,15 +904,16 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 // these should probably be passed directly or some other abstraction should be devised
                 let input_state = input_state.update(instantaneous_input_state, elapsed);
                 let pointer = {
-                    let viewport = A::map_canvas_size(winit.window.inner_size());
+                    // the canvas as drawn: on Android inside the content area, which a pointer must follow too
+                    let viewport = winit.viewport::<A>(winit.window.inner_size());
                     let mouse = &raw_instantaneous_input_state.mouse;
                     let offset = glam::vec2(
                         viewport.canvas_offset.x as f32,
                         viewport.canvas_offset.y as f32,
                     );
                     let size = glam::vec2(
-                        viewport.canvas_size.width as f32,
-                        viewport.canvas_size.height as f32,
+                        viewport.canvas_display_size.width as f32,
+                        viewport.canvas_display_size.height as f32,
                     );
                     let canvas = (mouse.position - offset) / size;
                     Pointer {
@@ -953,6 +954,10 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     winit.apply_display::<A>(display);
                 }
                 let viewport_params = winit.viewport::<A>(winit.window.inner_size());
+                // Android's content rect changes (the status bar shown, a late first layout) come without a `Resized`;
+                // the handles only see a change
+                #[cfg(target_os = "android")]
+                winit.resize_source.resize(viewport_params);
                 // (a canvas smaller than the window, the Resolution setting, is scaled up the same way)
                 if viewport_params.canvas_size == viewport_params.canvas_display_size {
                     *supersample = None;

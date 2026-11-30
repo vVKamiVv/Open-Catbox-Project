@@ -110,7 +110,6 @@ fn init_logging(logs: &Path) {
 // (not `AndroidApp::set_window_flags`: it takes a write lock on the app, which winit holds for reading while it
 // hands the game events, so from the game it never returns)
 pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
-    use jni::objects::{JObject, JValue};
     let Some(app) = APP.get() else {
         return;
     };
