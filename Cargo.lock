@@ -6417,6 +6417,7 @@ dependencies = [
  "gstreamer-video",
  "kira",
  "mp4",
+ "ndk 0.9.0",
  "num-integer",
  "once_cell",
  "parking_lot",

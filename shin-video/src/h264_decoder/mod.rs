@@ -36,6 +36,10 @@ cfg_if! {
         mod spawn_ffmpeg;
         mod video_toolbox;
         pub use video_toolbox::AutoH264Decoder as H264Decoder;
+    } else if #[cfg(target_os = "android")] {
+        // no ffmpeg program to fall back to: a phone without a decoder skips the movies (see `video_player.rs`)
+        mod media_codec;
+        pub use media_codec::MediaCodecH264Decoder as H264Decoder;
     } else {
         // pub use y4m::{BitsPerSample, Colorspace, FrameSize, PlanarFrame, PlaneSize};
         mod y4m;
