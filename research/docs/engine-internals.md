@@ -1224,7 +1224,8 @@ another app is in front (`App::suspended`; the log says whether the sound was mu
 `shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
 window's title bar (BlueStacks Desktop, Chromebooks) and the status bar when shown would cover the game's top. winit
 does not pass the content rect on, so `shin-window` keeps the `AndroidApp` and asks it; the surface stays the
-window's size and the canvas is offset into the rect.
+window's size and the canvas is offset into the rect. Touch and the mouse are mapped through the same layout, and the
+canvas size is re-sent every frame, since a content rect change (the status bar turned on) comes without a resize.
 
 **The game's process on Android** (`:game`, the launcher's second activity) ends with the game:
 `shin::android::main` exits once `shin::run` returns, as Android would keep the process cached and a second start
