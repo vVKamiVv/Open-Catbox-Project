@@ -27,6 +27,7 @@ use tracing_subscriber::{
 use winit::platform::android::activity::AndroidApp;
 
 use crate::cli::Cli;
+use jni::objects::{JObject, JValue};
 
 /// The app, for the settings that live outside the game ([`apply_settings`])
 static APP: OnceLock<AndroidApp> = OnceLock::new();
@@ -176,8 +177,8 @@ pub fn publish(file: &Path) -> anyhow::Result<std::path::PathBuf> {
         .context("no name")?
         .to_string_lossy()
         .into_owned();
-    let fd = match media_store_file(collection, &dir, &name, mime) {
-        Ok(fd) => fd,
+    let (fd, item) = match media_store_file(collection, &dir, &name, mime) {
+        Ok(created) => created,
         Err(e) => {
             tracing::warn!(
                 "MediaStore refused {}: {e}; kept in the app's folder",
@@ -193,67 +194,130 @@ pub fn publish(file: &Path) -> anyhow::Result<std::path::PathBuf> {
     std::io::copy(&mut fs::File::open(file)?, &mut out)
         .context("copying into the shared folder")?;
     drop(out);
+    // written: MediaStore reads the finished file now (its size, its length), which writing through the
+    // descriptor does not tell it
+    if let Err(e) = with_resolver(|env, resolver| {
+        let values = content_values(env, &[], &[("is_pending", 0)])?;
+        env.call_method(
+            resolver,
+            "update",
+            "(Landroid/net/Uri;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+            &[
+                JValue::Object(item.as_obj()),
+                JValue::Object(&values),
+                JValue::Object(&JObject::null()),
+                JValue::Object(&JObject::null()),
+            ],
+        )?;
+        Ok(())
+    }) {
+        tracing::warn!("MediaStore did not take {name} as finished: {e}");
+    }
     let _ = fs::remove_file(file);
     tracing::info!("Saved {} to {}", name, dir.display());
     Ok(dir)
 }
 
-/// A new file in a MediaStore collection, in `dir` (relative to the shared storage), open for writing
-fn media_store_file(collection: &str, dir: &Path, name: &str, mime: &str) -> anyhow::Result<i32> {
-    use jni::objects::{JObject, JValue};
+/// Runs `f` with the app's ContentResolver on this thread
+fn with_resolver<R>(
+    f: impl FnOnce(&mut jni::JNIEnv, &JObject) -> jni::errors::Result<R>,
+) -> anyhow::Result<R> {
     let app = APP.get().ok_or_else(|| anyhow::anyhow!("no app"))?;
     // SAFETY: android-activity's pointers to the JavaVM and the activity live as long as the app
     let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }?;
     let mut env = vm.attach_current_thread()?;
     let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
-    let result = (|| -> jni::errors::Result<i32> {
-        let resolver = env
-            .call_method(
-                &activity,
-                "getContentResolver",
-                "()Landroid/content/ContentResolver;",
-                &[],
+    let result = env
+        .call_method(
+            &activity,
+            "getContentResolver",
+            "()Landroid/content/ContentResolver;",
+            &[],
+        )
+        .and_then(|r| r.l())
+        .and_then(|resolver| f(&mut env, &resolver));
+    if result.is_err() {
+        let _ = env.exception_clear();
+    }
+    Ok(result?)
+}
+
+/// A ContentValues of text and number columns
+fn content_values<'a>(
+    env: &mut jni::JNIEnv<'a>,
+    texts: &[(&str, &str)],
+    numbers: &[(&str, i32)],
+) -> jni::errors::Result<JObject<'a>> {
+    let values = env.new_object("android/content/ContentValues", "()V", &[])?;
+    for &(key, value) in texts {
+        let (key, value) = (env.new_string(key)?, env.new_string(value)?);
+        env.call_method(
+            &values,
+            "put",
+            "(Ljava/lang/String;Ljava/lang/String;)V",
+            &[JValue::Object(&key), JValue::Object(&value)],
+        )?;
+    }
+    for &(key, value) in numbers {
+        let key = env.new_string(key)?;
+        let value = env
+            .call_static_method(
+                "java/lang/Integer",
+                "valueOf",
+                "(I)Ljava/lang/Integer;",
+                &[JValue::Int(value)],
             )?
             .l()?;
-        let values = env.new_object("android/content/ContentValues", "()V", &[])?;
-        let relative = format!("{}/", dir.to_string_lossy());
-        for (key, value) in [
-            ("_display_name", name),
-            ("mime_type", mime),
-            ("relative_path", relative.as_str()),
-        ] {
-            let (key, value) = (env.new_string(key)?, env.new_string(value)?);
-            env.call_method(
-                &values,
-                "put",
-                "(Ljava/lang/String;Ljava/lang/String;)V",
-                &[JValue::Object(&key), JValue::Object(&value)],
-            )?;
-        }
-        let uri = env
+        env.call_method(
+            &values,
+            "put",
+            "(Ljava/lang/String;Ljava/lang/Integer;)V",
+            &[JValue::Object(&key), JValue::Object(&value)],
+        )?;
+    }
+    Ok(values)
+}
+
+/// A new, pending file in a MediaStore collection, in `dir` (relative to the shared storage), open for writing, and
+/// its entry (to mark it finished)
+fn media_store_file(
+    collection: &str,
+    dir: &Path,
+    name: &str,
+    mime: &str,
+) -> anyhow::Result<(i32, jni::objects::GlobalRef)> {
+    let relative = format!("{}/", dir.to_string_lossy());
+    with_resolver(|env, resolver| {
+        let values = content_values(
+            env,
+            &[
+                ("_display_name", name),
+                ("mime_type", mime),
+                ("relative_path", relative.as_str()),
+            ],
+            &[("is_pending", 1)],
+        )?;
+        let collection = env
             .get_static_field(collection, "EXTERNAL_CONTENT_URI", "Landroid/net/Uri;")?
             .l()?;
         let item = env
             .call_method(
-                &resolver,
+                resolver,
                 "insert",
                 "(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;",
-                &[JValue::Object(&uri), JValue::Object(&values)],
+                &[JValue::Object(&collection), JValue::Object(&values)],
             )?
             .l()?;
         let mode = env.new_string("w")?;
         let pfd = env
             .call_method(
-                &resolver,
+                resolver,
                 "openFileDescriptor",
                 "(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;",
                 &[JValue::Object(&item), JValue::Object(&mode)],
             )?
             .l()?;
-        env.call_method(&pfd, "detachFd", "()I", &[])?.i()
-    })();
-    if result.is_err() {
-        let _ = env.exception_clear();
-    }
-    Ok(result?)
+        let fd = env.call_method(&pfd, "detachFd", "()I", &[])?.i()?;
+        Ok((fd, env.new_global_ref(item)?))
+    })
 }

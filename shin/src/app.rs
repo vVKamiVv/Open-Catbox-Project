@@ -697,8 +697,11 @@ impl ShinApp for App {
     fn suspended(&mut self) {
         self.write_save();
         // the Advanced tab's "Sound in the background" (phones) keeps it playing
-        if !crate::port_settings::get().background_sound {
+        if crate::port_settings::get().background_sound {
+            info!("In the background: the sound keeps playing");
+        } else {
             self.audio_manager.set_muted(true);
+            info!("In the background: the sound is muted");
         }
     }
 
