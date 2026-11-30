@@ -1212,7 +1212,8 @@ resets these (not `bindings`).
 and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 by default); and four rows are added.
 **Resolution** (Full, 1080p, 720p) caps the canvas's height (`DisplaySettings::max_height`), drawn at that size and
 scaled up to the screen by the supersampling pass. **Keep screen on** (on by default) sets the window flag
-`KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery through `GameActivity.setStatusBarShown`,
+`KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery. Both go through
+`GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
 with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
 another app is in front (`App::suspended`). Code: `shin/src/android.rs` (`apply_settings`).
 

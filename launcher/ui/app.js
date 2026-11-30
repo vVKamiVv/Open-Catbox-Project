@@ -558,7 +558,7 @@ async function loadMods() {
   if (!modList.length) {
     const none = document.createElement("p");
     none.className = "note";
-    none.textContent = "No mods yet. Add one from a folder or a .zip.";
+    none.textContent = ANDROID ? "No mods yet. Add one from a .zip." : "No mods yet. Add one from a folder or a .zip.";
     list.append(none);
   }
 }

@@ -352,15 +352,10 @@ fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32
     fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
     use std::{fs::File, process::{Command, Stdio}};
     let log = File::create(logs.join("shin.log")).map_err(|e| e.to_string())?;
-    let rust_log = if debug_logging {
-        "warn,shin=debug,shin_core=debug,shin_video=debug,shin_audio=debug,shin_render=debug,shin_tasks=debug"
-    } else {
-        "warn"
-    };
     let mut cmd = Command::new(&shin);
     cmd.args(args)
         .current_dir(shin.parent().unwrap())
-        .env("RUST_LOG", rust_log)
+        .env("RUST_LOG", log_filter(debug_logging, "warn"))
         .stdin(Stdio::null())
         .stdout(log.try_clone().map_err(|e| e.to_string())?)
         .stderr(log);
@@ -373,16 +368,29 @@ fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32
     Ok(id)
 }
 
+/// The game's log filter (`RUST_LOG`): `normal`, or the game's own crates at debug level for the "Debug logging" setting
+fn log_filter(debug_logging: bool, normal: &str) -> String {
+    if debug_logging {
+        format!("{normal},shin=debug,shin_core=debug,shin_video=debug,shin_audio=debug,shin_render=debug,shin_tasks=debug")
+    } else {
+        normal.to_string()
+    }
+}
+
 /// Android: the game is an activity of this app; its command line goes in `launch.txt` (one argument a line) in the
-/// home, where it reads it. It writes its own log (`logs/shin.log` in the home).
-// shortcut: the "debug logging" setting is not passed on (the game logs at info on Android); pass it in launch.txt
-// when a phone's problems need debug logs
+/// home, where it reads it, and the "Debug logging" setting's filter in `log-filter.txt` (none: its own, `info`). It
+/// writes its own log (`logs/shin.log` in the home).
 #[cfg(target_os = "android")]
-fn start_game(_data: &Path, args: &[OsString], _debug_logging: bool) -> Result<u32, String> {
+fn start_game(_data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32, String> {
+    let home = &home::get().dir;
     let lines: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
-    fs::write(home::get().dir.join("launch.txt"), lines.join("
-") + "
-").map_err(|e| e.to_string())?;
+    fs::write(home.join("launch.txt"), lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+    let filter = home.join("log-filter.txt");
+    if debug_logging {
+        fs::write(&filter, log_filter(true, "info")).map_err(|e| e.to_string())?;
+    } else {
+        let _ = fs::remove_file(&filter);
+    }
     android::start_game()?;
     Ok(0)
 }
