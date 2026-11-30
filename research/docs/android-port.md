@@ -84,7 +84,7 @@ The risk is phone-specific behaviour, so it needs testing on more than the emula
 ### 4. Movies
 
 The MediaCodec decoder, with the same test as on Linux and macOS: decode the ffmpeg B-frame movie and check the frame
-count and order.
+count and order. (Done, with the check made in the game instead: see Status.)
 
 ### 5. The launcher on the phone
 
@@ -122,7 +122,7 @@ Work happens on the `android` branch.
     28), with the NDK's `libc++_shared.so`, since the sound output is C++. aapt2 packs `android/AndroidManifest.xml`
     (Android's own NativeActivity, no Java code, landscape, full screen); zipalign and apksigner finish it with the
     Android debug key.
-  - **Movies are skipped** until step 4: a movie whose decoder cannot start is now skipped with an error in the log,
+  - **Movies were skipped** until step 4: a movie whose decoder cannot start is now skipped with an error in the log,
     on every system, instead of stopping the game (`shin-video/src/video_player.rs`).
   - **Still open in step 1:** the navigation bar's gesture handle stays visible (hiding it needs Android's immersive
     mode, a Java call).
@@ -158,6 +158,20 @@ Work happens on the `android` branch.
     the picture sits in a centred 16:9 viewport, so on a window wider than 16:9 the clip stayed at the left edge and
     the picture's right side was cut off by the width of the side bar. `RenderPass::set_scissor` now moves and scales the clip with the viewport (`shin-render`).
     It reaches `master` with the Android release.
+- **Step 4, movies: done (2026-11-30).** `shin-video/src/h264_decoder/media_codec.rs`, MediaCodec through the `ndk`
+  crate (`media`, API 28). Annex B samples (from `Mp4BitstreamConverter`, as for GStreamer) go in with their
+  presentation time in microseconds; each picture's start time and duration are looked up again by that time. NV12 is
+  asked for; the output format decides: `COLOR_FormatYUV420Planar` (19) is interleaved into NV12, anything else is
+  read as semi-planar, with the format's `stride`, `slice-height` and crop. A phone without an H.264 decoder skips the
+  movies (there is no ffmpeg to fall back to).
+  - **Checked in the emulator** (`c2.goldfish.h264.decoder`): the whole opening movie, 3561 pictures, every sample
+    giving one and none out of display order (the decoder logs both at the movie's end), with the right colours;
+    and the planar path once, by asking for format 19 in a one-off build.
+  - **The decoder test** (`this_systems_decoder_decodes_a_movie`) cannot run on Android as a plain program: the
+    codec service's buffer exchange (Codec2's BufferPool) fails for a process that is not an app ("registerSender
+    returned error 4", then "bad input"), with or without a binder thread pool. The in-game check above stands in
+    for it. CI cannot run it either (step 6 builds only).
+  - **Still to see on a phone:** hardware decoders, their own output formats and alignments.
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 
