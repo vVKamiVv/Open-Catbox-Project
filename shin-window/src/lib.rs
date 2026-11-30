@@ -990,6 +990,10 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                             TextureTarget {
                                 kind: TextureTargetKind::Screen,
                                 view: &surface_texture.view,
+                                size: (
+                                    surface_texture.texture.texture.width(),
+                                    surface_texture.texture.texture.height(),
+                                ),
                             },
                             None,
                             Some(viewport),
@@ -1007,6 +1011,10 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                             TextureTarget {
                                 kind: TextureTargetKind::Screen,
                                 view: &surface_texture.view,
+                                size: (
+                                    surface_texture.texture.texture.width(),
+                                    surface_texture.texture.texture.height(),
+                                ),
                             },
                             Some(DepthStencilTarget {
                                 view: render.surface_depth_stencil_buffer.resize_and_get_view(),

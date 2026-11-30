@@ -19,7 +19,10 @@ use shin_render::{
     render_pass::RenderPass,
     shaders::types::{buffer::VertexSource, vertices::PosTexVertex},
 };
-use tracing::{error, info, trace, warn};
+use tracing::{debug, error, info, trace, warn};
+
+/// At most this many pictures decoded in one game frame (see `update`)
+const MAX_DECODES_PER_UPDATE: u32 = 4;
 
 use crate::{
     VideoFrameTexture,
@@ -148,19 +151,23 @@ impl VideoPlayerHandle {
             };
 
             let mut skipped_frames = 0;
+            let mut decoded = 0;
             // find the latest frame that is ready for display
             // this might be the currently pending frame, or any of the frames after it (shouldn't happen often I think)
             while let Some((timing, ref frame)) = this.pending_frame {
                 // if it's not time to display the frame yet - stop the loop
                 if timing.start_time > current_time {
-                    // very noisy
-                    // trace!(
-                    //     "Not time to display frame #{}, time: {}",
-                    //     timing.frame_number,
-                    //     timing.start_time
-                    // );
                     break;
                 }
+                // a decoder slower than the movie (a phone's software one): show the latest picture and catch up on
+                // the next frames, rather than decode until caught up while the whole game waits
+                if decoded == MAX_DECODES_PER_UPDATE {
+                    debug!("Decoding is behind the movie; skipped {} frames", skipped_frames);
+                    this.video_texture.write_data_nv12(queue, frame);
+                    this.shown = true;
+                    break;
+                }
+                decoded += 1;
 
                 // look at the frame after the pending one
                 let next_frame = this
