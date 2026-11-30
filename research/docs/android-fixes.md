@@ -81,9 +81,13 @@ Not planned: vibration (the original has none) and anything that changes the gam
 
 ## 4. Still to test
 
-- Gallery exports, once a save has something unlocked in the galleries. (Setup from picked files, language downloads,
+- Gallery exports of music and movies. (A picture from the Picture Box saved to `Pictures/Umineko/Pictures` through
+  MediaStore, 1.7 MB, in BlueStacks Desktop with a complete save; music and movies take the same path into Music and
+  Movies. Setup from picked files, language downloads,
   and save export and import work: tested in BlueStacks Desktop. Export at first left the file open until the
   launcher closed, so Android listed it as 0 bytes; a file picked to write to is now closed once written.)
 - A real arm64 phone: touch, speed, its hardware movie decoder and its GPU driver.
-- A real controller: the right stick, triggers, a hat D-pad, and its prompts.
+- A real controller: the right stick, triggers, a hat D-pad, and its prompts. BlueStacks Desktop does not pass a PC
+  controller to Android as one (Android lists only its touch screen, keyboards and mouse), so this needs a phone or a
+  Chromebook with a controller.
 - The first signed release build from CI (`release-android.yml`), once the branch is on `master`.
