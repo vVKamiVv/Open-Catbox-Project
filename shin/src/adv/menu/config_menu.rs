@@ -461,6 +461,8 @@ const TAB_STYLE: serif::Style = serif::Style {
     shadow: (Vec2::ZERO, 0.0),
 };
 const TAB_MIDDLE: f32 = 34.7;
+/// The widest the Advanced tab's label may be: inside the tab's pointed ends, as wide as the art's "MISCELLANEOUS"
+const TAB_LABEL_MAX: f32 = 226.0;
 /// Where the art's labels and option words have the middle of their capitals, down an 88-tall row
 const TEXT_MIDDLE: f32 = 46.0;
 /// A cycle's button in the list's space: where the last two option buttons would be
@@ -678,7 +680,21 @@ impl ConfigMenu {
             tabs: std::array::from_fn(|page| {
                 (Tweener::new((page == 0) as u8 as f32), Tweener::new(0.0))
             }),
-            advanced_tab: UiText::new(cx.pre_render, &assets.system_font, ADVANCED_TAB.get(japanese), TAB_STYLE, LABEL_SIZE),
+            advanced_tab: {
+                // narrowed to fit between the tab's ends, as the art condenses its longer labels
+                let label = |style| {
+                    UiText::new(cx.pre_render, &assets.system_font, ADVANCED_TAB.get(japanese), style, LABEL_SIZE)
+                };
+                let full = label(TAB_STYLE);
+                if full.width() > TAB_LABEL_MAX {
+                    label(serif::Style {
+                        squeeze: TAB_STYLE.squeeze * TAB_LABEL_MAX / full.width(),
+                        ..TAB_STYLE
+                    })
+                } else {
+                    full
+                }
+            },
             arrows: [
                 text(Text::same("<"), OPTION_SIZE),
                 text(Text::same(">"), OPTION_SIZE),
