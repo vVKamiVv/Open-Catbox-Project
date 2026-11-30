@@ -36,6 +36,8 @@ pub struct RenderPass<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder> {
     has_depth_stencil: bool,
     device: &'device wgpu::Device,
     pass: wgpu::RenderPass<'encoder>,
+    /// Where the picture sits in the target (x, y, width, height), as the window's 16:9 area; scissor rects follow it
+    viewport: Option<(f32, f32, f32, f32)>,
 }
 
 impl<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder>
@@ -96,6 +98,7 @@ impl<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder>
             has_depth_stencil: target_depth_stencil.is_some(),
             device,
             pass,
+            viewport,
         }
     }
 
@@ -503,9 +506,22 @@ impl<'pipelines, 'dynbuffer, 'sampler, 'device, 'encoder>
     }
 
     /// Limits drawing to a rect of the target, in its pixels (x, y, width, height); `None` lifts the limit, given
-    /// the target's size
+    /// the target's size. With a viewport, the rect is within the viewport, as the drawing is: the scissor itself is
+    /// in the attachment's pixels, so it is moved and scaled to match.
     pub fn set_scissor(&mut self, rect: Option<(u32, u32, u32, u32)>, target_size: (u32, u32)) {
         let (x, y, width, height) = rect.unwrap_or((0, 0, target_size.0, target_size.1));
+        let (x, y, width, height) = match self.viewport {
+            Some((vx, vy, vw, vh)) => {
+                let (sx, sy) = (vw / target_size.0 as f32, vh / target_size.1 as f32);
+                let (x0, y0) = ((vx + x as f32 * sx).round(), (vy + y as f32 * sy).round());
+                let (x1, y1) = (
+                    (vx + (x + width) as f32 * sx).round(),
+                    (vy + (y + height) as f32 * sy).round(),
+                );
+                (x0 as u32, y0 as u32, (x1 - x0) as u32, (y1 - y0) as u32)
+            }
+            None => (x, y, width, height),
+        };
         self.pass.set_scissor_rect(x, y, width, height);
     }
 
