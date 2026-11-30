@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Downloads · Open Catbox Project</title>
-  <meta name="description" content="Open Catbox for Windows, macOS and Linux (AppImage, .deb, .rpm), and every earlier version.">
+  <meta name="description" content="Open Catbox for Windows, macOS, Linux (AppImage, .deb, .rpm) and Android, and every earlier version.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -92,9 +92,26 @@
             <p class="dim">Movies need GStreamer's H.264 plugin. The .deb and .rpm bring it in; with the AppImage,
               install <code>gstreamer1.0-libav</code> or <code>gstreamer1-plugin-openh264</code>.</p>
           </div>
+
+          <div class="panel system" data-os="android">
+            <p class="yours" hidden>Your system</p>
+            <h2 class="display">Android</h2>
+            <p class="dim">Android 9 or later: phones, tablets and Chromebooks. The game data takes about 11 GB.</p>
+            <div class="buttons">
+              <a class="btn play" data-file="OpenCatbox.apk"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox.apk">APK<span class="size"></span></a>
+            </div>
+            <ol class="steps">
+              <li>Open the APK. Android asks to allow installing apps from your browser once.</li>
+              <li>Copy the NSP and <code>prod.keys</code> to the device, then run setup in the app.</li>
+            </ol>
+            <p class="dim">Uninstalling deletes the game data and your saves, so export saves first. To update,
+              install the new APK over the old one, or let <a href="https://obtainium.imranr.dev/">Obtainium</a>
+              watch the releases.</p>
+          </div>
         </div>
-        <p class="dim caution">Linux and macOS should work, but have not been tested as much as Windows. The macOS version
-          has not been tried on a real Mac yet. Problems are welcome as
+        <p class="dim caution">Linux, macOS and Android should work, but have not been tested as much as Windows. The macOS
+          version has not been tried on a real Mac yet, and Android only on an emulator. Problems are welcome as
           <a href="https://github.com/vVKamiVv/Open-Catbox-Project/issues/new/choose">issues</a>.</p>
       </section>
 
@@ -147,7 +164,7 @@
   <script src="sky.js"></script>
   <script>
     const ua = navigator.userAgent;
-    const os = /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "linux" : "windows";
+    const os = /Android/.test(ua) ? "android" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     const panel = document.querySelector(`.system[data-os="${os}"]`);
     panel.classList.add("mine");
     panel.querySelector(".yours").hidden = false;
@@ -155,7 +172,7 @@
     const mb = (bytes) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
     const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     // the files a player downloads, not the updater's signatures, archives and lists
-    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm)$/.test(name);
+    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm|apk)$/.test(name);
 
     const api = (path) =>
       fetch(`https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/${path}`)

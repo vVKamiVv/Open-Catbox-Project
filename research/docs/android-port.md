@@ -209,6 +209,19 @@ Work happens on the `android` branch.
     Checked in the emulator with injected joystick motion: the left stick moves the title menu, and the injected
     device ("Virtual") gets the generic prompts. The right stick, triggers and hat need a real controller.
 
+- **Step 6, packages and CI: in progress (2026-11-30).**
+  - **Building:** `.github/workflows/release-android.yml` runs `android/build-apk.ps1` (PowerShell, on Ubuntu too) on
+    a published release, signs the APK with the release key and uploads it as `OpenCatbox.apk`. On a push to the
+    `android` branch it only builds, with the debug key, and keeps the APK as the run's artifact, to try on a phone.
+  - **Signing:** `build-apk.ps1` signs with the release key when `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`
+    are set (alias `opencatbox`), else with the debug key. The release job fails without the key's secrets
+    (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`): an APK signed with another key could not update, or be
+    updated by, the real one. The key itself is made once and kept like the updater key.
+  - **The Downloads page** has an Android panel (`OpenCatbox.apk`, picked as "your system" on Android): installing,
+    the 11 GB, that uninstalling deletes the saves, and updating by installing over it or with Obtainium.
+  - **Versions:** Tauri sets the APK's version from the launcher's (`versionCode` major × 1000000 + minor × 1000 +
+    patch), so each release installs over the one before.
+
 **To run it** (with the emulator, or a phone with USB debugging on):
 
 ```powershell
