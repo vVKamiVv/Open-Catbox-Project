@@ -352,3 +352,21 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Android (app.js): no folders to show or move, no window, no self-update, no debug logging passed on */
+.android #move-data, .android #saves-open, .android #mods-open, .android #mod-add-folder,
+.android #check-app-update, .android #history-check-update, .android #update-banner,
+.android .group:has(#fullscreen), .android .group:has(#debug-logging),
+.android .file-row:has(#existing-pick), .android #existing-choice { display: none !important; }
+/* the phone's status and navigation bars overlap the page (Android draws apps edge to edge): keep clear of them */
+.android body {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* a phone held upright: the tabs scroll sideways, with the brand's name dropped to make room */
+@media (max-width: 760px) {
+  .topbar { gap: 8px; }
+  .brand { flex: none; font-size: 0; gap: 0; }
+  .nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav button { flex: none; padding: 10px 10px; }
+}

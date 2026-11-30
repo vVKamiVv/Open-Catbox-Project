@@ -179,7 +179,10 @@ pub fn import(savedata: &Path, file: &Path) -> Result<(), String> {
     if len > 1 << 20 {
         return Err("This is not a save file the game can read.".into());
     }
-    let bytes = fs::read(file).map_err(|e| format!("Cannot read {}: {e}", file.display()))?;
+    let mut bytes = Vec::new();
+    crate::open_picked(file)
+        .and_then(|mut f| std::io::Read::read_to_end(&mut f, &mut bytes))
+        .map_err(|e| format!("Cannot read {}: {e}", file.display()))?;
     replace(savedata, &bytes)
 }
 
@@ -189,7 +192,9 @@ pub fn export(savedata: &Path, name: Option<&str>, to: &Path) -> Result<(), Stri
         Some(name) => backup_dir(savedata, name)?.join("SAVEDATA"),
         None => savedata.to_path_buf(),
     };
-    fs::copy(&from, to).map_err(|e| format!("Cannot export the save: {e}"))?;
+    fs::File::open(&from)
+        .and_then(|mut from| std::io::copy(&mut from, &mut crate::create_picked(to)?))
+        .map_err(|e| format!("Cannot export the save: {e}"))?;
     Ok(())
 }
 

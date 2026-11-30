@@ -4,7 +4,7 @@ heaptrack.*.zst
 *.snr
 *.cap
 __pycache__/
-/launcher/gen/
+/launcher/gen/schemas/
 
 # the bundler's copy of shin (launcher/bundle.linux.json, bundle.macos.json)
 launcher/binaries/

@@ -1,0 +1,203 @@
+//! Android: the launcher's home (the app's external files folder, where the game reads its data) and starting the
+//! game's activity (`GameActivity.kt`, in the same app), both through Java.
+
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::{Seek, SeekFrom};
+use std::os::fd::{FromRawFd, OwnedFd};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use jni::objects::{JObject, JValue};
+use jni::{JNIEnv, JavaVM};
+
+/// Runs `f` with the app's Context on this thread
+fn with_context<R>(
+    f: impl FnOnce(&mut JNIEnv, &JObject) -> jni::errors::Result<R>,
+) -> Result<R, String> {
+    let ctx = ndk_context::android_context();
+    // SAFETY: Tauri (tao) sets the Android context to the app's JavaVM and Context, which live as long as the app
+    let vm = unsafe { JavaVM::from_raw(ctx.vm().cast()) }.map_err(|e| e.to_string())?;
+    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
+    let context = unsafe { JObject::from_raw(ctx.context().cast()) };
+    let result = f(&mut env, &context);
+    if result.is_err() {
+        let _ = env.exception_describe();
+        let _ = env.exception_clear();
+    }
+    result.map_err(|e| e.to_string())
+}
+
+/// `getExternalFilesDir(null)`: `/sdcard/Android/data/<package>/files` (for the phone's main user)
+pub fn files_dir() -> PathBuf {
+    with_context(|env, context| {
+        let dir = env
+            .call_method(
+                context,
+                "getExternalFilesDir",
+                "(Ljava/lang/String;)Ljava/io/File;",
+                &[JValue::Object(&JObject::null())],
+            )?
+            .l()?;
+        let path = env
+            .call_method(&dir, "getAbsolutePath", "()Ljava/lang/String;", &[])?
+            .l()?;
+        Ok(String::from(env.get_string(&path.into())?))
+    })
+    .map(PathBuf::from)
+    .expect("Android gave no external files folder")
+}
+
+/// Opens a file the player picked (a `content://` link from Android's file picker) and gives a path to it, which the
+/// setup, the save manager and the mods read or write as any file: a link named as the file (mods take their name
+/// from it), in the app's cache, to the open file (`/proc/self/fd/<n>`). `write` opens it to be replaced.
+// shortcut: the file stays open until the launcher closes (a few per session); close them when a command is done
+// with its file if a session ever opens many
+pub fn content_path(uri: &str, write: bool) -> Result<PathBuf, String> {
+    let (fd, name, cache) = with_context(|env, context| {
+        let resolver = env
+            .call_method(
+                context,
+                "getContentResolver",
+                "()Landroid/content/ContentResolver;",
+                &[],
+            )?
+            .l()?;
+        let uri = env.new_string(uri)?;
+        let uri = env
+            .call_static_method(
+                "android/net/Uri",
+                "parse",
+                "(Ljava/lang/String;)Landroid/net/Uri;",
+                &[JValue::Object(&uri)],
+            )?
+            .l()?;
+        let mode = env.new_string(if write { "rwt" } else { "r" })?;
+        let pfd = env
+            .call_method(
+                &resolver,
+                "openFileDescriptor",
+                "(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;",
+                &[JValue::Object(&uri), JValue::Object(&mode)],
+            )?
+            .l()?;
+        let fd = env.call_method(&pfd, "detachFd", "()I", &[])?.i()?;
+
+        // the file's name, as the picker showed it (OpenableColumns.DISPLAY_NAME)
+        let cursor = env
+            .call_method(
+                &resolver,
+                "query",
+                "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
+                &[
+                    JValue::Object(&uri),
+                    JValue::Object(&JObject::null()),
+                    JValue::Object(&JObject::null()),
+                    JValue::Object(&JObject::null()),
+                    JValue::Object(&JObject::null()),
+                ],
+            )?
+            .l()?;
+        let mut name = None;
+        if !cursor.is_null() {
+            if env.call_method(&cursor, "moveToFirst", "()Z", &[])?.z()? {
+                let column = env.new_string("_display_name")?;
+                let index = env
+                    .call_method(
+                        &cursor,
+                        "getColumnIndex",
+                        "(Ljava/lang/String;)I",
+                        &[JValue::Object(&column)],
+                    )?
+                    .i()?;
+                if index >= 0 {
+                    let value = env
+                        .call_method(
+                            &cursor,
+                            "getString",
+                            "(I)Ljava/lang/String;",
+                            &[JValue::Int(index)],
+                        )?
+                        .l()?;
+                    if !value.is_null() {
+                        name = Some(String::from(env.get_string(&value.into())?));
+                    }
+                }
+            }
+            env.call_method(&cursor, "close", "()V", &[])?;
+        }
+
+        let cache = env
+            .call_method(context, "getCacheDir", "()Ljava/io/File;", &[])?
+            .l()?;
+        let cache = env
+            .call_method(&cache, "getAbsolutePath", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let cache = String::from(env.get_string(&cache.into())?);
+        Ok((fd, name, cache))
+    })?;
+
+    // SAFETY: detachFd hands this process the descriptor to own
+    let file = unsafe { OwnedFd::from_raw_fd(fd) };
+    let target = format!("/proc/self/fd/{fd}");
+    let name = name
+        .filter(|n| !n.is_empty() && !n.contains('/'))
+        .unwrap_or_else(|| "file".into());
+    let dir = PathBuf::from(cache).join("picked").join(fd.to_string());
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let link = dir.join(name);
+    std::os::unix::fs::symlink(&target, &link).map_err(|e| e.to_string())?;
+    PICKED
+        .lock()
+        .unwrap()
+        .get_or_insert_with(HashMap::new)
+        .insert(link.clone(), file);
+    Ok(link)
+}
+
+/// The picked files, by the path `content_path` gave. The link only serves for the name and the size: opening it
+/// again is refused (the file belongs to the system's storage service), so reads and writes go through the
+/// descriptor the picker gave.
+static PICKED: Mutex<Option<HashMap<PathBuf, OwnedFd>>> = Mutex::new(None);
+
+/// A picked file, from its start, if `path` is one
+pub fn picked_file(path: &Path) -> Option<std::io::Result<File>> {
+    let picked = PICKED.lock().unwrap();
+    let fd = picked.as_ref()?.get(path)?;
+    Some(fd.try_clone().map(File::from).and_then(|mut file| {
+        file.seek(SeekFrom::Start(0))?;
+        Ok(file)
+    }))
+}
+
+/// Starts the game's activity, which reads its command line from `launch.txt` in the files folder
+pub fn start_game() -> Result<(), String> {
+    with_context(|env, context| {
+        let package = env
+            .call_method(context, "getPackageName", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let class = env.new_string("io.github.vvkamivv.opencatbox.GameActivity")?;
+        let intent = env.new_object("android/content/Intent", "()V", &[])?;
+        env.call_method(
+            &intent,
+            "setClassName",
+            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&package), JValue::Object(&class)],
+        )?;
+        // FLAG_ACTIVITY_NEW_TASK, in case the context is the application rather than the activity
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(0x1000_0000)],
+        )?;
+        env.call_method(
+            context,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intent)],
+        )?;
+        Ok(())
+    })
+}

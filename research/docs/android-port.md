@@ -119,13 +119,11 @@ Work happens on the `android` branch.
     `data/` laid out as the PC launcher's data folder, `language.txt` (optional: `en`, `enx` or `ja`; else the first
     installed), `saves/` (`SAVEDATA`, `settings.json`) and `logs/shin.log`, this run's log, panics included.
   - **The APK** (`android/build-apk.ps1`): cargo-ndk builds the library for `arm64-v8a` and `x86_64` (minimum API
-    28), with the NDK's `libc++_shared.so`, since the sound output is C++. aapt2 packs `android/AndroidManifest.xml`
-    (Android's own NativeActivity, no Java code, landscape, full screen); zipalign and apksigner finish it with the
-    Android debug key.
+    28), with the NDK's `libc++_shared.so`, since the sound output is C++. Until step 5, aapt2 packed it alone with
+    Android's own NativeActivity; since step 5 it goes into the launcher's app (see there).
   - **Movies were skipped** until step 4: a movie whose decoder cannot start is now skipped with an error in the log,
     on every system, instead of stopping the game (`shin-video/src/video_player.rs`).
-  - **Still open in step 1:** the navigation bar's gesture handle stays visible (hiding it needs Android's immersive
-    mode, a Java call).
+  - **The navigation bar's gesture handle** stayed visible until step 5's `GameActivity` hid the system bars.
 - **Step 2, background and return: done (2026-11-29).** Checked in the emulator: in the story, Home, then back, then
   Back.
   - **To the background** (winit's `suspended`, `shin-window`): no more frames until the app returns, as the
@@ -167,29 +165,64 @@ Work happens on the `android` branch.
   - **Checked in the emulator** (`c2.goldfish.h264.decoder`): the whole opening movie, 3561 pictures, every sample
     giving one and none out of display order (the decoder logs both at the movie's end), with the right colours;
     and the planar path once, by asking for format 19 in a one-off build.
-  - **The decoder test** (`this_systems_decoder_decodes_a_movie`) cannot run on Android as a plain program: the
-    codec service's buffer exchange (Codec2's BufferPool) fails for a process that is not an app ("registerSender
-    returned error 4", then "bad input"), with or without a binder thread pool. The in-game check above stands in
-    for it. CI cannot run it either (step 6 builds only).
+  - **The decoder test** (`this_systems_decoder_decodes_a_movie`) fails on the API 37 emulator when run as a
+    plain program: the codec service's buffer exchange (Codec2's BufferPool) refuses the input ("registerSender
+    returned error 4", then "bad input"). An app targeting API 37 fails the same way (found in step 5), one targeting
+    35 does not, so a program counts as targeting the newest. The in-game check above stands in for the test. CI
+    cannot run it either (step 6 builds only).
   - **Still to see on a phone:** hardware decoders, their own output formats and alignments.
+
+- **Step 5, the launcher on the phone: in progress (2026-11-30).** One app: the launcher (Tauri) is the app's main
+  screen, and the game a second activity of it.
+  - **The Android project** is Tauri's (`cargo tauri android init`, in `launcher/gen/android`), with our changes:
+    `GameActivity.kt` (a NativeActivity running `libshin_android.so`, in its own `:game` process, landscape, which
+    hides the system bars), its entry in `AndroidManifest.xml`, the minimum API 28 (also in `tauri.conf.json`), our
+    icons (from `launcher/icons/icon.png`, on the launcher's night blue), and two fixes to Tauri's template in
+    `app/build.gradle.kts`: debug symbols were kept in release builds too (343 MB instead of 34 MB), and the target
+    is API 35, as with API 37 MediaCodec refuses the game's movie input (see step 4).
+  - **The launcher** is a library now (`launcher/src/lib.rs`, `run`), as Tauri's Android entry needs; `main.rs` is
+    the PC program as before. Its home on Android is the app's external files folder, laid out as a portable home
+    (`data/`, `saves/`), which is what the game reads (`launcher/src/android.rs`, through Java with the `jni`
+    crate). **Play** writes the game's command line to `launch.txt` there, one argument a line, and starts
+    `GameActivity`; the game reads it (`shin/src/android.rs`), so the save, profile and mods chosen in the launcher
+    apply as on PC.
+  - **Picked files:** Android's file picker gives `content://` links. `picked_path` opens one through Android's
+    ContentResolver and returns a path named as the file (a link in the app's cache to `/proc/self/fd/<n>`), so mod
+    ids and sizes work as on PC. Re-opening that path is refused (the file belongs to the storage service), so the
+    commands read and write it through the picker's descriptor (`open_picked`, `create_picked`): setup's NSPs and
+    keys, a mod's `.zip`, a save to import or export.
+  - **On a phone the page** hides what has no meaning there (folders to show, move or pick, fullscreen, debug
+    logging, the launcher's own updates: an update is a new APK, step 6), keeps clear of the system bars, and the
+    tabs scroll sideways when upright. Before setup it warns that the data takes about 11 GB and that uninstalling
+    deletes it with the saves.
+  - **Checked in the emulator:** the launcher finds the data and saves, Play starts the game with the movie and the
+    system bars hidden, and a mod `.zip` added through the picker.
+  - **Not checked yet:** setup itself from picked NSPs and keys (the emulator's 32 GB does not hold the NSPs and a
+    second data folder); importing and exporting a save; language downloads.
+  - **Still to do in this step:** the controller's axes and name (step 3's limits).
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 
 ```powershell
 .\android\build-apk.ps1 -Abi x86_64       # arm64-v8a for a phone; both by default
 adb install -r android\build\OpenCatbox.apk
+```
+
+Then set up from the launcher, or for testing copy a data folder the PC launcher set up into the app's folder:
+
+```powershell
 adb shell mkdir -p /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/data
 adb push <data folder>\. /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/data
 adb shell chmod -R a+rwX /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/data
-adb shell am start -n io.github.vvkamivv.opencatbox/android.app.NativeActivity
 adb pull /sdcard/Android/data/io.github.vvkamivv.opencatbox/files/logs/shin.log
 ```
 
 Files `adb push` writes belong to the shell user, and the app cannot read them until `chmod` opens them; the
-launcher on the phone (step 5) will write them as the app. The data folder needs about 11 GB: an emulator's default
-storage is too small, so the test emulator (`OpenCatbox_Test`, API 37 x86_64) has a 32 GB data partition. It runs
-without a window or sound (`emulator -avd OpenCatbox_Test -no-window -no-audio`), with screenshots from
-`adb shell screencap`, so testing needs no one's screen.
+launcher's setup writes them as the app. The data folder needs about 11 GB: an emulator's default storage is too
+small, so the test emulator (`OpenCatbox_Test`, API 37 x86_64) has a 32 GB data partition. It runs without a window
+or sound (`emulator -avd OpenCatbox_Test -no-window -no-audio`), with screenshots from `adb shell screencap`, so
+testing needs no one's screen. The build needs the Tauri CLI and Android Studio's JDK besides the SDK and NDK; the
+first build downloads Gradle and its libraries.
 
 ## Testing
 

@@ -8,6 +8,17 @@ const opener = window.__TAURI__.opener;
 const updater = window.__TAURI__.updater;
 const processApi = window.__TAURI__.process;
 
+// Android: no folders to pick or show, no window settings, no self-update (an update is a new APK); the picker gives
+// content:// links, which the Rust side opens as files (picked_path)
+const ANDROID = /Android/i.test(navigator.userAgent);
+if (ANDROID) document.documentElement.classList.add("android");
+
+/** A file the player picks (to write to with `write`), as a path for the Rust side; null if none */
+async function pickFile(options, write = false) {
+  const picked = await (write ? dialog.save(options) : dialog.open(ANDROID ? { title: options.title } : options));
+  return picked ? invoke("picked_path", { picked, write }) : null;
+}
+
 const LANGS = [
   {
     id: "en", name: "English", variant: "Catbox English", by: "&Olga",
@@ -441,7 +452,7 @@ async function deleteBackup(backup) {
 }
 
 async function exportSave(name = null) {
-  const to = await dialog.save({ title: "Export the save", defaultPath: "SAVEDATA" });
+  const to = await pickFile({ title: "Export the save", defaultPath: "SAVEDATA" }, true);
   if (to) savesAction(() => invoke("export_save", { profile: profile(), name, to }), "Exported.");
 }
 
@@ -449,7 +460,7 @@ $("#save-backup").addEventListener("click", () => savesAction(() => invoke("back
   (made) => (made ? "Backed up." : "Nothing changed since the last backup.")));
 $("#save-export").addEventListener("click", () => exportSave());
 $("#import-save").addEventListener("click", async () => {
-  const file = await dialog.open({ title: "Choose a SAVEDATA file" });
+  const file = await pickFile({ title: "Choose a SAVEDATA file" });
   if (file) savesAction(() => invoke("import_save", { profile: profile(), file }), "Save imported. The old one is in the backups.");
 });
 $("#saves-open").addEventListener("click", () =>
@@ -588,7 +599,7 @@ async function addMod(from) {
 $("#mod-add-folder").addEventListener("click", async () =>
   addMod(await dialog.open({ directory: true, title: "Choose the mod's folder" })));
 $("#mod-add-zip").addEventListener("click", async () =>
-  addMod(await dialog.open({ title: "Choose the mod's .zip", filters: [{ name: "Zip archive", extensions: ["zip"] }] })));
+  addMod(await pickFile({ title: "Choose the mod's .zip", filters: [{ name: "Zip archive", extensions: ["zip"] }] })));
 $("#mods-open").addEventListener("click", () =>
   invoke("mods_folder").then((dir) => opener.revealItemInDir(dir)).catch((e) => say($("#mods-msg"), String(e), "error")));
 
@@ -599,6 +610,7 @@ let pendingUpdate = null;
 // manual: say "up to date" or the error in `msg`; an automatic check's failure (offline, no release yet) stays silent
 let lastUpdateCheck = 0;
 async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
+  if (ANDROID) return;
   lastUpdateCheck = Date.now();
   if (manual) say(msg, "Checking…");
   try {
@@ -756,7 +768,7 @@ const FILTERS = {
 
 $$("[data-pick]").forEach((btn) => btn.addEventListener("click", async () => {
   const key = btn.dataset.pick;
-  const path = await dialog.open({ filters: FILTERS[key] });
+  const path = await pickFile({ filters: FILTERS[key] });
   if (!path) return;
   picks[key] = path;
   const out = $(`[data-path="${key}"]`);
@@ -773,6 +785,10 @@ $("#setup-start").addEventListener("click", async () => {
     say(msg, "Choose the base game NSP and prod.keys.", "error");
     return;
   }
+  if (ANDROID && !(await dialog.ask(
+    "The game data takes about 11 GB on this device.\n\nUninstalling the app deletes it, and your saves with it. "
+      + "Export saves you want to keep first (Saves tab).",
+    { title: "Before setup", okLabel: "Continue", cancelLabel: "Cancel" }))) return;
   const controls = $$("#setup button");
   controls.forEach((b) => (b.disabled = true));
   $("#setup-progress").hidden = false;
