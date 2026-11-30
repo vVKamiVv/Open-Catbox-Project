@@ -134,7 +134,9 @@ Work happens on the `android` branch.
     time, so the story waits where it was. Returning while the game is still starting no longer reaches the two
     `todo!()`s: start-up goes on with the same window.
   - **Sound** is muted, not paused (`AudioManager::set_muted`, the main track's volume): kira 0.9 cannot pause its
-    output, so music and voices go on silently meanwhile. Not heard yet, as the test emulator runs without sound.
+    output, so music and voices go on silently meanwhile. The test emulator runs without sound; in BlueStacks
+    Desktop (2026-11-30) the game is an active AAudio media player while the opening movie plays, and muted in the
+    background (logged). The Advanced tab's "Sound in the background" keeps it playing instead.
   - **The Back button** is cancel, always (`bindings::lower`; not in the rebindable table, so it cannot be unbound).
     winit gives it no physical key, only its meaning (`NamedKey::BrowserBack`), which `shin-input` now records as
     `KeyCode::BrowserBack`; winit marks it handled, so Android does not close the app.
@@ -192,15 +194,22 @@ Work happens on the `android` branch.
   - **Mod archives made on Windows:** PowerShell's `Compress-Archive` stores folder paths with `\`, which on Android
     (and Linux, macOS) is part of a file's name, so `title\logo.png` unpacked as one file. The launcher now reads `\`
     as a folder separator and checks the result again for paths that would leave the mod's folder (`mods::unzip`).
-  - **On a phone the page** hides what has no meaning there (folders to show, move or pick, fullscreen, debug
-    logging, the launcher's own updates: an update is a new APK, step 6), keeps clear of the system bars, and the
-    tabs scroll sideways when upright. Before setup it warns that the data takes about 11 GB and that uninstalling
+  - **On a phone the page** hides what has no meaning there (folders to show, move or pick, fullscreen, the
+    launcher's own updates: an update is a new APK, step 6), keeps clear of the system bars, and the tabs scroll
+    sideways when upright. **Debug logging** is passed on as `log-filter.txt` next to `launch.txt` (removed when
+    off), which the game reads when it sets up its log (`info` without it). Before setup it warns that the data takes about 11 GB and that uninstalling
     deletes it with the saves.
   - **Checked in the emulator:** the launcher finds the data and saves, Play starts the game with the movie and the
     system bars hidden, and a mod `.zip` added through the picker.
   - **Checked in BlueStacks Desktop** (Android 16, 2026-11-30): setup from the NSP and
     `prod.keys` picked on the device, language downloads, and exporting a save to Downloads and importing it back (the
-same bytes, with the old save kept in the backups).
+    same bytes, with the old save kept in the backups); then the fixes in `android-fixes.md`: the Advanced tab, the
+    sound, gallery exports into the shared folders, Exit and Play again, and leaving the game through the launcher's
+    icon. BlueStacks Desktop does not pass a PC controller to Android as one, so controllers cannot be tested there.
+  - **The game's process** (`:game`) ends with the game (`shin::android::main` exits): Android would otherwise keep
+    it cached, and a second Play in it cannot set up the log or winit's event loop again. When Android destroys the
+    game's activity (the launcher opened from its icon while the game runs), the patched winit ends the event loop,
+    so the game ends the same way.
   - **Controllers, completed:** winit is patched (a copy of 0.30.9 in `third_party/winit`, through
     `[patch.crates-io]`; `third_party/winit/PATCHED.md` lists the changes). A motion event from a joystick-class
     source now goes out as one `DeviceEvent::Motion` per axis, numbered as Android numbers them, instead of a touch;

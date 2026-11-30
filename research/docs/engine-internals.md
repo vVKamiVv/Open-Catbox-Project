@@ -1182,7 +1182,8 @@ the file given by `--savedata`), or the file given by `--settings` (the launcher
 JSON, read at startup and rewritten whenever a value changes; `SAVEDATA` keeps the
 original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`), `window_size` (logical
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
-(0 = none, 30/60/120/144/240), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
+(0 = none, 30/60/120/144/240; on Android 30/60/90/120; a value the system does not offer, such as a file from the
+other system's list, becomes the default when the settings load), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
 `switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
 below), `discord` (Discord status, below), and on Android `keep_screen_on`, `status_bar`, `background_sound` and
 `resolution` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
@@ -1199,7 +1200,8 @@ logo left.
 **The Advanced tab** (called the PC tab until 2026-11-30, when the port reached Android). A fourth Config tab
 (`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at `960 - 150 * 4 + 300 * page`), the
 Advanced tab is the first tab's ends with mirrored strips of the parchment beside its
-lettering between them, and its label in Cinzel. The labels and option words are in Gelasio, bold and narrowed to the
+lettering between them, and its label in Cinzel, condensed to fit between the tab's pointed ends when it is wider
+than the art's "MISCELLANEOUS" (226 px, `TAB_LABEL_MAX`), as the art condenses its own longer labels. The labels and option words are in Gelasio, bold and narrowed to the
 art's lettering, with its soft shadow, their capitals centred 46 px down the 88 px row as the art's are
 (`shin/src/ui/serif.rs`: rasterised with ab_glyph at twice the virtual size, fonts in `shin/fonts`, SIL OFL). Japanese,
 which these faces lack, uses the system font. Window mode and supersampling are rows of the existing buttons with text, V-Sync uses the
@@ -1215,7 +1217,20 @@ scaled up to the screen by the supersampling pass. **Keep screen on** (on by def
 `KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery. Both go through
 `GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
 with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
-another app is in front (`App::suspended`). Code: `shin/src/android.rs` (`apply_settings`).
+another app is in front (`App::suspended`; the log says whether the sound was muted or kept playing). Code:
+`shin/src/android.rs` (`apply_settings`).
+
+**The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
+`shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
+window's title bar (BlueStacks Desktop, Chromebooks) and the status bar when shown would cover the game's top. winit
+does not pass the content rect on, so `shin-window` keeps the `AndroidApp` and asks it; the surface stays the
+window's size and the canvas is offset into the rect.
+
+**The game's process on Android** (`:game`, the launcher's second activity) ends with the game:
+`shin::android::main` exits once `shin::run` returns, as Android would keep the process cached and a second start
+in it cannot set up the log or winit's event loop again. When Android destroys the activity (the launcher opened
+from its icon while the game runs), the patched winit ends the event loop on `MainEvent::Destroy`
+(`third_party/winit/PATCHED.md`), so the game ends the same way as with Exit.
 
 **Discord status.** With Discord open on the same computer, the player's profile shows the piece and chapter being
 played, the two lines the save slots show (`SAVEINFO`, as committed by AUTOSAVE: "Episode1 Legend of the golden
@@ -1309,6 +1324,12 @@ The folders come from `dirs_next` (`picture_dir`, `audio_dir`, `video_dir`); wit
 File names drop the characters Windows forbids. The notice names the folder by its English name
 (`Pictures\Umineko\Pictures`), since the font has no glyphs for a localised one. Files are read with
 `AssetServer::open`, so they come from the same layers as the game's (a translation's `patch.rom` first, §20).
+
+On Android there are no such folders: a file is written to `exports/` in the app's files folder, then moved through
+Android's MediaStore into the shared Pictures, Music or Movies folder (MP4s go to Movies), with the same path under
+it (`Pictures/Umineko/Pictures`, `Music/Umineko`, `Movies/Umineko`), where the Gallery and Files apps show it
+(`shin::android::publish`). It is created pending and marked finished once written, so Android records its real
+size; where MediaStore refuses, the file stays in `exports/` and the notice names that folder.
 
 ## 20. Port-only: finding the assets, languages and the executable's texts (**not in the original**)
 
