@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# GameActivity.applySettings is called only from Rust (shin/src/android.rs), so the shrinker must keep it
+-keep class io.github.vvkamivv.opencatbox.GameActivity {
+    public void applySettings(boolean, boolean);
+}

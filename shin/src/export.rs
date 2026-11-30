@@ -228,6 +228,9 @@ impl Exporter {
 
 /// `<base>/Umineko`, `base` being one of the user's folders (Pictures, Music, Videos); the data dir without one
 pub fn folder(base: Option<PathBuf>) -> PathBuf {
+    // Android has no such folders: the app's own, then the shared ones (`android::publish`)
+    #[cfg(target_os = "android")]
+    let base = base.or_else(crate::android::export_dir);
     base.or_else(|| dirs_next::data_dir().map(|dir| dir.join("shin")))
         .unwrap_or_default()
         .join("Umineko")
@@ -268,8 +271,13 @@ fn write(file: &Path, write: impl FnOnce(&Path) -> Result<()>) -> Result<PathBuf
     let dir = file.parent().context("no folder")?;
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     write(file).with_context(|| format!("writing {}", file.display()))?;
-    info!("Saved {}", file.display());
-    Ok(dir.to_path_buf())
+    #[cfg(target_os = "android")]
+    return crate::android::publish(file);
+    #[allow(unreachable_code)]
+    {
+        info!("Saved {}", file.display());
+        Ok(dir.to_path_buf())
+    }
 }
 
 /// A `.pic` decoded whole, at full resolution

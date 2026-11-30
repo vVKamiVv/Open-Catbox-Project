@@ -21,7 +21,9 @@ use std::{
 
 use clap::Parser as _;
 use tracing::error;
-use tracing_subscriber::{EnvFilter, Layer as _, layer::SubscriberExt as _, util::SubscriberInitExt as _};
+use tracing_subscriber::{
+    EnvFilter, Layer as _, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+};
 use winit::platform::android::activity::AndroidApp;
 
 use crate::cli::Cli;
@@ -31,7 +33,10 @@ static APP: OnceLock<AndroidApp> = OnceLock::new();
 
 pub fn main(app: AndroidApp) {
     let _ = APP.set(app.clone());
-    let Some(files) = app.external_data_path().or_else(|| app.internal_data_path()) else {
+    let Some(files) = app
+        .external_data_path()
+        .or_else(|| app.internal_data_path())
+    else {
         return;
     };
     init_logging(&files.join("logs"));
@@ -59,7 +64,10 @@ pub fn main(app: AndroidApp) {
             args.extend(["--exefs".into(), language.join("exefs").into_os_string()]);
         }
         args.extend(["--savedata".into(), saves.join("SAVEDATA").into_os_string()]);
-        args.extend(["--settings".into(), saves.join("settings.json").into_os_string()]);
+        args.extend([
+            "--settings".into(),
+            saves.join("settings.json").into_os_string(),
+        ]);
     }
     let cli = match Cli::try_parse_from(args) {
         Ok(cli) => cli,
@@ -69,6 +77,9 @@ pub fn main(app: AndroidApp) {
         }
     };
     crate::run(cli, app);
+    // the game's process (`:game`) is its own: ended here, the next Play starts a fresh one. Android would keep it
+    // cached instead, and a second start in it cannot set up the log or winit's event loop again (a black window)
+    std::process::exit(0);
 }
 
 /// Logs to `logs/shin.log` (a new one each run), panics included
@@ -82,26 +93,26 @@ fn init_logging(logs: &Path) {
             tracing_subscriber::fmt::layer()
                 .with_ansi(false)
                 .with_writer(Mutex::new(file))
-                .with_filter(EnvFilter::new("info")),
+                // the launcher's "Debug logging" setting writes `log-filter.txt` next to `logs/`
+                .with_filter(EnvFilter::new(
+                    fs::read_to_string(logs.with_file_name("log-filter.txt"))
+                        .map(|f| f.trim().to_string())
+                        .unwrap_or_else(|_| "info".into()),
+                )),
         )
         .init();
     std::panic::set_hook(Box::new(|info| error!("{info}")));
 }
 
-/// The Advanced tab's phone settings that Android applies: the screen staying on (a window flag) and the status bar
-/// (`GameActivity.setStatusBarShown`, in Java). Called when the settings are loaded and when they change.
+/// The Advanced tab's phone settings that Android applies: the screen staying on and the status bar, both by
+/// `GameActivity.applySettings` (Java). Called when the settings are loaded and when they change.
+// (not `AndroidApp::set_window_flags`: it takes a write lock on the app, which winit holds for reading while it
+// hands the game events, so from the game it never returns)
 pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
-    use winit::platform::android::activity::WindowManagerFlags as Flags;
+    use jni::objects::{JObject, JValue};
     let Some(app) = APP.get() else {
         return;
     };
-    let keep = Flags::KEEP_SCREEN_ON;
-    if settings.keep_screen_on {
-        app.set_window_flags(keep, Flags::empty());
-    } else {
-        app.set_window_flags(Flags::empty(), keep);
-    }
-
     // SAFETY: android-activity's pointers to the JavaVM and the activity live as long as the app
     let Ok(vm) = (unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }) else {
         return;
@@ -109,11 +120,140 @@ pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
     let Ok(mut env) = vm.attach_current_thread() else {
         return;
     };
-    let activity = unsafe { jni::objects::JObject::from_raw(app.activity_as_ptr().cast()) };
-    let shown = jni::objects::JValue::Bool(settings.status_bar.into());
-    if let Err(e) = env.call_method(&activity, "setStatusBarShown", "(Z)V", &[shown]) {
+    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
+    let args = [
+        JValue::Bool(settings.keep_screen_on.into()),
+        JValue::Bool(settings.status_bar.into()),
+    ];
+    if let Err(e) = env.call_method(&activity, "applySettings", "(ZZ)V", &args) {
         // e.g. started as Android's plain NativeActivity (testing by hand), which has no such method
         let _ = env.exception_clear();
-        tracing::warn!("Cannot show or hide the status bar: {e}");
+        tracing::warn!("Cannot apply the phone settings: {e}");
     }
+}
+
+/// Where the galleries' exports are written first: `exports/` in the app's files folder, then moved to the shared
+/// folders by [`publish`]
+pub fn export_dir() -> Option<std::path::PathBuf> {
+    Some(APP.get()?.external_data_path()?.join("exports"))
+}
+
+/// Moves an exported file (under [`export_dir`]) into the phone's shared Pictures, Music or Movies folder through
+/// Android's MediaStore, where the Gallery and Files apps show it, and returns that folder as they name it
+/// ("Pictures/Umineko/..."). Where MediaStore refuses (Android 9 has no folders for it), the file stays where it is.
+pub fn publish(file: &Path) -> anyhow::Result<std::path::PathBuf> {
+    use anyhow::Context as _;
+    let kept = || file.parent().unwrap_or(file).to_path_buf();
+    let rel = file
+        .strip_prefix(export_dir().context("no export folder")?)
+        .context("not an export")?;
+    let ext = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let (collection, top, mime) = match ext.as_str() {
+        "png" => (
+            "android/provider/MediaStore$Images$Media",
+            "Pictures",
+            "image/png",
+        ),
+        "wav" => (
+            "android/provider/MediaStore$Audio$Media",
+            "Music",
+            "audio/wav",
+        ),
+        "mp4" => (
+            "android/provider/MediaStore$Video$Media",
+            "Movies",
+            "video/mp4",
+        ),
+        _ => return Ok(kept()),
+    };
+    let dir = Path::new(top).join(rel.parent().unwrap_or(Path::new("")));
+    let name = file
+        .file_name()
+        .context("no name")?
+        .to_string_lossy()
+        .into_owned();
+    let fd = match media_store_file(collection, &dir, &name, mime) {
+        Ok(fd) => fd,
+        Err(e) => {
+            tracing::warn!(
+                "MediaStore refused {}: {e}; kept in the app's folder",
+                file.display()
+            );
+            return Ok(kept());
+        }
+    };
+    // SAFETY: detachFd handed this process the descriptor to own
+    let mut out = std::fs::File::from(unsafe {
+        <std::os::fd::OwnedFd as std::os::fd::FromRawFd>::from_raw_fd(fd)
+    });
+    std::io::copy(&mut fs::File::open(file)?, &mut out)
+        .context("copying into the shared folder")?;
+    drop(out);
+    let _ = fs::remove_file(file);
+    tracing::info!("Saved {} to {}", name, dir.display());
+    Ok(dir)
+}
+
+/// A new file in a MediaStore collection, in `dir` (relative to the shared storage), open for writing
+fn media_store_file(collection: &str, dir: &Path, name: &str, mime: &str) -> anyhow::Result<i32> {
+    use jni::objects::{JObject, JValue};
+    let app = APP.get().ok_or_else(|| anyhow::anyhow!("no app"))?;
+    // SAFETY: android-activity's pointers to the JavaVM and the activity live as long as the app
+    let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }?;
+    let mut env = vm.attach_current_thread()?;
+    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
+    let result = (|| -> jni::errors::Result<i32> {
+        let resolver = env
+            .call_method(
+                &activity,
+                "getContentResolver",
+                "()Landroid/content/ContentResolver;",
+                &[],
+            )?
+            .l()?;
+        let values = env.new_object("android/content/ContentValues", "()V", &[])?;
+        let relative = format!("{}/", dir.to_string_lossy());
+        for (key, value) in [
+            ("_display_name", name),
+            ("mime_type", mime),
+            ("relative_path", relative.as_str()),
+        ] {
+            let (key, value) = (env.new_string(key)?, env.new_string(value)?);
+            env.call_method(
+                &values,
+                "put",
+                "(Ljava/lang/String;Ljava/lang/String;)V",
+                &[JValue::Object(&key), JValue::Object(&value)],
+            )?;
+        }
+        let uri = env
+            .get_static_field(collection, "EXTERNAL_CONTENT_URI", "Landroid/net/Uri;")?
+            .l()?;
+        let item = env
+            .call_method(
+                &resolver,
+                "insert",
+                "(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;",
+                &[JValue::Object(&uri), JValue::Object(&values)],
+            )?
+            .l()?;
+        let mode = env.new_string("w")?;
+        let pfd = env
+            .call_method(
+                &resolver,
+                "openFileDescriptor",
+                "(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;",
+                &[JValue::Object(&item), JValue::Object(&mode)],
+            )?
+            .l()?;
+        env.call_method(&pfd, "detachFd", "()I", &[])?.i()
+    })();
+    if result.is_err() {
+        let _ = env.exception_clear();
+    }
+    Ok(result?)
 }

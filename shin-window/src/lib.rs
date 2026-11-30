@@ -272,6 +272,9 @@ impl WindowState {
 
     /// The canvas for a window of `size`, rendered at the supersampling scale as far as the device allows
     fn viewport<A: ShinApp>(&self, size: PhysicalSize<u32>) -> ViewportParams {
+        // Android: the canvas goes inside the window's content area, clear of its bars (see `android_content_area`)
+        #[cfg(target_os = "android")]
+        let (full, (size, origin)) = (size, android_content_area(size));
         let params = A::map_canvas_size(size);
         let max = self.max_texture_size as f32;
         let shown = params.canvas_display_size;
@@ -285,7 +288,15 @@ impl WindowState {
             Some(cap) => scale.min(cap as f32 / shown.height.max(1) as f32),
             None => scale,
         };
-        params.with_render_scale(scale)
+        #[allow(unused_mut)]
+        let mut params = params.with_render_scale(scale);
+        #[cfg(target_os = "android")]
+        {
+            params.surface_size = full.into();
+            params.canvas_offset.x += origin.x;
+            params.canvas_offset.y += origin.y;
+        }
+        params
     }
 
     /// Switches to new display settings; the caller applies the vsync to the surface
@@ -1103,6 +1114,34 @@ pub fn init_tracing() {
     }
 }
 
+/// The app on Android, for [`android_content_area`]
+#[cfg(target_os = "android")]
+static ANDROID_APP: std::sync::OnceLock<winit::platform::android::activity::AndroidApp> =
+    std::sync::OnceLock::new();
+
+/// The part of a window of `size` that is not under its bars (a desktop window's title bar, the status bar when the
+/// game shows it), and its top-left corner: Android's content rect, which winit does not pass on. The game's
+/// activity draws to the whole window, the bars over it, so the canvas has to keep clear of them itself.
+#[cfg(target_os = "android")]
+fn android_content_area(size: PhysicalSize<u32>) -> (PhysicalSize<u32>, winit::dpi::PhysicalPosition<u32>) {
+    use winit::dpi::PhysicalPosition;
+    let whole = (size, PhysicalPosition::new(0, 0));
+    let Some(app) = ANDROID_APP.get() else {
+        return whole;
+    };
+    let rect = app.content_rect();
+    let clamp = |v: i32, max: u32| (v.max(0) as u32).min(max);
+    let (left, top) = (clamp(rect.left, size.width), clamp(rect.top, size.height));
+    let (right, bottom) = (clamp(rect.right, size.width), clamp(rect.bottom, size.height));
+    if right <= left || bottom <= top {
+        return whole;
+    }
+    (
+        PhysicalSize::new(right - left, bottom - top),
+        PhysicalPosition::new(left, top),
+    )
+}
+
 pub fn run_window<A: ShinApp>(
     parameters: A::Parameters,
     #[cfg(target_os = "android")] android_app: winit::platform::android::activity::AndroidApp,
@@ -1113,6 +1152,7 @@ pub fn run_window<A: ShinApp>(
     #[cfg(target_os = "android")]
     {
         use winit::platform::android::EventLoopBuilderExtAndroid;
+        let _ = ANDROID_APP.set(android_app.clone());
         event_loop_builder.with_android_app(android_app);
     }
 

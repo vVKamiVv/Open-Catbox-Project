@@ -155,6 +155,11 @@ pub fn load(path: Option<PathBuf>) {
         },
         _ => PortSettings::default(),
     };
+    // a value this system does not offer (a file from PC, or from before Android's list) takes the default
+    let mut settings = settings;
+    if !FRAME_CAPS.contains(&settings.frame_cap) {
+        settings.frame_cap = PortSettings::DEFAULT.frame_cap;
+    }
     crate::bindings::apply(&settings.bindings);
     shin_input::inputs::set_bottom_confirms(settings.bottom_confirms);
     #[cfg(target_os = "android")]
