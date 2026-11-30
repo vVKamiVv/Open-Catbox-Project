@@ -135,6 +135,24 @@ Work happens on the `android` branch.
   - **The Back button** is cancel, always (`bindings::lower`; not in the rebindable table, so it cannot be unbound).
     winit gives it no physical key, only its meaning (`NamedKey::BrowserBack`), which `shin-input` now records as
     `KeyCode::BrowserBack`; winit marks it handled, so Android does not close the app.
+- **Step 3, touch and controllers: done (2026-11-30).** Checked in the emulator: taps on the menus, tapping through
+  the text, dragging a Config slider, and controller buttons sent with `adb shell input keyevent KEYCODE_BUTTON_*`.
+  All of it is in `shin-input/src/raw_input_state.rs`.
+  - **Touch** drives the pointer: the first finger down is the left mouse button, and the gestures the mouse already
+    feeds (tap, long press, drag, flick) take it from there. Further fingers are ignored. Touch leaves the button
+    prompts as they are; on Android they start as the Switch's.
+  - **Controllers:** gilrs has no Android backend, and winit 0.30 passes a controller on in two pieces. The buttons
+    (`KEYCODE_BUTTON_A` and the rest) come as keys with only Android's key code, which are mapped to the gilrs names,
+    so the "confirm with the bottom button" setting applies as on PC. The left stick comes as touch moves with no
+    finger down, the axes (-1 to 1) as the position. Both feed one more pad next to gilrs's. The prompts are the
+    generic (Xbox) ones: winit gives no device name.
+  - **Limits, from winit:** the right stick, the triggers' analog values and a D-pad reported as hat axes (as many
+    pads do) do not reach the app. A D-pad sent as keys arrives as the arrow keys, which Android also uses for a
+    keyboard's arrows; on Android they leave the prompts as they are. Reading the rest needs Android's motion events
+    before winit marks them handled (a winit patch, or a small Java part with step 5).
+  - **A fix for every system:** clipped drawing (the menus' scroll areas and frames) used the window's pixels while
+    the picture sits in a centred 16:9 viewport, so on a window wider than 16:9 the clip stayed at the left edge and
+    the picture's right side was cut off by the width of the side bar. `RenderPass::set_scissor` now moves and scales the clip with the viewport (`shin-render`).
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 
