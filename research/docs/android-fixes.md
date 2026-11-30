@@ -10,8 +10,8 @@ on Android it shows Frame-rate cap (60 by default; a value Android does not offe
 when the settings load), Resolution, Keep screen on, Status bar, Sound in the background, Button prompts, Confirm
 button and Controls. Resolution 720p and back to Full change the canvas as they should. "ADVANCED" at the art's size
 ran into the tab's pointed ends: a label wider than the art's "MISCELLANEOUS" is condensed to fit, as the art does.
-Keep screen on and the status bar cannot be seen in a desktop window; they need a phone. Not yet seen on PC: the
-renamed tab and wide windows (the same code as on Android, where both are right).
+Keep screen on and the status bar cannot be seen in a desktop window; they need a phone. On PC the renamed tab,
+its PC rows and menus in a window wider than 16:9 were checked as well.
 Found on the way:
 - `AndroidApp::set_window_flags` deadlocks when called from the game: it takes a write lock that winit holds for
   reading while it hands out events. Both window settings go through `GameActivity.applySettings` instead.
