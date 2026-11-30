@@ -2,6 +2,15 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Android** (in testing): one app with the launcher and the game, for Android 9 or later on phones, tablets and
+  Chromebooks. Setup takes your NSP and `prod.keys` from the device. Touch, controllers and movies work.
+- The Config screen's **PC** tab is now called **Advanced**. On Android it has Resolution, Keep screen on, Status bar
+  and Sound in the background instead of the window settings.
+- Menus no longer cut off their right edge in windows wider than 16:9.
+- Mods zipped on Windows unpack into their folders on every system.
+
 ## v0.4.0 — 2026-11-29
 
 - **Mods:** a new **Mods** tab in the launcher adds mods from a folder or a `.zip`, turns them on and off and puts
