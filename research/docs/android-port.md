@@ -93,6 +93,10 @@ launcher's setup reads the NSPs and `prod.keys` the player picks through Android
 data into the app's folder. Before setup it shows the storage warning above. Windows-only parts (installing itself,
 the updater) are left out on Android, as on Linux and macOS where they differ.
 
+The same step completes controller input (see step 3's limits): the right stick, the analog triggers, a D-pad
+reported as hat axes and the pad's name (for its prompts), read from Android's motion events before winit marks them
+handled, through the Kotlin part or a winit patch.
+
 ### 6. Packages, updates and CI
 
 - **Signing:** the APK is signed with a project key, kept like the updater key (GitHub secrets).
@@ -153,6 +157,7 @@ Work happens on the `android` branch.
   - **A fix for every system:** clipped drawing (the menus' scroll areas and frames) used the window's pixels while
     the picture sits in a centred 16:9 viewport, so on a window wider than 16:9 the clip stayed at the left edge and
     the picture's right side was cut off by the width of the side bar. `RenderPass::set_scissor` now moves and scales the clip with the viewport (`shin-render`).
+    It reaches `master` with the Android release.
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 
