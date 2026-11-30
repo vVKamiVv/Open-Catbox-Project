@@ -143,15 +143,12 @@ Work happens on the `android` branch.
   - **Touch** drives the pointer: the first finger down is the left mouse button, and the gestures the mouse already
     feeds (tap, long press, drag, flick) take it from there. Further fingers are ignored. Touch leaves the button
     prompts as they are; on Android they start as the Switch's.
-  - **Controllers:** gilrs has no Android backend, and winit 0.30 passes a controller on in two pieces. The buttons
-    (`KEYCODE_BUTTON_A` and the rest) come as keys with only Android's key code, which are mapped to the gilrs names,
-    so the "confirm with the bottom button" setting applies as on PC. The left stick comes as touch moves with no
-    finger down, the axes (-1 to 1) as the position. Both feed one more pad next to gilrs's. The prompts are the
-    generic (Xbox) ones: winit gives no device name.
-  - **Limits, from winit:** the right stick, the triggers' analog values and a D-pad reported as hat axes (as many
-    pads do) do not reach the app. A D-pad sent as keys arrives as the arrow keys, which Android also uses for a
-    keyboard's arrows; on Android they leave the prompts as they are. Reading the rest needs Android's motion events
-    before winit marks them handled (a winit patch, or a small Java part with step 5).
+  - **Controllers:** gilrs has no Android backend. The buttons (`KEYCODE_BUTTON_A` and the rest) come from winit as
+    keys with only Android's key code, which are mapped to the gilrs names, so the "confirm with the bottom button"
+    setting applies as on PC. In step 3 the left stick came as touch moves with no finger down, and the rest of a
+    controller's axes did not reach the app; step 5 patched winit for them (see there). Both feed one more pad next
+    to gilrs's. A D-pad sent as keys arrives as the arrow keys, which Android also uses for a keyboard's arrows; on
+    Android they leave the prompts as they are.
   - **A fix for every system:** clipped drawing (the menus' scroll areas and frames) used the window's pixels while
     the picture sits in a centred 16:9 viewport, so on a window wider than 16:9 the clip stayed at the left edge and
     the picture's right side was cut off by the width of the side bar. `RenderPass::set_scissor` now moves and scales the clip with the viewport (`shin-render`).
@@ -191,6 +188,9 @@ Work happens on the `android` branch.
     ids and sizes work as on PC. Re-opening that path is refused (the file belongs to the storage service), so the
     commands read and write it through the picker's descriptor (`open_picked`, `create_picked`): setup's NSPs and
     keys, a mod's `.zip`, a save to import or export.
+  - **Mod archives made on Windows:** PowerShell's `Compress-Archive` stores folder paths with `\`, which on Android
+    (and Linux, macOS) is part of a file's name, so `title\logo.png` unpacked as one file. The launcher now reads `\`
+    as a folder separator and checks the result again for paths that would leave the mod's folder (`mods::unzip`).
   - **On a phone the page** hides what has no meaning there (folders to show, move or pick, fullscreen, debug
     logging, the launcher's own updates: an update is a new APK, step 6), keeps clear of the system bars, and the
     tabs scroll sideways when upright. Before setup it warns that the data takes about 11 GB and that uninstalling
@@ -199,7 +199,15 @@ Work happens on the `android` branch.
     system bars hidden, and a mod `.zip` added through the picker.
   - **Not checked yet:** setup itself from picked NSPs and keys (the emulator's 32 GB does not hold the NSPs and a
     second data folder); importing and exporting a save; language downloads.
-  - **Still to do in this step:** the controller's axes and name (step 3's limits).
+  - **Controllers, completed:** winit is patched (a copy of 0.30.9 in `third_party/winit`, through
+    `[patch.crates-io]`; `third_party/winit/PATCHED.md` lists the changes). A motion event from a joystick-class
+    source now goes out as one `DeviceEvent::Motion` per axis, numbered as Android numbers them, instead of a touch;
+    `shin-input` reads the sticks (`X`/`Y`, `Z`/`RZ`), the triggers (`LTRIGGER`/`RTRIGGER` or `BRAKE`/`GAS`,
+    whichever the pad reports) and a D-pad reported as the hat axes (`HAT_X`/`HAT_Y`). The patch also passes on
+    Android's device id, so the prompts follow the controller's maker: `shin-input/src/android.rs` asks Android's
+    `InputDevice` for its name, vendor and product once per device (`GamepadFamily::detect`, as with gilrs).
+    Checked in the emulator with injected joystick motion: the left stick moves the title menu, and the injected
+    device ("Virtual") gets the generic prompts. The right stick, triggers and hat need a real controller.
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 

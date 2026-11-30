@@ -296,9 +296,16 @@ fn unzip(zip: &Path, to: &Path) -> Result<usize, String> {
         if entry.is_dir() {
             continue;
         }
-        let name = entry
-            .enclosed_name()
-            .ok_or_else(|| format!("The archive has an unsafe path: {}", entry.name()))?;
+        // zips made on Windows (PowerShell's Compress-Archive) may separate folders with `\`, which elsewhere is
+        // a character of the name; checked again once it separates folders
+        let name = PathBuf::from(entry.name().replace('\\', "/"));
+        let safe = entry.enclosed_name().is_some()
+            && name
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if !safe {
+            return Err(format!("The archive has an unsafe path: {}", entry.name()));
+        }
         names.push((i, name));
     }
     let top = names
@@ -478,6 +485,34 @@ mod tests {
         assert!(add(&root.join("data"), &zip_path).is_err());
         assert!(!root.join("data/outside.txt").exists());
         assert!(!folder(&root.join("data")).join("bad").exists());
+
+        // `\` separates folders too (zips made on Windows), and cannot sneak a `..` past the check
+        let zip_path = root.join("worse.zip");
+        let mut zip = zip::ZipWriter::new(File::create(&zip_path).unwrap());
+        zip.start_file("..\\outside.txt", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(b"x").unwrap();
+        zip.finish().unwrap();
+        assert!(add(&root.join("data"), &zip_path).is_err());
+        assert!(!root.join("data/outside.txt").exists());
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn reads_backslash_paths_as_folders() {
+        let root = temp("backslash");
+        let zip_path = root.join("winmod.zip");
+        let mut zip = zip::ZipWriter::new(File::create(&zip_path).unwrap());
+        zip.start_file("mod.json", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(b"{}").unwrap();
+        zip.start_file("title\\logo.png", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(b"png").unwrap();
+        zip.finish().unwrap();
+        let id = add(&root.join("data"), &zip_path).unwrap();
+        assert_eq!(id, "winmod");
+        assert!(folder(&root.join("data")).join("winmod/title/logo.png").is_file());
         fs::remove_dir_all(&root).ok();
     }
 }

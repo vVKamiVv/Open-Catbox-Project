@@ -35,7 +35,7 @@ use tracing_subscriber::{Layer as _, layer::SubscriberExt as _, util::Subscriber
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
-    event::WindowEvent,
+    event::{DeviceEvent, DeviceId, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop, EventLoopClosed, EventLoopProxy},
     window::{Window, WindowId},
 };
@@ -759,6 +759,16 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 );
             }
         }
+    }
+
+    /// Controllers' sticks and triggers on Android (through the patched winit, `third_party/winit`)
+    fn device_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        device_id: DeviceId,
+        event: DeviceEvent,
+    ) {
+        self.input_mut().on_device_event(device_id, &event);
     }
 
     fn window_event(

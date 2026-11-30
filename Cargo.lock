@@ -6307,6 +6307,8 @@ dependencies = [
  "gilrs",
  "glam",
  "indexmap 2.14.2",
+ "jni 0.21.1",
+ "ndk-context",
  "petitset",
  "shin-primitives",
  "shin-render",
@@ -9314,8 +9316,6 @@ checksum = "271414315aff87387382ec3d271b52d7ae78726f5d44ac98b4f4030c91880486"
 [[package]]
 name = "winit"
 version = "0.30.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a809eacf18c8eca8b6635091543f02a5a06ddf3dad846398795460e6e0ae3cc0"
 dependencies = [
  "ahash",
  "android-activity",
