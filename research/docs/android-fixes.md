@@ -127,11 +127,12 @@ Not planned: vibration (the original has none) and anything that changes the gam
 Checked in BlueStacks Desktop so far: setup from picked files, language downloads, save export and import (export at
 first left the file open until the launcher closed, so Android listed it as 0 bytes; a file picked to write to is now
 closed once written), the Advanced tab, the sound, the gallery exports, Exit and Play again, and leaving the game
-through the launcher's icon. Still open besides the testing below: the menus' first frame size and, if a phone needs
-it, movie decoding on its own thread (step 2).
+through the launcher's icon. Still open: the menus' first frame size.
 
-- A real arm64 phone: touch, speed, its hardware movie decoder and its GPU driver; Keep screen on and the status bar.
-- A real controller: the right stick, triggers, a hat D-pad, and its prompts. BlueStacks Desktop does not pass a PC
-  controller to Android as one (Android lists only its touch screen, keyboards and mouse), so this needs a phone or a
-  Chromebook with a controller.
+Checked on a real arm64 phone (OpenGL ES, after its Vulkan driver failed): touch, speed, the hardware movie decoder
+(movies keep up, so decoding stays on the game's thread), Keep screen on, the status bar, a controller and its
+prompts, the touch buttons in the side bars and the Picture Box's pinch zoom.
+
+- A tablet (taller than 16:9): the touch buttons' row below the picture.
 - The first signed release build from CI (`release-android.yml`), once the branch is on `master`.
+
