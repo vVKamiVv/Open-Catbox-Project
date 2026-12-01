@@ -7,6 +7,10 @@ What changed in each release.
 - **Launcher:** the Saves tab shows how far a save has got: how much of each episode is read and which are finished,
   how many of the Tea Party, ????, Tsubasa, Hane and Saku stories are finished, and how full the Picture, Music and
   Movie Boxes are.
+- **Screenshots:** F12 saves the screen (in the story on a phone, a Screenshot button beside the picture). The
+  launcher's new Screenshots tab shows them; tap one to see it large, delete it, or share it on Android.
+- **Moving a save to another device:** in the Saves tab, **Send…** shows a code, and **Receive…** on the other
+  computer or phone, on the same network, fetches the save with it. It asks first, and backs up the save it replaces.
 
 ## v0.6.0 — 2026-12-01
 

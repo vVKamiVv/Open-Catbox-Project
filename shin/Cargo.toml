@@ -43,7 +43,7 @@ serde_json = "1.0"
 winit = { workspace = true, features = ["serde"] }
 wgpu = { workspace = true }
 # PNG output of `--capture-messages`
-image = { workspace = true, features = ["png"] }
+image = { workspace = true, features = ["png", "jpeg"] }
 
 glam = { workspace = true, features = [
     # "scalar-math" disables the 16-byte alignment requirement for some types

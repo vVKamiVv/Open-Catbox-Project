@@ -94,6 +94,8 @@ h3 { font-size: 15px; font-weight: 600; color: var(--gold); margin: 0 0 12px; te
   border-bottom: 1px solid transparent; transition: color 0.2s, border-color 0.2s;
 }
 .nav button:hover { color: var(--ink); }
+/* eight tabs and the name share the narrowest window (1100 px): a little less room around each tab there */
+@media (max-width: 1240px) { .topbar { gap: 16px; } .nav button { padding: 10px 10px; } }
 .nav button.active { color: var(--gold-light); border-bottom-color: var(--gold); }
 
 .panel {
@@ -324,6 +326,28 @@ select {
 .meter small { color: var(--ink-dim); }
 .meter-value { color: var(--ink-dim); font-size: 0.9em; text-align: right; font-variant-numeric: tabular-nums; }
 .meter.locked { opacity: 0.5; }
+
+/* Moving a save: the code to read out, and the code and address to type in */
+.transfer-box { margin-top: 12px; }
+.code { font: 600 28px/1 var(--font-display); letter-spacing: 0.15em; color: var(--gold-light); margin-left: 8px; }
+#receive-code { width: 9em; }
+
+/* Screenshots: a grid of thumbnails, and one at full size over everything */
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.shot {
+  display: flex; flex-direction: column; gap: 6px; padding: 6px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(226, 182, 90, 0.2); border-radius: var(--radius); background: rgba(4, 6, 18, 0.45);
+  color: var(--ink-dim); font: inherit; font-size: 0.85em; font-variant-numeric: tabular-nums;
+}
+.shot:hover, .shot:focus-visible { border-color: var(--gold); color: var(--ink); }
+.shot img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 2px; background: rgba(255, 255, 255, 0.04); }
+.viewer {
+  position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: var(--pad); background: rgba(4, 6, 15, 0.94); animation: fade-in 0.3s var(--ease);
+}
+.viewer[hidden] { display: none; }
+.viewer img { max-width: 100%; max-height: calc(100% - 80px); object-fit: contain; border-radius: 2px; }
+.android .pc-only, html:not(.android) .android-only { display: none !important; }
 .card .card-side.row { flex-direction: row; align-items: center; grid-row: 1 / span 2; min-width: 0; }
 .card h4 .auto { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; color: var(--ink-dim); }
 .card p.warn { color: var(--gold-light); }

@@ -11,6 +11,8 @@ mod music;
 mod nx;
 mod progress;
 mod saves;
+mod screenshots;
+mod transfer;
 mod setup;
 
 use std::ffi::OsString;
@@ -338,6 +340,8 @@ fn launch(lang: String) -> Result<u32, String> {
         // one settings file for all the saves
         "--settings".into(),
         main.with_file_name("settings.json").into(),
+        "--screenshot-dir".into(),
+        screenshots::dir(&home::get().dir).into(),
     ];
     if settings.fullscreen {
         args.push("--fullscreen".into());
@@ -538,6 +542,89 @@ fn save_of(profile: Option<String>) -> Result<PathBuf, String> {
 #[tauri::command]
 fn saves_state(profile: Option<String>) -> Result<saves::State, String> {
     Ok(saves::state(&save_of(profile)?))
+}
+
+// --- Moving a save to another device (see transfer.rs) ---
+
+/// Offers the picked save to another device on this network, with a code
+#[tauri::command]
+fn send_save(profile: Option<String>) -> Result<transfer::Offer, String> {
+    let save = fs::read(save_of(profile)?).map_err(|_| "There is no save to send yet.".to_string())?;
+    transfer::send(save)
+}
+
+#[tauri::command]
+fn send_status() -> Option<transfer::SendState> {
+    transfer::state()
+}
+
+#[tauri::command]
+fn stop_send() {
+    transfer::stop();
+}
+
+/// Fetches a save another device offers with `code` (from `address` when broadcasts do not get through)
+#[tauri::command]
+async fn receive_save(code: String, address: Option<String>) -> Result<transfer::Received, String> {
+    tauri::async_runtime::spawn_blocking(move || transfer::receive(&code, address.as_deref()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Puts the save just received in place of the picked one, backing that up first
+#[tauri::command]
+fn accept_received(profile: Option<String>) -> Result<(), String> {
+    not_while_playing()?;
+    let save = transfer::take_received().ok_or("Receive the save again.")?;
+    saves::replace(&save_of(profile)?, &save)
+}
+
+// --- Screenshots (see screenshots.rs) ---
+
+fn screenshots_dir() -> PathBuf {
+    screenshots::dir(&home::get().dir)
+}
+
+/// The screenshots, newest first, and their folder
+#[tauri::command]
+fn screenshots_list() -> (PathBuf, Vec<String>) {
+    let dir = screenshots_dir();
+    let names = screenshots::list(&dir);
+    (dir, names)
+}
+
+#[tauri::command]
+async fn screenshot_thumb(name: String) -> Result<tauri::ipc::Response, String> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || screenshots::read_thumb(&screenshots_dir(), &name))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+async fn screenshot_image(name: String) -> Result<tauri::ipc::Response, String> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || screenshots::read(&screenshots_dir(), &name))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+fn delete_screenshot(name: String) -> Result<(), String> {
+    screenshots::delete(&screenshots_dir(), &name)
+}
+
+/// Android: the share sheet for a screenshot
+#[tauri::command]
+fn share_screenshot(name: String) -> Result<(), String> {
+    let path = screenshots::path(&screenshots_dir(), &name)?;
+    #[cfg(target_os = "android")]
+    return android::share_image(&path);
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = path;
+        Err("Sharing is only on Android.".into())
+    }
 }
 
 /// How far a save has got in `lang` (see progress.rs); `None` when there is no save yet
@@ -855,6 +942,16 @@ pub fn run() {
             move_data_dir,
             saves_state,
             save_progress,
+            send_save,
+            send_status,
+            stop_send,
+            receive_save,
+            accept_received,
+            screenshots_list,
+            screenshot_thumb,
+            screenshot_image,
+            delete_screenshot,
+            share_screenshot,
             back_up_save,
             restore_save,
             import_save,

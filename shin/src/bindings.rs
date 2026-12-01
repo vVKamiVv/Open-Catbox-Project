@@ -296,6 +296,13 @@ pub const ACTIONS: &[ActionDef] = &[
         &[K(C::F9), K(C::KeyL), Pad(P::ZL)],
     ),
     def(
+        AppAction::Screenshot,
+        "screenshot",
+        STORY | MENUS,
+        true,
+        &[K(C::F12)],
+    ),
+    def(
         AppAction::RollBack,
         "roll_back",
         STORY,

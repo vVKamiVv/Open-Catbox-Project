@@ -53,6 +53,9 @@ pub struct Cli {
     /// its saves)
     #[clap(long)]
     pub settings: Option<PathBuf>,
+    /// Where F12 (or the story's touch button) saves screenshots; by default `screenshots` next to the save file
+    #[clap(long)]
+    pub screenshot_dir: Option<PathBuf>,
     /// Skip the title and start Episode 1 at once
     #[clap(long)]
     pub new_game: bool,

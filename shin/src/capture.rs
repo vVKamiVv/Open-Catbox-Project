@@ -1,6 +1,7 @@
 //! `--capture-messages`: fast-forwards the script to given lines of text and saves the screen as a PNG once each has
 //! typed out, for comparison with the same lines captured from the original by
-//! `research/tools/compare/eden_capture.py`. Message ids are the script's, as `sdu` prints them.
+//! `research/tools/compare/eden_capture.py`. Message ids are the script's, as `sdu` prints them. The same readback
+//! takes the player's screenshots (`App`).
 
 use std::{
     collections::VecDeque,
@@ -10,10 +11,10 @@ use std::{
 
 use anyhow::Context as _;
 use shin_core::time::Ticks;
-use shin_render::render_texture::RenderTexture;
+use shin_render::{render_pass::RenderPass, render_texture::RenderTexture};
 use tracing::{info, warn};
 
-use crate::{adv::Adv, render::PreRenderContext};
+use crate::render::PreRenderContext;
 
 /// Where the capture is; the ADV drives it
 #[derive(Debug)]
@@ -95,7 +96,7 @@ impl CaptureTargets {
 
 /// A frame copied into a readable buffer; save it once the frame has been submitted
 pub struct PendingCapture {
-    message_id: u32,
+    name: String,
     buffer: wgpu::Buffer,
     width: u32,
     height: u32,
@@ -103,13 +104,13 @@ pub struct PendingCapture {
     _texture: RenderTexture,
 }
 
-/// Renders the ADV into a canvas-sized texture and queues a copy of it into a buffer
-pub fn render(ctx: &mut PreRenderContext, adv: &Adv, message_id: u32) -> PendingCapture {
-    let mut texture = ctx.new_render_texture(format!("capture/{message_id}"));
+/// Draws `draw` into a canvas-sized texture and queues a copy of it into a buffer; `name` is the PNG's
+pub fn render(ctx: &mut PreRenderContext, name: String, draw: impl FnOnce(&mut RenderPass)) -> PendingCapture {
+    let mut texture = ctx.new_render_texture(format!("capture/{name}"));
     let depth_stencil = ctx.depth_stencil;
     {
         let mut pass = ctx.begin_pass(texture.as_texture_target(), Some(depth_stencil), "capture");
-        adv.render(&mut pass);
+        draw(&mut pass);
     }
 
     let gpu_texture = texture.texture();
@@ -135,7 +136,7 @@ pub fn render(ctx: &mut PreRenderContext, adv: &Adv, message_id: u32) -> Pending
     );
 
     PendingCapture {
-        message_id,
+        name,
         buffer,
         width,
         height,
@@ -145,8 +146,17 @@ pub fn render(ctx: &mut PreRenderContext, adv: &Adv, message_id: u32) -> Pending
 }
 
 impl PendingCapture {
-    /// Waits for the copy and saves `<dir>/<id>.png`
+    /// Waits for the copy and saves `<dir>/<name>.png`
     pub fn save(self, device: &wgpu::Device, dir: &Path) -> anyhow::Result<PathBuf> {
+        let path = dir.join(format!("{}.png", self.name));
+        self.read(device)?
+            .save(&path)
+            .with_context(|| format!("saving {}", path.display()))?;
+        Ok(path)
+    }
+
+    /// Waits for the copy and returns the picture
+    pub fn read(self, device: &wgpu::Device) -> anyhow::Result<image::RgbImage> {
         let slice = self.buffer.slice(..);
         let (sender, receiver) = mpsc::channel();
         slice.map_async(wgpu::MapMode::Read, move |result| {
@@ -167,12 +177,7 @@ impl PendingCapture {
             })
         };
         self.buffer.unmap();
-
-        let path = dir.join(format!("{}.png", self.message_id));
-        image
-            .save(&path)
-            .with_context(|| format!("saving {}", path.display()))?;
-        Ok(path)
+        Ok(image)
     }
 }
 

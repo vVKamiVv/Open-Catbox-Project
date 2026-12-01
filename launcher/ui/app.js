@@ -477,9 +477,12 @@ async function loadProgress(exists) {
   progressShown = shown;
 }
 
+let saveExists = false;
+
 async function loadSaves() {
   const saves = await invoke("saves_state", { profile: profile() });
   savesFolder = saves.folder;
+  saveExists = saves.exists;
   loadProgress(saves.exists);
   $("#save-summary").textContent = saves.exists ? describe(saves.current) : "No save yet. It appears once you play.";
   $("#save-export").disabled = $("#save-backup").disabled = !saves.exists;
@@ -1037,11 +1040,185 @@ listen("progress", ({ payload }) => {
   $$(`[data-dl="${payload.task}"]`).forEach((btn) => (btn.textContent = `Downloading ${percent}`));
 });
 
+// --- Moving a save to another device (transfer.rs) ---
+
+let sendWatch = null;
+
+function stopWatchingSend() {
+  clearInterval(sendWatch);
+  sendWatch = null;
+}
+
+$("#send-save").addEventListener("click", async () => {
+  const msg = $("#transfer-msg");
+  say(msg, "");
+  $("#receive-form").hidden = true;
+  try {
+    const offer = await invoke("send_save", { profile: profile() });
+    $("#send-code").textContent = `${offer.code.slice(0, 3)} ${offer.code.slice(3)}`;
+    $("#send-address").textContent = offer.address ? `If it is not found there, enter this address too: ${offer.address}` : "";
+    $("#send-box").hidden = false;
+    stopWatchingSend();
+    const watch = (sendWatch = setInterval(async () => {
+      const state = await invoke("send_status");
+      // a poll still under way when a new offer started must not end that one's watch
+      if (state === "waiting" || sendWatch !== watch) return;
+      stopWatchingSend();
+      $("#send-box").hidden = true;
+      const [text, kind] = {
+        sent: ["Sent.", "ok"],
+        expired: ["Nothing received it within 5 minutes. Send again to try once more.", "error"],
+        refused: ["Stopped after too many wrong codes. Send again for a new one.", "error"],
+      }[state] ?? ["", ""];
+      say(msg, text, kind);
+    }, 1000));
+  } catch (e) {
+    say(msg, String(e), "error");
+  }
+});
+$("#send-stop").addEventListener("click", () => invoke("stop_send"));
+
+$("#receive-save").addEventListener("click", () => {
+  invoke("stop_send");
+  stopWatchingSend();
+  $("#send-box").hidden = true;
+  say($("#transfer-msg"), "");
+  $("#receive-form").hidden = false;
+  $("#receive-code").focus();
+});
+$("#receive-form [data-cancel]").addEventListener("click", () => ($("#receive-form").hidden = true));
+$("#receive-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("#transfer-msg");
+  say(msg, "Looking for the other device…");
+  // one search at a time: a second would only find the offer already gone
+  const button = $("#receive-form button:not([type])");
+  button.disabled = true;
+  let got;
+  try {
+    got = await invoke("receive_save", { code: $("#receive-code").value, address: $("#receive-address").value || null });
+  } catch (err) {
+    say(msg, String(err), "error");
+    return;
+  } finally {
+    button.disabled = false;
+  }
+  say(msg, "");
+  const question = saveExists
+    ? `Replace ${profileName(profile())} with the save from the ${got.from}?\n\n${describe(got.summary)}\n\nYour current save is backed up first.`
+    : `Use the save from the ${got.from} as ${profileName(profile())}?\n\n${describe(got.summary)}`;
+  const sure = await dialog.ask(question,
+    { title: "Receive save", kind: "warning", okLabel: saveExists ? "Replace" : "Use it", cancelLabel: "Cancel" });
+  if (!sure) return;
+  try {
+    await invoke("accept_received", { profile: profile() });
+    $("#receive-form").hidden = true;
+    say(msg, saveExists ? "Received. Your old save is under Backups." : "Received.", "ok");
+  } catch (err) {
+    say(msg, String(err), "error");
+  }
+  await loadSaves();
+  loadProfiles();
+});
+
+// --- Screenshots (screenshots.rs): the game's, newest first, as thumbnails; a tap shows one at full size ---
+
+let shotsFolder = null;
+let shotUrls = []; // the pictures' blob URLs, let go when the list is drawn again
+let shownShot = null;
+
+function blobUrl(bytes) {
+  // the command's bytes come as an ArrayBuffer or, depending on the platform's IPC, as an array of numbers
+  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
+  shotUrls.push(url);
+  return url;
+}
+
+async function loadShots() {
+  let names;
+  try {
+    [shotsFolder, names] = await invoke("screenshots_list");
+  } catch (e) {
+    say($("#shots-msg"), String(e), "error");
+    return;
+  }
+  shotUrls.forEach((url) => URL.revokeObjectURL(url));
+  shotUrls = [];
+  const list = $("#shot-list");
+  list.replaceChildren(...names.map((name) => {
+    const button = document.createElement("button");
+    button.className = "shot";
+    const img = document.createElement("img");
+    img.alt = "";
+    const label = document.createElement("span");
+    label.textContent = name;
+    button.append(img, label);
+    invoke("screenshot_thumb", { name }).then((bytes) => (img.src = blobUrl(bytes))).catch(() => {});
+    button.addEventListener("click", () => openShot(name));
+    return button;
+  }));
+  if (!names.length) {
+    const none = document.createElement("p");
+    none.className = "note";
+    none.textContent = "No screenshots yet.";
+    list.append(none);
+  }
+}
+
+async function openShot(name) {
+  shownShot = name;
+  const img = $("#shot-full");
+  img.removeAttribute("src");
+  img.alt = name;
+  say($("#shot-msg"), "");
+  $("#shot-viewer").hidden = false;
+  try {
+    const bytes = await invoke("screenshot_image", { name });
+    if (shownShot === name) img.src = blobUrl(bytes);
+  } catch (e) {
+    closeShot();
+    say($("#shots-msg"), String(e), "error");
+  }
+}
+
+function closeShot() {
+  shownShot = null;
+  // the full-size picture is let go now, not when the list is next drawn
+  const img = $("#shot-full");
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.removeAttribute("src");
+  $("#shot-viewer").hidden = true;
+}
+
+$("#shot-close").addEventListener("click", closeShot);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && shownShot) closeShot();
+});
+$("#shot-delete").addEventListener("click", async () => {
+  const name = shownShot;
+  if (!name || !(await dialog.ask(`Delete the screenshot ${name}?`, { kind: "warning" }))) return;
+  try {
+    await invoke("delete_screenshot", { name });
+    closeShot();
+    loadShots();
+  } catch (e) {
+    say($("#shot-msg"), String(e), "error");
+  }
+});
+// errors while the picture is open show under it, where they can be seen
+$("#shot-share").addEventListener("click", () =>
+  invoke("share_screenshot", { name: shownShot }).catch((e) => say($("#shot-msg"), String(e), "error")));
+$("#shot-reveal").addEventListener("click", () =>
+  opener.revealItemInDir(`${shotsFolder}/${shownShot}.png`).catch((e) => say($("#shot-msg"), String(e), "error")));
+$("#shots-open").addEventListener("click", () =>
+  opener.revealItemInDir(shotsFolder).catch((e) => say($("#shots-msg"), String(e), "error")));
+
 $$(".nav button").forEach((btn) => btn.addEventListener("click", () => {
   $$(".nav button").forEach((b) => b.classList.toggle("active", b === btn));
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${btn.dataset.view}`));
   if (btn.dataset.view === "history") loadHistory();
   if (btn.dataset.view === "saves") loadSaves();
+  if (btn.dataset.view === "screenshots") loadShots();
   if (btn.dataset.view === "mods") loadMods();
 }));
 
