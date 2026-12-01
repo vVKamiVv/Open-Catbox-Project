@@ -196,6 +196,10 @@ pub struct CharacterBox {
     bustup: Option<BustupLayer>,
     scene_x: Tweener,
     camera: [Tweener; 2],
+    /// Port-only: the viewer's pinch zoom (1 to 2) and its shift (screen pixels), and last frame's pinch
+    zoom: Tweener,
+    zoom_offset: [Tweener; 2],
+    pinch: Option<(Vec2, f32)>,
     /// The UI's visibility (`+0xf0`) and the panel's offset (`+0x1f8`)
     ui: Tweener,
     panel: Tweener,
@@ -257,6 +261,9 @@ impl CharacterBox {
             bustup: None,
             scene_x: Tweener::new(SCENE_X),
             camera: [Tweener::new(0.0), Tweener::new(0.0)],
+            zoom: Tweener::new(1.0),
+            zoom_offset: [Tweener::new(0.0), Tweener::new(0.0)],
+            pinch: None,
             ui: Tweener::new(1.0),
             panel: Tweener::new(0.0),
             close_flash: Tweener::new(0.0),
@@ -610,9 +617,11 @@ impl CharacterBox {
     /// `0x710003ceb0`: everything slides back over 30 frames
     fn close_viewer(&mut self) {
         ui::tween(&mut self.scene_x, SCENE_X, 30.0, Easing::SineOut);
-        for camera in &mut self.camera {
+        for camera in self.camera.iter_mut().chain(&mut self.zoom_offset) {
             ui::tween(camera, 0.0, 30.0, Easing::SineOut);
         }
+        ui::tween(&mut self.zoom, 1.0, 30.0, Easing::SineOut);
+        self.pinch = None;
         ui::tween(&mut self.ui, 1.0, 30.0, Easing::Linear);
         ui::tween(&mut self.panel, 0.0, 30.0, Easing::SineOut);
         self.velocity = Vec2::ZERO;
@@ -723,6 +732,7 @@ impl CharacterBox {
                 }
             }
             State::Viewer => {
+                self.pinch(pointer.pinch);
                 self.handle_viewer_pointer(pointer, frames);
                 // `0x710003cac0`: a flick's speed moves the camera each frame (the original's 60, without dt), slowing by 0.95
                 if self.velocity != Vec2::ZERO {
@@ -760,6 +770,8 @@ impl CharacterBox {
         ]
         .into_iter()
         .chain(&mut self.camera)
+        .chain([&mut self.zoom])
+        .chain(&mut self.zoom_offset)
         .chain(&mut self.arrows)
         {
             ui::advance(tweener, frames);
@@ -831,10 +843,41 @@ impl CharacterBox {
 
     /// The screen layer's own transform: its TranslateX
     fn scene_transform(&self) -> TransformParams {
+        let [x, y] = &self.zoom_offset;
+        let zoom = self.zoom.value();
         TransformParams {
-            transform: Mat4::from_translation(vec3(self.scene_x.value(), 0.0, 0.0)),
+            transform: Mat4::from_translation(vec3(self.scene_x.value() + x.value(), y.value(), 0.0))
+                * Mat4::from_scale(vec3(zoom, zoom, 1.0)),
             ..TransformParams::default()
         }
+    }
+
+    /// Port-only: in the viewer two fingers zoom the scene about their middle (up to twice) and move it with them;
+    /// let go within 5% of the full view, it springs back
+    fn pinch(&mut self, pinch: Option<(Vec2, f32)>) {
+        let Some((middle, distance)) = pinch else {
+            if self.pinch.take().is_some() && self.zoom.value() <= 1.05 {
+                ui::tween(&mut self.zoom, 1.0, 10.0, Easing::Linear);
+                for offset in &mut self.zoom_offset {
+                    ui::tween(offset, 0.0, 10.0, Easing::Linear);
+                }
+            }
+            return;
+        };
+        let Some((last_middle, last_distance)) = self.pinch.replace((middle, distance)) else {
+            return;
+        };
+        let centre = Vec2::new(960.0, 540.0);
+        let (last_middle, middle) = (last_middle - centre, middle - centre);
+        let zoom = self.zoom.value();
+        let offset = Vec2::new(self.zoom_offset[0].value(), self.zoom_offset[1].value());
+        let next = (zoom * distance / last_distance.max(1.0)).clamp(1.0, 2.0);
+        // the point under the fingers last frame goes under them now, without showing past the scene's edges
+        let limit = centre * (next - 1.0);
+        let offset = (middle - (last_middle - offset) * next / zoom).clamp(-limit, limit);
+        self.zoom.fast_forward_to(next);
+        self.zoom_offset[0].fast_forward_to(offset.x);
+        self.zoom_offset[1].fast_forward_to(offset.y);
     }
 
     fn render_scene(&self, pass: &mut RenderPass) {

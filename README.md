@@ -53,7 +53,9 @@ command, effect and transition the game uses is implemented.
 - **Rebindable controls** for keyboard, mouse and controller, with Xbox, PlayStation and Switch button prompts.
 - **Save from the galleries**: pictures, music, movies and character sprites.
 - **Any refresh rate**: 120, 144 and 240 Hz run at the right speed.
-- **Touch**: on Android, buttons beside the picture for Save, Back and the rest, and pinch to zoom in the Picture Box.
+- **Quick save and quick load** in the story, to the bookmark the save menu last used.
+- **Touch**: on Android, buttons beside the picture for Save, Back, quick save and load and the rest, and pinch to zoom
+  in the Picture Box and the Character Box.
 - **Mods**: pictures, sprites, music, text and story changes, installed from the launcher's Mods tab
   ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)).
 - **A launcher** that sets everything up, keeps itself up to date and plays the soundtrack from your game files.
@@ -129,6 +131,7 @@ packages), VideoToolbox on macOS; ffmpeg on the PATH is the fallback. More optio
 | Up arrow | Up | Roll back a line |
 | Page Up / Page Down | Right stick | Scroll long texts |
 | F5 or P | ZR | Quick save; in a gallery, save the item |
+| F9 or L | ZL | Quick load |
 | F11 | | Fullscreen |
 
 Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / PlayStation ✕, set **Confirm button** to Bottom.

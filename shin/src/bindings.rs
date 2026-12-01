@@ -289,6 +289,13 @@ pub const ACTIONS: &[ActionDef] = &[
         &[K(C::F5), K(C::KeyP), Pad(P::ZR)],
     ),
     def(
+        AppAction::QuickLoad,
+        "quick_load",
+        STORY,
+        true,
+        &[K(C::F9), K(C::KeyL), Pad(P::ZL)],
+    ),
+    def(
         AppAction::RollBack,
         "roll_back",
         STORY,

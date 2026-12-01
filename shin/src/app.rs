@@ -86,8 +86,10 @@ pub enum AppAction {
     /// + and - (the keyboard's = and -): the scenario select's "Unlock all", the story's chapter jumps
     Plus,
     Minus,
-    /// The galleries' Save; in the story it saves to the slot the save menu would open at (F5, P, ZR)
+    /// The galleries' Save; in the story a quick save to the slot the save menu would open at (F5, P, ZR)
     Save,
+    /// Port-only: in the story, loads the slot the save menu would open at, after asking (F9, L, ZL)
+    QuickLoad,
     /// Port-only: the story's roll back, by default the menus' up (read only where up would roll back)
     RollBack,
     /// `--dev` only (ignored otherwise): F3 the overlay window, F6 pause, F7 one frame, F8/F9 slower/faster, F10 1x
@@ -526,11 +528,6 @@ impl ShinApp for App {
         match &mut self.scene {
             Scene::Adv(adv) => {
                 adv.update(&mut update_context, input, pointer);
-                if input[AppAction::Save].is_clicked {
-                    let slot = adv.save_data().save_menu_position as usize;
-                    adv.save_to_slot(slot.min(99));
-                    write = true;
-                }
                 write |= adv.take_write_request();
                 if let Some((entry, crossfade)) = adv.take_load_request() {
                     // `0x7100016410`: the scene becomes a new adventure screen that loads the bookmark

@@ -65,7 +65,8 @@ scenes but tasks: windows in a scene's task pool, the top one taking the input (
    task pool first (an open menu takes the input), then the touch gestures and the story's buttons, then the
    **VM loop**: the running command updates; when it finishes, `Scripter::run` executes bytecode until the next
    command, which is applied to the scene model (`apply_state`) and started; a command that needs time yields to the
-   next frame (`adv/command/mod.rs`, engine-internals §10). Then the layer tree updates its tweens and animations, and
+   next frame (`adv/command/mod.rs`, engine-internals §10). While skipping below 60 fps the loop runs several times
+   in one update, one per skip step (engine-internals §18). Then the layer tree updates its tweens and animations, and
    **pre-renders**: layers with effects and transitions draw into their own render textures now, into the update
    encoder (`PreRenderContext`). The HUD, the voice focus and the sound players follow.
 4. **After the update.** The save file is written if something asked for it; a scene change is made; the touch effect
@@ -126,5 +127,5 @@ Game state is only touched on the main thread; the other threads hand results ba
 
 Not in the original, all marked as such in the code and in engine-internals: the Advanced tab's settings, window
 modes, supersampling and frame cap, frame-rate independence, rebindable controls, controller button prompts and the
-confirm button choice, touch buttons, Android's settings and canvas (§18); pinch zoom in the Picture Box (§17.1); saving from the galleries (§19); the asset location, `--patch-dir` and `--exefs` (§20); the
+confirm button choice, touch buttons, Android's settings and canvas (§18); pinch zoom in the Picture Box and the Character Box (§17.1); quick save and quick load in the story (§14); saving from the galleries (§19); the asset location, `--patch-dir` and `--exefs` (§20); the
 developer tools (§21); the mouse hover over choices and the hold-to-skip key (§17.2, `AppAction::HoldSkip`).

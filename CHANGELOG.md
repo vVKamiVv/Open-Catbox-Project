@@ -11,6 +11,12 @@ What changed in each release.
   game.
 - **Message box:** a line of text that runs to four rows no longer makes the box taller; it stays its usual size, as
   on the Switch.
+- **Quick save and quick load:** in the story, F5, P or ZR saves to the bookmark the save menu last used, with the
+  game's "Writing save data" notice; the new Quick load (F9, L or ZL) asks, then continues from that bookmark. Both
+  work wherever the system menu would open, and on Android they are buttons beside the picture.
+- **Skip** runs at the Switch's speed at any frame rate; at 30 fps it used to move at half speed.
+- **Character Box:** pinch to zoom in up to twice on touch; closing the viewer zooms back out.
+- A minigame whose files won't load is left out instead of stopping the game.
 
 ## v0.5.1 — 2026-12-01
 

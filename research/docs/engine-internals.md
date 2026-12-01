@@ -690,6 +690,11 @@ The quiz layer loader (`shin::QuizLayerLoader`, build `0x7100084900`) switches o
 Each comes with an `*OverlayLayer` that takes the input while a `QUIZ` command waits on it. The script always
 loads them at layer 17, runs `QUIZ $v1, 17`, then `PAGEBACK` and `LAYERUNLOAD 17`.
 
+Port-only: a minigame whose files won't load (a missing or broken `.txa`, or for the culprit game a bust, the fonts
+or `systex`) is built as an empty layer and the error logged (`shin/src/layer/user/mod.rs`, `empty_for`), instead of
+stopping the game. `QUIZ` then finds no minigame and answers 0 at once, as the original does with no minigame there
+(`adv/command/quiz.rs`).
+
 `LAYERLOAD` (`0x7100008770`) treats a quiz-type layer loaded over another quiz-type layer as "already the same"
 whatever the parameters, and clears the layerbank's completed flag (`+0x3f84`); the script unloads the layer
 between questions anyway.
@@ -890,8 +895,13 @@ In the port: `adv/vm_state/save.rs` (counter, route, pending SSETs, snapshot), `
 (`replay_command`), `Adv::new` (the replay and its fallback), `adv/restore.rs` (the scene rebuild: layers, masks,
 group properties, BGM, looping sounds) and `savedata.rs` (the file, by default `SAVEDATA` in `shin` in the user's data folder: `%APPDATA%` on Windows,
 `~/.local/share` on Linux, `~/Library/Application Support` on macOS).
-The save and load screens (section 15) save and load; F5 still saves to the slot the menu would open at, and
-`--load auto` or `--load <1-100>` loads at start. The new screen crossfades from the old one over 30 frames (mode 0;
+The save and load screens (section 15) save and load, and `--load auto` or `--load <1-100>` loads at start.
+Port-only quick save and quick load (`Adv::quick_save`, `Adv::quick_load` in `adv/mod.rs`): the Save action (F5, P,
+ZR) writes the last save point to the slot the save menu would open at (`save_menu_position`, the slot it last
+used) under the game's "Writing save data" notice (`SaveNotice`); the Quick load action (F9, L, ZL) asks the save
+menu's "Continue reading from this bookmark?" and loads that slot, or plays the error sound when it is empty. Both
+are read only where the system menu could open (the ADV's own buttons, with no task up: not inside an event, a
+choice or a minigame, nor with auto or skip on). With `--dev`, F9 is also the dev tools' "faster", so both happen. The new screen crossfades from the old one over 30 frames (mode 0;
 rollback cuts). shortcuts: the crossfade starts at once instead of once the scene has loaded, and the rebuild does
 not restore a minigame's answer or the message box style. The user's Switch save (22 h, Tsubasa Story03, save points 316 and 182) replays in 40–80 ms and resumes
 on a line; that it is the same line as on the Switch is still to be checked.
@@ -1058,7 +1068,8 @@ The port (`shin/src/ui/gesture.rs`) takes the mouse's left button, or the first 
 does not report every frame, so its flick speed is the last frame the pointer moved, if under two frames before the
 release. A second finger cancels the touch, as in the original (which also averages the fingers into one point; the port
 follows the first). The two make a pinch
-(`Pointer::pinch`: their middle and distance, in canvas units), which only the Picture Box viewer reads.
+(`Pointer::pinch`: their middle and distance, in canvas units), which only the Picture Box and Character Box viewers
+read.
 
 ### 17.1 The other screens' listeners
 
@@ -1098,7 +1109,10 @@ selects nothing; list flicks store only `vy` and coast with the shared idiom.
   when the value can move that way. Press: the row cursor, an arrow's highlight. Tap: an arrow steps the value (and
   flashes if it changed); hide: decide and hide; close: decide and close. No flick. **Viewer:** tap: decide, back
   to the panel; drag: cam.x -= dx, cam.y -= 0.5625 * dy, clamped to x +-420, y +-130; flick (vx, 0.5625 vy),
-  coasting cam -= v without dt, v *= 0.95^dt, the same clamp.
+  coasting cam -= v without dt, v *= 0.95^dt, the same clamp. Port-only: a pinch zooms the whole scene about the
+  fingers' middle, from 1x up to 2x, and moves it with them, never showing past the scene's edges
+  (`CharacterBox::pinch`); released within 5% of 1x it springs back over 10 frames, and closing the viewer tweens the
+  zoom back with the camera.
 - **Scenario select** (down `0x71000e0210`): tracked for 160 <= y < 980; tabs (2+, never the current one) at the
   tab rects; the list x 86..526, y 246..916, content y = y - 246 + scroll. Press: highlight, cursor. Tap on an item:
   cursor, then decide (state 0: error); on a tab: flash, decide, switch tab (each tab keeps its cursor and scroll;
@@ -1255,9 +1269,9 @@ it): keys by winit's names (`KeyS`, `F5`, `Space`), `MouseRight`/`MouseMiddle`/`
 button is the pointer), pad buttons by position (`PadSouth` = Switch B, `PadEast` = A, `PadWest` = Y, `PadNorth` =
 X, `PadL1`/`PadR1` = L/R, `PadL2`/`PadR2` = ZL/ZR, `PadStart`/`PadSelect` = +/−, `PadL3`, `PadR3`, `PadUp`...)
 and stick directions (`LStickUp`, `RStickDown`...). The defaults are the bindings the port always had, plus Save
-on P and ZR (F5 kept) and a separate Roll back action (the story's up, defaulting to the menus' up). `bindings` in
-`settings.json` maps an action (`confirm`, `cancel`, `system_menu`, `backlog`, `auto`, `skip`, `hold_skip`,
-`next_chapter`, `previous_chapter`, `save`, `roll_back`, `page_up`, `page_down`, `fullscreen`) to its whole input
+on P and ZR (F5 kept), a Quick load action on F9, L and ZL (§14) and a separate Roll back action (the story's up,
+defaulting to the menus' up). `bindings` in `settings.json` maps an action (`confirm`, `cancel`, `system_menu`,
+`backlog`, `auto`, `skip`, `hold_skip`, `next_chapter`, `previous_chapter`, `save`, `quick_load`, `roll_back`, `page_up`, `page_down`, `fullscreen`) to its whole input
 list; unknown names are skipped with a warning, and an action left with no valid input, or sharing an input with
 another action read in the same place (story or menus), keeps its defaults. Menu navigation (arrows, d-pad, left
 stick) and the `--dev` keys are fixed. The galleries' Save is the Save action; − still saves there too. Android's Back
@@ -1290,7 +1304,8 @@ nothing, whatever the Button prompts row says, and the screens' key help entries
 `touch_bar::help_entry` instead: an entry with a glyph that stands for an action (`prompts::action_of`) is offered as
 a button with the entry's own label (its slice of the help art, or the port's text label for the galleries' Save),
 and entries that only name a button (move, switch pages) are dropped, as gestures do that by touch. The culprit
-game's Scroll hint is hidden too. The buttons are drawn in the empty bars around the canvas by
+game's Scroll hint is hidden too. In the story, wherever the system menu could open, `Adv::offer_quick_buttons`
+adds Quick save and Quick load buttons (text labels, §14). The buttons are drawn in the empty bars around the canvas by
 `ShinApp::render_margins`, a pass over the whole drawable area whose coordinates extend the canvas's
 (`Margins`, in canvas units); `Pointer::extended` gives presses there. Wider than 16:9: a column up from the right
 bar's bottom, Back (Cancel) at the top of the left bar, when both side bars are at least 120 units wide; otherwise a
@@ -1322,7 +1337,7 @@ once per update were changed so 144 or 240 Hz look like 60 Hz:
 | Touch-effect stars (`ui/touch_effect.rs`) | move by the velocity and spin once per update | the 60 Hz sum `v (1 - 0.8^dt) / 0.2`, spin times dt |
 | Star spawning | a drag segment of 10 px per update | 10 px per 60 Hz frame, at most once a frame on average |
 | Ghosting trails (`layer/new_drawable_layer`) | fed back every update | fed back once a 60 Hz frame |
-| Skip mode (`adv/mod.rs`) | a fast-forward per update | once a 60 Hz frame (debug seeking still every update) |
+| Skip mode (`adv/mod.rs`, `take_skip_steps`) | a fast-forward per update | one step per 60 Hz frame at any frame rate: above 60 fps a step's surplus carries over as a negative remainder; below it several steps run in one update (two at 30 fps, at most four, so a long hitch doesn't skip a scene at once), each running the script with its share of the frame's time (debug seeking still every update) |
 | Held right-stick scrolling in the Picture and Music Box | 32 px per update | 32 px per 60 Hz frame |
 | Flick coasting of the Picture Box viewer and the Character Box camera | the speed per update | the 60 Hz sum `v (1 - 0.95^dt) / 0.05` |
 
@@ -1394,7 +1409,7 @@ All behind command-line flags (`shin --help`, `shin/src/cli.rs`); without them a
 
 | Flag | What it does | Code |
 |---|---|---|
-| `--dev` | F3 toggles the debug overlays, drawn with egui over the finished frame: FPS; the ADV state (script address, current command, message id, save counter, event, auto/skip); the current plane's layers with every changed property's tween. F6 pauses the game's time (the game gets no input while paused), F7 steps one 1/60 s frame, F8/F9 halve/double the speed (1/8x to 8x), F10 resets it | `app.rs` (`DevTools`), `render/overlay.rs`, `fps_counter.rs` |
+| `--dev` | F3 toggles the debug overlays, drawn with egui over the finished frame: FPS; the ADV state (script address, current command, message id, save counter, event, auto/skip); the current plane's layers with every changed property's tween. F6 pauses the game's time (the game gets no input while paused), F7 steps one 1/60 s frame, F8/F9 halve/double the speed (1/8x to 8x; F9 is also the story's default Quick load, so both happen), F10 resets it | `app.rs` (`DevTools`), `render/overlay.rs`, `fps_counter.rs` |
 | `--capture-messages <ids>` | fast-forwards to each message id in turn, waits `--capture-settle` seconds (default 4) once the line has typed out, saves the canvas as `<capture-dir>/<id>.png` (`--capture-dir`, default `captures/port`) and quits after the last; for comparisons with `research/tools/compare/eden_capture.py` | `capture.rs` |
 | `--episode N` | a story started without a save begins with episode N through its own set-up | `app.rs` |
 | `--new-game`, `--load auto` / `--load 1`..`100` | skip the title: start the story (Episode 1, or `--episode`), or load the auto slot or a bookmark | `app.rs`, `cli.rs` |
