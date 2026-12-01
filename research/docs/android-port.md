@@ -103,7 +103,8 @@ handled, through the Kotlin part or a winit patch.
 - **Signing:** the APK is signed with a project key, kept like the updater key (GitHub secrets).
 - **Building:** a CI job builds it on Ubuntu with the NDK, uploads it to the release, and the site's Downloads page
   lists it.
-- **Updates:** the launcher's updater does not exist on Android. An update is a newer APK from the release page;
+- **Updates:** the launcher's updater does not exist on Android. An update is a newer APK from the release page:
+  the launcher checks the releases at start and offers it, opening the APK in the browser (`launcher/README.md`);
   apps such as Obtainium can watch GitHub releases for players who want automatic updates.
 
 ## Status
@@ -238,7 +239,7 @@ Work happens on the `android` branch.
     `apksigner verify --print-certs OpenCatbox.apk` shows for a genuine APK. Losing the key means installed copies
     can never be updated, so the folder needs a backup.
   - **The Downloads page** has an Android panel (`OpenCatbox.apk`, picked as "your system" on Android): installing,
-    the 11 GB, that uninstalling deletes the saves, and updating by installing over it or with Obtainium.
+    the 11 GB, that uninstalling deletes the saves, and updating from the app's notice or with Obtainium.
   - **Versions:** Tauri sets the APK's version from the launcher's (`versionCode` major × 1000000 + minor × 1000 +
     patch), so each release installs over the one before.
 

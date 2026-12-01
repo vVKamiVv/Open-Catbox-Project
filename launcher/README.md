@@ -86,6 +86,13 @@ Updates use `tauri-plugin-updater` only to check `latest.json` and download the 
 checked against the public key in `tauri.conf.json`. The launcher then starts that Setup with `--update <its folder>`
 and exits.
 
+On Android the launcher reads the GitHub releases instead (`version_history`, as the Version history tab does). When
+the newest is newer than the app, the same notice offers **Update now**, which opens that release's `OpenCatbox.apk`
+in the browser; Android's installer takes it from there. The browser already may install apps, since it installed the
+first APK, and every APK is signed with the release key, so the new one installs over the old one and keeps the data.
+Downloading and installing inside the app would need its own install permission (`REQUEST_INSTALL_PACKAGES`), a
+FileProvider and Java code, for one tap less.
+
 ## Releases
 
 The Windows half is built and signed on this PC; publishing the GitHub release then starts

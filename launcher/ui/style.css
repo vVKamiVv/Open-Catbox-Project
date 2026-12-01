@@ -355,9 +355,8 @@ select {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Android (app.js): no folders to show or move, no window, no self-update */
+/* Android (app.js): no folders to show or move, no window */
 .android #move-data, .android #saves-open, .android #mods-open, .android #mod-add-folder,
-.android #check-app-update, .android #history-check-update, .android #update-banner,
 .android .group:has(#fullscreen),
 .android .file-row:has(#existing-pick), .android #existing-choice { display: none !important; }
 /* the phone's status and navigation bars overlap the page (Android draws apps edge to edge): keep clear of them */
