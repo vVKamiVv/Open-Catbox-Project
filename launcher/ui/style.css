@@ -2,9 +2,9 @@
    Sections: 1 fonts · 2 tokens · 3 base · 4 layout · 5 components · 6 screens · 7 motion */
 
 /* 1. Fonts (SIL OFL, licences next to the files) */
-@font-face { font-family: "Cinzel"; src: url("fonts/Cinzel.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("fonts/CormorantGaramond.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("fonts/CormorantGaramond-Italic.ttf") format("truetype"); font-weight: 300 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Cinzel"; src: url("fonts/Cinzel.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("fonts/CormorantGaramond.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("fonts/CormorantGaramond-Italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; font-display: swap; }
 
 /* 2. Design tokens: change the look here */
 :root {
@@ -397,3 +397,6 @@ select {
 }
 .android input, .android textarea { -webkit-user-select: text; user-select: text; }
 .android .scroll, .android .view { overscroll-behavior: contain; }
+/* blurring the moving sky behind every panel each frame is heavy for a phone: a solid panel instead (unblurred, even a
+   faint see-through one shows the moon's sharp edge) */
+.android .panel { backdrop-filter: none; background: rgb(8, 10, 28); }
