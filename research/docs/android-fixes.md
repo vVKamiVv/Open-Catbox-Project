@@ -88,8 +88,8 @@ Not planned: vibration (the original has none) and anything that changes the gam
   projections flip Y once more than wgpu expects (`SHIN_TO_WGPU_MATRIX`), and the SPIR-V shaders flip it back
   (`ADJUST_COORDINATE_SPACE` in `shin-render-shaders/build.rs`). The WGSL copy, which every backend without SPIR-V
   passthrough compiles (OpenGL ES, and also Metal and DX12), missed that flip. The build script now writes the WGSL
-  from a module with the same flip added (`flip_position_y`), so all backends draw alike. Still open: movies under
-  OpenGL ES in BlueStacks show coloured grain that Vulkan does not; to check on a phone.
+  from a module with the same flip added (`flip_position_y`), so all backends draw alike. Movies under OpenGL ES
+  show coloured grain in BlueStacks Desktop only: they are clean on a real phone, so it is BlueStacks' OpenGL.
 - **Debug logging:** done. The launcher writes the filter to `log-filter.txt` next to `launch.txt` (removed when
   off), and the game reads it when it sets up its log; the switch shows on Android again.
 
