@@ -423,6 +423,11 @@ const EVIDENCE_BODY: u64 = 0x10;
 /// The button hint "Scroll" with the right stick glyph, right-aligned at (1790, 920) (`0x71000964c0`, hint 3):
 /// `help_chars` row at 144 of 336, 176 px wide, and glyph 9 of `key` (8 x 2 glyphs of 48 px) 48 px to its left
 fn draw_scroll_hint(drawer: &mut Drawer) {
+    // with touch the hint gives way: the list scrolls by dragging
+    if crate::ui::touch_bar::active() {
+        return;
+    }
+
     const RIGHT: f32 = 1790.0;
     const TOP: f32 = 920.0;
     const WIDTH: f32 = 176.0;

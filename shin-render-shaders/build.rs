@@ -395,6 +395,96 @@ struct ShaderWithDescriptor {
     spirv: Vec<u32>,
 }
 
+/// Negates the Y of every vertex entry point's `@builtin(position)` output, as naga's SPIR-V writer does with
+/// `ADJUST_COORDINATE_SPACE`.
+///
+/// shortcut: only returns at the top of the entry point's body are patched (all our vertex shaders return there);
+/// it panics otherwise rather than leave a shader unflipped.
+fn flip_position_y(module: &mut naga::Module) {
+    use naga::{BuiltIn, Expression, Statement, UnaryOperator};
+
+    for entry_point in module.entry_points.iter_mut() {
+        if entry_point.stage != ShaderStage::Vertex {
+            continue;
+        }
+        let result_ty = entry_point.function.result.as_ref().unwrap().ty;
+        let naga::TypeInner::Struct { members, .. } = &module.types[result_ty].inner else {
+            panic!("{}: the vertex output must be a struct", entry_point.name);
+        };
+        let position = members
+            .iter()
+            .position(|m| {
+                matches!(
+                    m.binding,
+                    Some(naga::Binding::BuiltIn(BuiltIn::Position { .. }))
+                )
+            })
+            .expect("the vertex output has no position") as u32;
+        let position_ty = members[position as usize].ty;
+        let member_count = members.len() as u32;
+
+        let function = &mut entry_point.function;
+        let mut body = naga::Block::new();
+        let mut patched = 0;
+        for (statement, span) in std::mem::take(&mut function.body).span_into_iter() {
+            let Statement::Return { value: Some(value) } = statement else {
+                body.push(statement, span);
+                continue;
+            };
+            let exprs = &mut function.expressions;
+            let mut add = |e| exprs.append(e, span);
+            let pos = add(Expression::AccessIndex {
+                base: value,
+                index: position,
+            });
+            let first = pos;
+            let mut component = |index| add(Expression::AccessIndex { base: pos, index });
+            let (x, y, z, w) = (component(0), component(1), component(2), component(3));
+            let neg_y = add(Expression::Unary {
+                op: UnaryOperator::Negate,
+                expr: y,
+            });
+            let new_pos = add(Expression::Compose {
+                ty: position_ty,
+                components: vec![x, neg_y, z, w],
+            });
+            let components = (0..member_count)
+                .map(|i| {
+                    if i == position {
+                        new_pos
+                    } else {
+                        add(Expression::AccessIndex {
+                            base: value,
+                            index: i,
+                        })
+                    }
+                })
+                .collect();
+            let new_value = add(Expression::Compose {
+                ty: result_ty,
+                components,
+            });
+            body.push(
+                Statement::Emit(naga::Range::new_from_bounds(first, new_value)),
+                span,
+            );
+            body.push(
+                Statement::Return {
+                    value: Some(new_value),
+                },
+                span,
+            );
+            patched += 1;
+        }
+        assert!(
+            patched > 0,
+            "{}: no top-level return to flip",
+            entry_point.name
+        );
+        function.body = body;
+    }
+}
+
 fn find_entrypoints(wgsl_dir: &Path, wgsl_schema: &WgslSchema) -> Vec<ShaderWithDescriptor> {
     let mut sources = HashMap::new();
 
@@ -490,9 +580,17 @@ fn find_entrypoints(wgsl_dir: &Path, wgsl_schema: &WgslSchema) -> Vec<ShaderWith
                     .validate(&module)
                     .unwrap();
 
+            // the WGSL fallback (OpenGL ES, Metal, DX12) must draw what the SPIR-V does: give it the Y flip that
+            // ADJUST_COORDINATE_SPACE adds to the SPIR-V below, which the projections are built around
+            let mut flipped = module.clone();
+            flip_position_y(&mut flipped);
+            let flipped_info =
+                naga::valid::Validator::new(ValidationFlags::all(), Capabilities::empty())
+                    .validate(&flipped)
+                    .unwrap();
             let module_source = naga::back::wgsl::write_string(
-                &module,
-                &module_info,
+                &flipped,
+                &flipped_info,
                 naga::back::wgsl::WriterFlags::EXPLICIT_TYPES,
             )
             .unwrap();

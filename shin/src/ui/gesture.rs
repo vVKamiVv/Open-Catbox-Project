@@ -7,8 +7,9 @@
 //! its own rate and the port's frames vary in length (and run faster on high refresh rate displays), so one short
 //! frame's move would read as a flick.
 //!
-//! shortcut: one finger only; the original averages several fingers into one point and a second finger cancels the
-//! tap. Upgrade if the port ever takes touch input.
+//! A second finger cancels the touch, as in the original (its two fingers are a pinch, which the Picture Box's
+//! viewer reads from [`Pointer::pinch`]). shortcut: the original averages several fingers into one point; the port
+//! follows the first.
 
 use std::collections::VecDeque;
 
@@ -122,6 +123,12 @@ impl GestureRecognizer {
     /// One frame (`frames` long, 1.0 at 60 fps) of the pointer
     pub fn update(&mut self, pointer: Pointer, frames: f32) -> Vec<Gesture> {
         let mut out = Vec::new();
+        if pointer.pinch.is_some() && self.touch.is_some() {
+            self.cancel();
+            out.push(Gesture::End);
+            return out;
+        }
+
         if self.ignoring {
             self.ignoring = pointer.held;
             return out;
@@ -228,6 +235,7 @@ mod tests {
         Pointer {
             position: Some(Vec2::new(x, y)),
             held,
+            ..Default::default()
         }
     }
 

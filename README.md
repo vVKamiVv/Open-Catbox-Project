@@ -45,10 +45,11 @@ command, effect and transition the game uses is implemented.
 
 ### Extras over the Switch version
 
-- **PC settings**: window mode and size, V-Sync, frame-rate cap, supersampling.
+- **Advanced settings**: window mode and size, V-Sync, frame-rate cap, supersampling; on Android, resolution, keeping
+  the screen on, the status bar and sound in the background.
 - **Discord status**: your Discord profile shows the episode and chapter you are reading, with a link to
   this project. Turn it off in
-  **Config → PC**.
+  **Config → Advanced**.
 - **Rebindable controls** for keyboard, mouse and controller, with Xbox, PlayStation and Switch button prompts.
 - **Save from the galleries**: pictures, music, movies and character sprites.
 - **Any refresh rate**: 120, 144 and 240 Hz run at the right speed.
@@ -124,7 +125,7 @@ packages), VideoToolbox on macOS; ffmpeg on the PATH is the fallback. More optio
 | F5 or P | ZR | Quick save; in a gallery, save the item |
 | F11 | | Fullscreen |
 
-Rebind keys in **Config → PC → Controls**. To confirm with Xbox A / PlayStation ✕, set **Confirm button** to Bottom.
+Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / PlayStation ✕, set **Confirm button** to Bottom.
 
 ## 🗝️ Inside the mansion
 

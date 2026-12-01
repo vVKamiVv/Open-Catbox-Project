@@ -19,7 +19,10 @@ use shin_render::{
     render_pass::RenderPass,
     shaders::types::{buffer::VertexSource, vertices::PosTexVertex},
 };
-use tracing::{error, info, trace, warn};
+use tracing::{debug, error, info, trace, warn};
+
+/// At most this many pictures decoded in one game frame (see `update`)
+const MAX_DECODES_PER_UPDATE: u32 = 4;
 
 use crate::{
     VideoFrameTexture,
@@ -33,7 +36,8 @@ struct VideoPlayerInner {
     update_tracker: UpdateTracker,
     // we could use [`Exclusive`] instead of [`Mutex`] here, but `set_volume` will then have to take a lock that is much larger than necessary
     timer: Mutex<Timer>,
-    video_decoder: Exclusive<H264Decoder>,
+    /// `None` when no decoder could start (see [`VideoPlayerHandle::new`])
+    video_decoder: Option<Exclusive<H264Decoder>>,
     video_texture: VideoFrameTexture,
     pending_frame: Option<(FrameTiming, Nv12Frame)>,
     /// A frame has reached the texture: after the last one it stays up, as the original shows the movie's last
@@ -56,8 +60,23 @@ impl VideoPlayerHandle {
             .get_mp4_track_info(|track| track.timescale());
 
         let start = std::time::Instant::now();
-        let mut video_decoder =
-            H264Decoder::new(mp4.video_track).context("Initializing H264Decoder")?;
+        // a system with no decoder for it (Android, until it has one) skips the movie rather than stopping the game
+        let mut video_decoder = match H264Decoder::new(mp4.video_track) {
+            Ok(decoder) => decoder,
+            Err(err) => {
+                error!("Cannot decode the movie, so it is skipped: {err:#}");
+                return Ok(VideoPlayerHandle {
+                    inner: RwLock::new(VideoPlayerInner {
+                        update_tracker: UpdateTracker::new(),
+                        timer: Mutex::new(Timer::new_independent(1)),
+                        video_decoder: None,
+                        video_texture: VideoFrameTexture::new(device, (2, 2).into()),
+                        pending_frame: None,
+                        shown: false,
+                    }),
+                });
+            }
+        };
         let pending_frame = video_decoder.read_frame().context("Reading first frame")?;
         let duration = start.elapsed();
 
@@ -94,7 +113,7 @@ impl VideoPlayerHandle {
         let inner = VideoPlayerInner {
             update_tracker: UpdateTracker::new(),
             timer: Mutex::new(timer),
-            video_decoder: Exclusive::new(video_decoder),
+            video_decoder: Some(Exclusive::new(video_decoder)),
             video_texture,
             pending_frame,
             shown: false,
@@ -132,25 +151,29 @@ impl VideoPlayerHandle {
             };
 
             let mut skipped_frames = 0;
+            let mut decoded = 0;
             // find the latest frame that is ready for display
             // this might be the currently pending frame, or any of the frames after it (shouldn't happen often I think)
             while let Some((timing, ref frame)) = this.pending_frame {
                 // if it's not time to display the frame yet - stop the loop
                 if timing.start_time > current_time {
-                    // very noisy
-                    // trace!(
-                    //     "Not time to display frame #{}, time: {}",
-                    //     timing.frame_number,
-                    //     timing.start_time
-                    // );
                     break;
                 }
+                // a decoder slower than the movie (a phone's software one): show the latest picture and catch up on
+                // the next frames, rather than decode until caught up while the whole game waits
+                if decoded == MAX_DECODES_PER_UPDATE {
+                    debug!("Decoding is behind the movie; skipped {} frames", skipped_frames);
+                    this.video_texture.write_data_nv12(queue, frame);
+                    this.shown = true;
+                    break;
+                }
+                decoded += 1;
 
                 // look at the frame after the pending one
                 let next_frame = this
                     .video_decoder
-                    .get_mut()
-                    .read_frame()
+                    .as_mut()
+                    .map_or(Ok(None), |decoder| decoder.get_mut().read_frame())
                     .unwrap_or_else(|err| {
                         error!("Error reading frame: {}. Stopping playback", err);
                         None

@@ -26,7 +26,7 @@ impl TextureKind {
 /// If you need a texture that can be used as a render target, use [`crate::resizeable_texture::ResizeableTexture`] instead.
 // NB: we do not provide type-safety against wrong formats of textures
 // this is kind of unfortunate, but, hopefully, not too footgunny?
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct GpuTexture {
     texture: wgpu::Texture,
     view: wgpu::TextureView,

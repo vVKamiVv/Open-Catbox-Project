@@ -101,12 +101,12 @@ enum Kind {
     /// Buttons for the options, each showing a row of `right` (0 On, 1 Off, 4 Show, 5 Hide); the setting is the
     /// selected option's index
     Buttons(&'static [u8]),
-    /// PC tab: buttons as [`Kind::Buttons`] with their texts drawn in the game's font
+    /// Advanced tab: buttons as [`Kind::Buttons`] with their texts drawn in the game's font
     Texts(&'static [Text]),
-    /// PC tab: one wide button showing the selected option, stepped through by left and right (or tapping its
+    /// Advanced tab: one wide button showing the selected option, stepped through by left and right (or tapping its
     /// halves); for lists too long for a row of buttons
     Cycle(&'static [Text]),
-    /// PC tab: an entry that opens another screen (A or a tap)
+    /// Advanced tab: an entry that opens another screen (A or a tap)
     Open,
 }
 
@@ -125,7 +125,7 @@ impl Kind {
 const OFF_ON: &[u8] = &[1, 0];
 const HIDE_SHOW: &[u8] = &[5, 4];
 
-/// A port text in English and Japanese (the PC tab has no art: the original has no such settings)
+/// A port text in English and Japanese (the Advanced tab has no art: the original has no such settings)
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Text(&'static str, &'static str);
 
@@ -155,11 +155,17 @@ struct ItemDef {
     set: fn(&mut Settings, u8),
 }
 
-/// The tabs: the original's three and the port's PC tab
+/// The tabs: the original's three and the port's Advanced tab
 const PAGES: usize = 4;
-/// The PC tab, which edits [`port_settings`] rather than the save's settings
-const PC_PAGE: usize = 3;
-const PC_TAB: Text = Text::same("PC");
+/// The Advanced tab, which edits [`port_settings`] rather than the save's settings
+const ADVANCED_PAGE: usize = 3;
+const ADVANCED_TAB: Text = Text("Advanced", "詳細設定");
+/// A row's page when it is not shown on this system
+const HIDDEN: usize = usize::MAX;
+/// The Advanced tab on PC, hidden on Android (the window's rows, Discord)
+const PC_ONLY: usize = if cfg!(target_os = "android") { HIDDEN } else { ADVANCED_PAGE };
+/// The Advanced tab on Android, hidden on PC (phones' and tablets' rows)
+const PHONE_ONLY: usize = if cfg!(target_os = "android") { ADVANCED_PAGE } else { HIDDEN };
 
 /// The left edge of tab `page`: 300 wide, centred on the screen together (the original's three start at 510)
 fn tab_x(page: usize) -> f32 {
@@ -178,6 +184,7 @@ const WINDOW_SIZES: &[Text] = &[
     Text::same("2560 x 1440"),
     Text::same("3840 x 2160"),
 ];
+#[cfg(not(target_os = "android"))]
 const FRAME_CAPS: &[Text] = &[
     Text("Off", "なし"),
     Text::same("30"),
@@ -186,6 +193,14 @@ const FRAME_CAPS: &[Text] = &[
     Text::same("144"),
     Text::same("240"),
 ];
+#[cfg(target_os = "android")]
+const FRAME_CAPS: &[Text] = &[
+    Text::same("30"),
+    Text::same("60"),
+    Text::same("90"),
+    Text::same("120"),
+];
+const RESOLUTIONS: &[Text] = &[Text("Full", "フル"), Text::same("1080p"), Text::same("720p")];
 const SUPERSAMPLING: &[Text] = &[Text::same("1x"), Text::same("1.5x"), Text::same("2x")];
 const CONFIRM_BUTTONS: &[Text] = &[Text("Right", "右"), Text("Bottom", "下")];
 const BUTTON_PROMPTS: &[Text] = &[
@@ -300,9 +315,9 @@ const ITEMS: &[ItemDef] = &[
         get: |s| s.v18 as u8,
         set: |s, v| s.v18 = v != 0,
     },
-    // the port's PC tab: these read and write the port's settings file, not the save's settings
+    // the port's Advanced tab: these read and write the port's settings file, not the save's settings
     ItemDef {
-        page: PC_PAGE,
+        page: PC_ONLY,
         label: Label::Text(Text("Window mode", "ウィンドウ")),
         kind: Kind::Texts(WINDOW_MODES),
         get: |_| port_settings::get().window_mode as u8,
@@ -312,7 +327,7 @@ const ITEMS: &[ItemDef] = &[
         },
     },
     ItemDef {
-        page: PC_PAGE,
+        page: PC_ONLY,
         label: Label::Text(Text("Window size", "画面サイズ")),
         kind: Kind::Cycle(WINDOW_SIZES),
         get: |_| {
@@ -327,14 +342,14 @@ const ITEMS: &[ItemDef] = &[
         },
     },
     ItemDef {
-        page: PC_PAGE,
+        page: PC_ONLY,
         label: Label::Text(Text("V-Sync", "垂直同期")),
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().vsync as u8,
         set: |_, v| port_settings::update(|s| s.vsync = v != 0),
     },
     ItemDef {
-        page: PC_PAGE,
+        page: ADVANCED_PAGE,
         label: Label::Text(Text("Frame-rate cap", "フレームレート上限")),
         kind: Kind::Cycle(FRAME_CAPS),
         get: |_| {
@@ -347,7 +362,7 @@ const ITEMS: &[ItemDef] = &[
         set: |_, v| port_settings::update(|s| s.frame_cap = port_settings::FRAME_CAPS[v as usize]),
     },
     ItemDef {
-        page: PC_PAGE,
+        page: PC_ONLY,
         label: Label::Text(Text("Supersampling", "スーパーサンプリング")),
         kind: Kind::Texts(SUPERSAMPLING),
         get: |_| {
@@ -361,8 +376,37 @@ const ITEMS: &[ItemDef] = &[
             port_settings::update(|s| s.supersampling = port_settings::SUPERSAMPLING[v as usize])
         },
     },
+    // phones and tablets
     ItemDef {
-        page: PC_PAGE,
+        page: PHONE_ONLY,
+        label: Label::Text(Text("Resolution", "解像度")),
+        kind: Kind::Texts(RESOLUTIONS),
+        get: |_| index_of(&port_settings::RESOLUTIONS, port_settings::get().resolution, 0),
+        set: |_, v| port_settings::update(|s| s.resolution = port_settings::RESOLUTIONS[v as usize]),
+    },
+    ItemDef {
+        page: PHONE_ONLY,
+        label: Label::Text(Text("Keep screen on", "画面を消さない")),
+        kind: Kind::Buttons(OFF_ON),
+        get: |_| port_settings::get().keep_screen_on as u8,
+        set: |_, v| port_settings::update(|s| s.keep_screen_on = v != 0),
+    },
+    ItemDef {
+        page: PHONE_ONLY,
+        label: Label::Text(Text("Status bar", "ステータスバー")),
+        kind: Kind::Buttons(OFF_ON),
+        get: |_| port_settings::get().status_bar as u8,
+        set: |_, v| port_settings::update(|s| s.status_bar = v != 0),
+    },
+    ItemDef {
+        page: PHONE_ONLY,
+        label: Label::Text(Text("Sound in the background", "バックグラウンドで再生")),
+        kind: Kind::Buttons(OFF_ON),
+        get: |_| port_settings::get().background_sound as u8,
+        set: |_, v| port_settings::update(|s| s.background_sound = v != 0),
+    },
+    ItemDef {
+        page: ADVANCED_PAGE,
         label: Label::Text(Text("Button prompts", "ボタン表示")),
         kind: Kind::Cycle(BUTTON_PROMPTS),
         get: |_| port_settings::get().button_prompts as u8,
@@ -374,14 +418,14 @@ const ITEMS: &[ItemDef] = &[
         },
     },
     ItemDef {
-        page: PC_PAGE,
+        page: ADVANCED_PAGE,
         label: Label::Text(Text("Confirm button", "決定ボタン")),
         kind: Kind::Texts(CONFIRM_BUTTONS),
         get: |_| port_settings::get().bottom_confirms as u8,
         set: |_, v| port_settings::update(|s| s.bottom_confirms = v == 1),
     },
     ItemDef {
-        page: PC_PAGE,
+        page: PC_ONLY,
         label: Label::Text(Text("Discord status", "Discordに表示")),
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().discord as u8,
@@ -389,7 +433,7 @@ const ITEMS: &[ItemDef] = &[
     },
     // the Controls screen
     ItemDef {
-        page: PC_PAGE,
+        page: ADVANCED_PAGE,
         label: Label::Text(Text("Controls…", "操作設定")),
         kind: Kind::Open,
         get: |_| 0,
@@ -399,7 +443,7 @@ const ITEMS: &[ItemDef] = &[
 
 /// The standby item: turning it on shows a notice (`$_14` `0x710005fdd0`)
 const STANDBY_LABEL: Label = Label::Art(12);
-/// The sizes of the PC tab's labels and options, near the art's lettering
+/// The sizes of the Advanced tab's labels and options, near the art's lettering
 const LABEL_SIZE: f32 = 36.0;
 const OPTION_SIZE: f32 = 32.0;
 /// The labels' white and shadow, as the art's
@@ -417,6 +461,8 @@ const TAB_STYLE: serif::Style = serif::Style {
     shadow: (Vec2::ZERO, 0.0),
 };
 const TAB_MIDDLE: f32 = 34.7;
+/// The widest the Advanced tab's label may be: inside the tab's pointed ends, as wide as the art's "MISCELLANEOUS"
+const TAB_LABEL_MAX: f32 = 226.0;
 /// Where the art's labels and option words have the middle of their capitals, down an 88-tall row
 const TEXT_MIDDLE: f32 = 46.0;
 /// A cycle's button in the list's space: where the last two option buttons would be
@@ -432,7 +478,7 @@ struct Item {
     focus: Tweener,
     /// A button item's per-option highlight and press flash (a cycle's one button: its press flash)
     options: Vec<(Tweener, Tweener)>,
-    /// PC tab: the label and the options' texts in the game's font
+    /// Advanced tab: the label and the options' texts in the game's font
     label: Option<UiText>,
     texts: Vec<UiText>,
 }
@@ -568,9 +614,9 @@ pub struct ConfigMenu {
     pages: [Vec<Item>; PAGES],
     /// Per tab: selected (cross-fades `tab_off` to `tab_on`) and the press flash (scales it up)
     tabs: [(Tweener, Tweener); PAGES],
-    /// The PC tab's label, in the game's font as the tab art has none
-    pc_tab: UiText,
-    /// The arrows of the PC tab's cycles
+    /// The Advanced tab's label, in the game's font as the tab art has none
+    advanced_tab: UiText,
+    /// The arrows of the Advanced tab's cycles
     arrows: [UiText; 2],
     close_flash: Tweener,
     default_flash: Tweener,
@@ -600,7 +646,7 @@ pub struct ConfigMenu {
 
 fn build_pages(text: &impl Fn(Text, f32) -> UiText) -> [Vec<Item>; PAGES] {
     let mut pages: [Vec<Item>; PAGES] = Default::default();
-    for def in ITEMS {
+    for def in ITEMS.iter().filter(|def| def.page != HIDDEN) {
         let y = ITEM_STEP * pages[def.page].len() as f32;
         pages[def.page].push(Item::new(def, y, text));
     }
@@ -618,7 +664,7 @@ impl ConfigMenu {
             }
         };
         let settings = cx.global.settings;
-        // the executable's texts tell the language; the PC tab's texts follow it
+        // the executable's texts tell the language; the Advanced tab's texts follow it
         let japanese = japanese();
         let text = |t: Text, size: f32| {
             UiText::new(cx.pre_render, &assets.system_font, t.get(japanese), serif::Style::LABEL, size)
@@ -634,7 +680,21 @@ impl ConfigMenu {
             tabs: std::array::from_fn(|page| {
                 (Tweener::new((page == 0) as u8 as f32), Tweener::new(0.0))
             }),
-            pc_tab: UiText::new(cx.pre_render, &assets.system_font, PC_TAB.get(japanese), TAB_STYLE, LABEL_SIZE),
+            advanced_tab: {
+                // narrowed to fit between the tab's ends, as the art condenses its longer labels
+                let label = |style| {
+                    UiText::new(cx.pre_render, &assets.system_font, ADVANCED_TAB.get(japanese), style, LABEL_SIZE)
+                };
+                let full = label(TAB_STYLE);
+                if full.width() > TAB_LABEL_MAX {
+                    label(serif::Style {
+                        squeeze: TAB_STYLE.squeeze * TAB_LABEL_MAX / full.width(),
+                        ..TAB_STYLE
+                    })
+                } else {
+                    full
+                }
+            },
             arrows: [
                 text(Text::same("<"), OPTION_SIZE),
                 text(Text::same(">"), OPTION_SIZE),
@@ -673,8 +733,8 @@ impl ConfigMenu {
         minigame::tween_now(&mut self.tabs[page].0, 1.0, 0.25);
         let cursor = self.cursor();
         self.pages[page][cursor].set_focus(settings, true, false);
-        // port-only: one scroll serves every tab and only the PC tab scrolls, so a new tab starts at its top (still
-        // showing its remembered cursor) rather than at the PC tab's offset
+        // port-only: one scroll serves every tab and only the Advanced tab scrolls, so a new tab starts at its top (still
+        // showing its remembered cursor) rather than at the Advanced tab's offset
         self.coast.stop();
         self.scroll = 0.0;
         self.reveal(cursor);
@@ -692,7 +752,7 @@ impl ConfigMenu {
         self.pages[page][index].set_focus(settings, true, true);
     }
 
-    /// Port-only (the PC tab is taller than the view): the list scrolls to show the item the keys moved to
+    /// Port-only (the Advanced tab is taller than the view): the list scrolls to show the item the keys moved to
     fn reveal(&mut self, index: usize) {
         let y = self.pages[self.page][index].y;
         self.scroll = self.scroll.clamp((y + ITEM_H - VIEW).max(0.0), y);
@@ -735,7 +795,7 @@ impl ConfigMenu {
         }
     }
 
-    /// The item's left and right (vfunc 6): a slider by 5 within 0-100, buttons (and the PC tab's cycles) by one option
+    /// The item's left and right (vfunc 6): a slider by 5 within 0-100, buttons (and the Advanced tab's cycles) by one option
     /// without wrapping
     fn adjust(&mut self, cx: &mut TaskCx, step: i32) {
         let index = self.cursor();
@@ -902,7 +962,7 @@ impl ConfigMenu {
                         self.select_item(&settings, index);
                         let item = &mut self.pages[self.page][index];
                         if let Kind::Cycle(options) = item.def.kind {
-                            // PC tab: the button's left half steps back, its right half on
+                            // Advanced tab: the button's left half steps back, its right half on
                             if self.option.take().is_some() {
                                 let middle = (CYCLE_X0 + CYCLE_X1) / 2.0;
                                 let step = if at.x - LIST_X < middle { -1 } else { 1 };
@@ -1033,7 +1093,7 @@ impl ConfigMenu {
         }
         // `0x71000604c0`: Yes, as the dialog starts closing: every setting back to its default
         if reset && events.contains(&(0, 0)) {
-            // the items are rebuilt with the new values; the focused one keeps its highlight. The PC tab's items
+            // the items are rebuilt with the new values; the focused one keeps its highlight. The Advanced tab's items
             // read the port's settings themselves, so the highlights drop before anything resets
             let old = cx.global.settings;
             let focused: Vec<bool> = self
@@ -1312,7 +1372,7 @@ impl Task for ConfigMenu {
             return;
         }
 
-        // only the PC tab is taller than the 666 px view: the list is clipped to it (the scroll bar is left out)
+        // only the Advanced tab is taller than the 666 px view: the list is clipped to it (the scroll bar is left out)
         ui::clip(
             pass,
             Some([0.0, LIST_Y, 1920.0, LIST_Y + VIEW]),
@@ -1353,10 +1413,10 @@ impl Task for ConfigMenu {
                 * Mat4::from_scale(vec3(s, s, 1.0))
                 * Mat4::from_translation(vec3(-150.0, -33.75, 0.0));
             let selected = selected.value();
-            // the art has the original three tabs, labels included; the PC tab is the first one's ends with the
+            // the art has the original three tabs, labels included; the Advanced tab is the first one's ends with the
             // parchment beside its lettering in between, mirrored so the pieces meet seamlessly (the one seam, at
             // the middle, is under the label), at the art's own scale
-            let pieces: &[([f32; 2], [f32; 2])] = if page == PC_PAGE {
+            let pieces: &[([f32; 2], [f32; 2])] = if page == ADVANCED_PAGE {
                 &[
                     ([0.0, 60.0], [0.0, 0.2]),
                     ([60.0, 90.0], [0.2, 0.12]),
@@ -1370,7 +1430,7 @@ impl Task for ConfigMenu {
             } else {
                 &[([0.0, 300.0], [0.0, 1.0])]
             };
-            let v = if page == PC_PAGE {
+            let v = if page == ADVANCED_PAGE {
                 0.0
             } else {
                 page as f32 / 3.0
@@ -1386,10 +1446,10 @@ impl Task for ConfigMenu {
                     .alpha(selected)
                     .draw(pass, builder, transform);
             }
-            if page == PC_PAGE {
+            if page == ADVANCED_PAGE {
                 // the art's lettering: brown on the plain tab, near black on the selected one
                 let color = ui::lerp_color(TAB_TEXT_OFF, TAB_TEXT_ON, selected);
-                self.pc_tab
+                self.advanced_tab
                     .draw_centered(pass, transform, vec2(150.0, TAB_MIDDLE), color, TAB_BORDER);
             }
         }
@@ -1414,8 +1474,18 @@ impl Task for ConfigMenu {
             HELP_SELECT,
         ] {
             let v = help.row / 240.0;
+            let uv = [0.0, v, help.width / 320.0, v + 0.2];
+            if ui::touch_bar::help_entry(
+                [help.glyph],
+                t("help_config"),
+                uv,
+                help.width,
+                FloatColor4::WHITE,
+            ) {
+                continue;
+            }
             Sprite::new(t("help_config"), [right - help.width, y, right, y + 48.0])
-                .uv([0.0, v, help.width / 320.0, v + 0.2])
+                .uv(uv)
                 .draw(pass, builder, projection);
             let x = right - help.width + 2.0 - 48.0;
             let rect = [x, y, x + 48.0, y + 48.0];

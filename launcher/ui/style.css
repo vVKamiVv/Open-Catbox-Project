@@ -212,7 +212,9 @@ select {
 .setup-panel.narrow { width: 760px; }
 .checks { display: grid; gap: 12px; margin: 8px 0 4px; }
 
-#view-play { align-items: center; gap: var(--pad); }
+/* centred when it fits; a short window (a tablet in split screen, BlueStacks Desktop) scrolls instead of pushing the
+   top under the tab bar */
+#view-play { align-items: safe center; gap: var(--pad); overflow-y: auto; }
 .hero { max-width: 560px; margin-left: 24px; flex: 1; }
 
 /* the music playlist, right of the hero; hidden and reopened from its own button */
@@ -352,3 +354,47 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Android (app.js): no folders to show or move, no window, no self-update */
+.android #move-data, .android #saves-open, .android #mods-open, .android #mod-add-folder,
+.android #check-app-update, .android #history-check-update, .android #update-banner,
+.android .group:has(#fullscreen),
+.android .file-row:has(#existing-pick), .android #existing-choice { display: none !important; }
+/* the phone's status and navigation bars overlap the page (Android draws apps edge to edge): keep clear of them */
+.android body {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* a phone held upright: the tabs scroll sideways, with the brand's name dropped to make room */
+@media (max-width: 760px) {
+  :root { --pad: 16px; }
+  .topbar { gap: 8px; }
+  .brand { flex: none; font-size: 0; gap: 0; }
+  .nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav button { flex: none; padding: 10px 10px; }
+  /* one column: the title above the music player, which takes the width */
+  #view-play { flex-direction: column; align-items: stretch; overflow-y: auto; }
+  .hero { margin-left: 0; max-width: none; flex: none; }
+  .title { font-size: 44px; }
+  .playlist { width: auto; flex: none; min-height: 420px; }
+  /* a file row's label on its own line, the file and its buttons below */
+  .file-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .file-row .file-label { grid-column: 1 / -1; }
+  .file-row .btn { white-space: nowrap; }
+  /* a card's buttons and progress below its text */
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .card .card-side { grid-row: auto; grid-column: 1; align-items: flex-start; min-width: 0; }
+  .card .status { text-align: left; }
+  .card .bar { width: 100%; }
+  .setup-panel { padding: 18px var(--pad); }
+  .setup-panel .display { font-size: 26px; }
+}
+
+/* Android: behave as an app, not a web page: no selecting text by long press, no tap flash, no zoom by double tap,
+   no bounce or glow past the ends of a list */
+.android body {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none;
+}
+.android input, .android textarea { -webkit-user-select: text; user-select: text; }
+.android .scroll, .android .view { overscroll-behavior: contain; }

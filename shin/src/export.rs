@@ -65,11 +65,16 @@ pub fn draw_help_entry(
     pass: &mut RenderPass,
     keys: &GpuTexture,
     glyph: u8,
-    label: &UiText,
+    label: &Arc<UiText>,
     right: f32,
     y: f32,
     color: FloatColor4,
 ) -> (f32, [f32; 4]) {
+    // with touch, a button in the bars instead
+    if ui::touch_bar::help_entry_with([glyph], || ui::touch_bar::Label::Text(label.clone()), color)
+    {
+        return (right, [0.0; 4]);
+    }
     let projection = ui::projection();
     let text_x = right - label.width();
     // the help art's capitals have their middle 20.5 px down the row
@@ -81,7 +86,7 @@ pub fn draw_help_entry(
 
 pub struct Exporter {
     font: Arc<GpuFontLazy>,
-    label: Option<UiText>,
+    label: Option<Arc<UiText>>,
     /// The notice and its frames left
     notice: Option<(TextBlock, f32)>,
     task: Option<ComputeTask<Result<PathBuf>>>,
@@ -160,7 +165,9 @@ impl Exporter {
             ..text_layout(1800.0, 30.0)
         };
         if self.label.is_none() {
-            self.label = Some(UiText::new(ctx, &self.font, "Save", HELP_STYLE, 30.0));
+            self.label = Some(Arc::new(UiText::new(
+                ctx, &self.font, "Save", HELP_STYLE, 30.0,
+            )));
         }
         if let Some((_, left)) = &mut self.notice {
             *left -= frames;
@@ -228,6 +235,9 @@ impl Exporter {
 
 /// `<base>/Umineko`, `base` being one of the user's folders (Pictures, Music, Videos); the data dir without one
 pub fn folder(base: Option<PathBuf>) -> PathBuf {
+    // Android has no such folders: the app's own, then the shared ones (`android::publish`)
+    #[cfg(target_os = "android")]
+    let base = base.or_else(crate::android::export_dir);
     base.or_else(|| dirs_next::data_dir().map(|dir| dir.join("shin")))
         .unwrap_or_default()
         .join("Umineko")
@@ -268,8 +278,13 @@ fn write(file: &Path, write: impl FnOnce(&Path) -> Result<()>) -> Result<PathBuf
     let dir = file.parent().context("no folder")?;
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     write(file).with_context(|| format!("writing {}", file.display()))?;
-    info!("Saved {}", file.display());
-    Ok(dir.to_path_buf())
+    #[cfg(target_os = "android")]
+    return crate::android::publish(file);
+    #[allow(unreachable_code)]
+    {
+        info!("Saved {}", file.display());
+        Ok(dir.to_path_buf())
+    }
 }
 
 /// A `.pic` decoded whole, at full resolution

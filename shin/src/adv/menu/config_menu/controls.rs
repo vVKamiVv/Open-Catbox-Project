@@ -1,4 +1,4 @@
-//! Port-only: the Controls screen, opened from the PC tab's "Controls…". It takes the Config screen's place inside its
+//! Port-only: the Controls screen, opened from the Advanced tab's "Controls…". It takes the Config screen's place inside its
 //! window: one row per remappable action with its keyboard/mouse and controller bindings. A or a tap on a binding
 //! waits for the new key or button (Escape or B held for half a second, a click or 5 seconds give up; a quick
 //! Escape or B binds it), refusing one another action already reads in the same place; Y or the Default button puts
@@ -724,11 +724,21 @@ impl Controls {
         };
         for help in [HELP_SAVE, HELP_DEFAULT, adjust, HELP_SELECT] {
             let v = help.row / 240.0;
+            let uv = [0.0, v, help.width / 320.0, v + 0.2];
+            if crate::ui::touch_bar::help_entry(
+                [help.glyph],
+                t.get("help_config"),
+                uv,
+                help.width,
+                FloatColor4::WHITE,
+            ) {
+                continue;
+            }
             Sprite::new(
                 t.get("help_config"),
                 [right - help.width, bottom, right, bottom + 48.0],
             )
-            .uv([0.0, v, help.width / 320.0, v + 0.2])
+            .uv(uv)
             .draw(pass, builder, projection);
             let x = right - help.width + 2.0 - 48.0;
             let rect = [x, bottom, x + 48.0, bottom + 48.0];

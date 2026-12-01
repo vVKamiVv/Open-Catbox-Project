@@ -1,0 +1,843 @@
+//! Open Catbox launcher: first-run setup from the player's own dump, translation downloads, and starting the game.
+
+#[cfg(target_os = "android")]
+mod android;
+mod history;
+mod home;
+mod install;
+mod langs;
+mod mods;
+mod music;
+mod nx;
+mod saves;
+mod setup;
+
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Child;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// The workspace root, for finding shin.exe when running from a source checkout. Not in release builds, which
+/// must not carry this PC's paths.
+#[cfg(not(feature = "installer"))]
+fn repo_root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Settings {
+    /// The data folder when it is not `<home>\data`; a relative path is relative to the home.
+    pub data_dir: Option<PathBuf>,
+    pub language: Option<String>,
+    pub fullscreen: bool,
+    /// Game log at debug level for shin's own crates instead of warnings only.
+    pub debug_logging: bool,
+    /// The save to play with: a profile's name (see `saves.rs`), or the main save when `None`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub save_profile: Option<String>,
+    /// The installed mods' order, top first, and which are on (see `mods.rs`)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mods: Vec<mods::Entry>,
+    /// The `%APPDATA%\OpenCatbox` this portable home's settings, data and saves were brought in from (once).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub migrated_from: Option<PathBuf>,
+}
+
+#[derive(Serialize)]
+struct State {
+    settings: Settings,
+    data_dir: PathBuf,
+    data_ready: bool,
+    languages: std::collections::HashMap<String, Option<String>>,
+    shin: Option<PathBuf>,
+    program: Program,
+    /// Where launcher.json, data\ and saves\ live (see `home.rs`).
+    home: PathBuf,
+    portable: bool,
+    savedata: PathBuf,
+    /// Settings, data and saves to bring in from `%APPDATA%` before anything else (first start of a portable home).
+    migration: Option<home::Plan>,
+}
+
+/// The launcher's own installation (see `install.rs`).
+#[derive(Serialize)]
+struct Program {
+    /// This is the installed copy, `Open Catbox.exe`.
+    installed: bool,
+    /// Not installed, but able to install itself (a release build with shin.exe inside).
+    can_install: bool,
+    /// Where it is installed, or would be.
+    folder: PathBuf,
+    /// Started with `--uninstall` (from Installed apps).
+    uninstall: bool,
+    /// Started by an update that could not finish, with the reason.
+    update_error: Option<String>,
+}
+
+#[derive(Serialize, Clone)]
+struct ProgressEvent {
+    task: String,
+    label: String,
+    fraction: f64,
+}
+
+fn load_settings() -> Settings {
+    fs::read_to_string(home::get().settings())
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn store_settings(settings: &Settings) -> Result<(), String> {
+    write_settings(&home::get().settings(), settings)
+}
+
+pub fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
+    fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+    fs::write(path, serde_json::to_string_pretty(settings).unwrap()).map_err(|e| e.to_string())
+}
+
+fn data_dir(settings: &Settings) -> PathBuf {
+    home::get().data(settings)
+}
+
+pub fn exe_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+        .unwrap_or_default()
+}
+
+fn find_shin() -> Option<PathBuf> {
+    let name = format!("shin{}", std::env::consts::EXE_SUFFIX);
+    // a debug launcher sits in target/debug next to a debug shin, which overflows its stack at startup; a package
+    // (AppImage, .deb, .rpm, the macOS app) puts shin next to the launcher
+    let beside = (!cfg!(debug_assertions)).then(|| exe_dir().join(&name));
+    #[cfg(not(feature = "installer"))]
+    let beside = beside
+        .into_iter()
+        .chain([repo_root().join("target").join("release").join(&name)]);
+    beside.into_iter().find(|p| p.is_file())
+}
+
+fn start_mode() -> install::Mode {
+    install::mode(&std::env::args_os().skip(1).collect::<Vec<OsString>>())
+}
+
+fn emit(app: &AppHandle, task: &str, label: &str, fraction: f64) {
+    let _ = app.emit(
+        "progress",
+        ProgressEvent {
+            task: task.into(),
+            label: label.into(),
+            fraction,
+        },
+    );
+}
+
+#[tauri::command]
+fn get_state() -> State {
+    let settings = load_settings();
+    let data = data_dir(&settings);
+    let home = home::get();
+    let languages = ["en", "enx", "ja"]
+        .iter()
+        .map(|id| (id.to_string(), langs::installed(&data, id)))
+        .collect();
+    let installed = install::is_installed();
+    let mode = start_mode();
+    let program = Program {
+        installed,
+        can_install: install::SHIN.is_some(),
+        folder: if installed {
+            exe_dir()
+        } else {
+            install::default_folder()
+        },
+        uninstall: mode == install::Mode::Uninstall,
+        update_error: match mode {
+            install::Mode::UpdateFailed(e) => Some(e),
+            _ => None,
+        },
+    };
+    State {
+        program,
+        data_ready: data.join("data.rom").is_file(),
+        shin: find_shin(),
+        languages,
+        data_dir: data,
+        settings,
+        home: home.dir.clone(),
+        portable: home.portable,
+        savedata: home.savedata(),
+        migration: home::plan(home),
+    }
+}
+
+#[tauri::command]
+fn save_settings(settings: Settings) -> Result<(), String> {
+    store_settings(&settings)
+}
+
+/// Brings settings, data and saves in from `%APPDATA%` (see `home::plan`); returns what to tell the player.
+#[tauri::command]
+async fn migrate(app: AppHandle) -> Result<Vec<String>, String> {
+    let home = home::get();
+    let Some(plan) = home::plan(home) else {
+        return Ok(Vec::new());
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        home::migrate(home, plan, &|label, f| emit(&app, "migrate", label, f))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Checks a game folder chosen on the setup screen: true if its data.rom is the known dump.
+#[tauri::command]
+async fn check_game_folder(app: AppHandle, folder: PathBuf) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        home::check_game_folder(&folder, &|label, f| emit(&app, "setup", label, f))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Uses a checked game folder: copied into `<home>\data`, or as the data folder where it is.
+#[tauri::command]
+async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<(), String> {
+    let mut settings = load_settings();
+    let home_data = home::get().dir.join("data");
+    if copy && folder != home_data {
+        let to = home_data.clone();
+        let from = folder.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            home::copy_game_folder(&from, &to, &|label, f| emit(&app, "setup", label, f))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+    }
+    settings.data_dir = (!copy && folder != home_data).then_some(folder);
+    store_settings(&settings)
+}
+
+/// A release's notes (markdown) as one string per bullet, hard-wrapped lines joined.
+#[tauri::command]
+fn release_notes(body: String) -> Vec<String> {
+    history::notes(&body)
+}
+
+#[tauri::command]
+async fn run_setup(
+    app: AppHandle,
+    base: PathBuf,
+    update: Option<PathBuf>,
+    prod_keys: PathBuf,
+    title_keys: Option<PathBuf>,
+) -> Result<Vec<String>, String> {
+    let data = data_dir(&load_settings());
+    fs::create_dir_all(&data)
+        .map_err(|e| format!("Cannot create the data folder {}: {e}", data.display()))?;
+    let input = setup::Input {
+        base,
+        update,
+        prod_keys,
+        title_keys,
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        setup::run(&data, &input, &|label, f| emit(&app, "setup", label, f))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn install_language(app: AppHandle, id: String) -> Result<String, String> {
+    let data = data_dir(&load_settings());
+    tauri::async_runtime::spawn_blocking(move || {
+        langs::install(&data, &id, &|f| emit(&app, &id, "Downloading", f))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Latest release of each translation; errors are reported per language.
+#[tauri::command]
+async fn check_updates() -> Vec<Result<langs::Release, String>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        langs::PATCHES
+            .iter()
+            .map(|(id, _)| langs::latest(id))
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// This project's releases, from the embedded CHANGELOG.md and, if `online`, GitHub.
+#[tauri::command]
+async fn version_history(online: bool) -> history::History {
+    tauri::async_runtime::spawn_blocking(move || history::history(online))
+        .await
+        .unwrap_or_else(|_| history::history(false))
+}
+
+#[tauri::command]
+fn launch(lang: String) -> Result<u32, String> {
+    let mut settings = load_settings();
+    let data = data_dir(&settings);
+    if !data.join("data.rom").is_file() {
+        return Err("Game data missing. Run setup again.".into());
+    }
+    if langs::installed(&data, &lang).is_none() {
+        return Err("This language is not installed yet.".into());
+    }
+    #[cfg(not(target_os = "android"))]
+    if game_running() {
+        return Err("The game is already running.".into());
+    }
+    // the picked save (the main one if it was deleted meanwhile), and a backup of it when it changed since the last
+    let main = home::get().savedata();
+    let savedata =
+        saves::profile_save(&main, settings.save_profile.as_deref()).unwrap_or_else(|_| {
+            settings.save_profile = None;
+            main.clone()
+        });
+    saves::back_up(&savedata, true)?;
+    let lang_dir = data.join("languages").join(&lang);
+    let mut args: Vec<OsString> = vec![
+        "--assets-dir".into(),
+        data.clone().into(),
+        "--patch-dir".into(),
+        lang_dir.clone().into(),
+        "--exefs".into(),
+        lang_dir.join("exefs").into(),
+        "--savedata".into(),
+        savedata.clone().into(),
+        // one settings file for all the saves
+        "--settings".into(),
+        main.with_file_name("settings.json").into(),
+    ];
+    if settings.fullscreen {
+        args.push("--fullscreen".into());
+    }
+    for dir in mods::enabled(&data, &settings.mods) {
+        args.push("--mod".into());
+        args.push(dir.into());
+    }
+    let id = start_game(&data, &args, settings.debug_logging)?;
+    // the story mods this save is now played with (see `story_check`)
+    let story = mods::story_mods(&data, &settings.mods, || script_hash(&data, &lang));
+    let record = mods::story_record(&savedata);
+    if story.is_empty() {
+        let _ = fs::remove_file(record);
+    } else {
+        let _ = fs::write(record, story);
+    }
+    settings.language = Some(lang);
+    store_settings(&settings)?;
+    Ok(id)
+}
+
+/// Starts shin with `args`. It is a console app: it runs hidden, so its output goes to a log for diagnosing problems.
+#[cfg(not(target_os = "android"))]
+fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32, String> {
+    let shin = find_shin().ok_or("The game (shin) was not found next to the launcher.")?;
+    let logs = data.join("logs");
+    fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
+    use std::{fs::File, process::{Command, Stdio}};
+    let log = File::create(logs.join("shin.log")).map_err(|e| e.to_string())?;
+    let mut cmd = Command::new(&shin);
+    cmd.args(args)
+        .current_dir(shin.parent().unwrap())
+        .env("RUST_LOG", log_filter(debug_logging, "warn"))
+        .stdin(Stdio::null())
+        .stdout(log.try_clone().map_err(|e| e.to_string())?)
+        .stderr(log);
+    setup::no_window(&mut cmd);
+    let child = cmd
+        .spawn()
+        .map_err(|e| format!("Cannot start the game: {e}"))?;
+    let id = child.id();
+    *GAME.lock().unwrap() = Some(child);
+    Ok(id)
+}
+
+/// The game's log filter (`RUST_LOG`): `normal`, or the game's own crates at debug level for the "Debug logging" setting
+fn log_filter(debug_logging: bool, normal: &str) -> String {
+    if debug_logging {
+        format!("{normal},shin=debug,shin_core=debug,shin_video=debug,shin_audio=debug,shin_render=debug,shin_tasks=debug")
+    } else {
+        normal.to_string()
+    }
+}
+
+/// Android: the game is an activity of this app; its command line goes in `launch.txt` (one argument a line) in the
+/// home, where it reads it, and the "Debug logging" setting's filter in `log-filter.txt` (none: its own, `info`). It
+/// writes its own log (`logs/shin.log` in the home).
+#[cfg(target_os = "android")]
+fn start_game(_data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32, String> {
+    let home = &home::get().dir;
+    let lines: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    fs::write(home.join("launch.txt"), lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+    let filter = home.join("log-filter.txt");
+    if debug_logging {
+        fs::write(&filter, log_filter(true, "info")).map_err(|e| e.to_string())?;
+    } else {
+        let _ = fs::remove_file(&filter);
+    }
+    android::start_game()?;
+    Ok(0)
+}
+
+/// Opens a file to read: one the player picked on Android through its descriptor (see `android::content_path`),
+/// else from its path
+pub fn open_picked(path: &Path) -> std::io::Result<std::fs::File> {
+    #[cfg(target_os = "android")]
+    if let Some(file) = android::picked_file(path, false) {
+        return file;
+    }
+    std::fs::File::open(path)
+}
+
+/// Opens a file to replace: one the player picked to save to on Android (opened for writing, emptied), else
+/// created at its path
+pub fn create_picked(path: &Path) -> std::io::Result<std::fs::File> {
+    #[cfg(target_os = "android")]
+    if let Some(file) = android::picked_file(path, true) {
+        return file;
+    }
+    std::fs::File::create(path)
+}
+
+/// A file the player picked, as a path the other commands can open: on Android the picker gives `content://` links
+/// (see `android::content_path`); elsewhere it already is a path.
+#[tauri::command]
+fn picked_path(picked: String, write: bool) -> Result<PathBuf, String> {
+    #[cfg(target_os = "android")]
+    if picked.starts_with("content://") {
+        return android::content_path(&picked, write);
+    }
+    let _ = write;
+    Ok(PathBuf::from(picked))
+}
+
+/// Moves the data folder (rename, or copy + check + delete across drives) and remembers the new place.
+#[tauri::command]
+async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
+    let mut settings = load_settings();
+    let old = data_dir(&settings);
+    if target == old {
+        return Ok(());
+    }
+    if !home::is_empty(&target) {
+        return Err("Choose an empty folder.".into());
+    }
+    if old.is_dir() {
+        let (from, to) = (old.clone(), target.clone());
+        tauri::async_runtime::spawn_blocking(move || {
+            home::move_dir(&from, &to, &|label, f| emit(&app, "move", label, f))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("The game data was not moved. {e}"))?;
+    }
+    settings.data_dir = (target != home::get().dir.join("data")).then_some(target);
+    store_settings(&settings)
+}
+
+/// The Music Box's tracks in `lang`, from the game data.
+#[tauri::command]
+async fn music_tracks(lang: String) -> Result<Vec<music::Track>, String> {
+    let data = data_dir(&load_settings());
+    tauri::async_runtime::spawn_blocking(move || music::tracks(&data, &lang))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// One track's loop points and Ogg Opus stream, as raw bytes (see `music::track`).
+#[tauri::command]
+async fn music_track(lang: String, file: String) -> Result<tauri::ipc::Response, String> {
+    let data = data_dir(&load_settings());
+    let bytes = tauri::async_runtime::spawn_blocking(move || music::track(&data, &lang, &file))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// The music player's own settings (`music.json`).
+#[tauri::command]
+fn music_settings() -> music::Settings {
+    music::Settings::load(&home::get().settings())
+}
+
+#[tauri::command]
+fn save_music_settings(settings: music::Settings) -> Result<(), String> {
+    settings.store(&home::get().settings())
+}
+
+// --- The save manager (see saves.rs) ---
+
+/// The game this launcher started, while it runs: the save is not replaced under it (it would write its own back)
+static GAME: Mutex<Option<Child>> = Mutex::new(None);
+
+fn game_running() -> bool {
+    let mut game = GAME.lock().unwrap();
+    let running = matches!(game.as_mut().map(|child| child.try_wait()), Some(Ok(None)));
+    if !running {
+        *game = None;
+    }
+    running
+}
+
+fn not_while_playing() -> Result<(), String> {
+    if game_running() {
+        return Err("Close the game first.".into());
+    }
+    Ok(())
+}
+
+/// The save file of `profile` (`None`: the main one)
+fn save_of(profile: Option<String>) -> Result<PathBuf, String> {
+    saves::profile_save(&home::get().savedata(), profile.as_deref())
+}
+
+#[tauri::command]
+fn saves_state(profile: Option<String>) -> Result<saves::State, String> {
+    Ok(saves::state(&save_of(profile)?))
+}
+
+/// `None` when there was nothing new to back up
+#[tauri::command]
+fn back_up_save(profile: Option<String>) -> Result<Option<String>, String> {
+    saves::back_up(&save_of(profile)?, false)
+}
+
+#[tauri::command]
+fn restore_save(profile: Option<String>, name: String) -> Result<(), String> {
+    not_while_playing()?;
+    saves::restore(&save_of(profile)?, &name)
+}
+
+/// Replaces a save with a file the player picked (a Switch SAVEDATA), backing up the current one.
+#[tauri::command]
+fn import_save(profile: Option<String>, file: PathBuf) -> Result<(), String> {
+    not_while_playing()?;
+    saves::import(&save_of(profile)?, &file)
+}
+
+/// A save (`name: None`) or one of its backups, to a file the player picked
+#[tauri::command]
+fn export_save(profile: Option<String>, name: Option<String>, to: PathBuf) -> Result<(), String> {
+    saves::export(&save_of(profile)?, name.as_deref(), &to)
+}
+
+#[tauri::command]
+fn delete_backup(profile: Option<String>, name: String) -> Result<(), String> {
+    saves::delete(&save_of(profile)?, &name)
+}
+
+#[tauri::command]
+fn save_profiles() -> Vec<saves::Profile> {
+    saves::profiles(&home::get().savedata())
+}
+
+/// Each returns the profile's name as stored (trimmed); the picked save in launcher.json follows a rename or delete
+#[tauri::command]
+fn create_profile(name: String) -> Result<String, String> {
+    saves::create(&home::get().savedata(), &name)
+}
+
+#[tauri::command]
+fn rename_profile(name: String, to: String) -> Result<String, String> {
+    not_while_playing()?;
+    let new = saves::rename(&home::get().savedata(), &name, &to)?;
+    let mut settings = load_settings();
+    if settings.save_profile.as_deref() == Some(name.as_str()) {
+        settings.save_profile = Some(new.clone());
+        store_settings(&settings)?;
+    }
+    Ok(new)
+}
+
+#[tauri::command]
+fn delete_profile(name: String) -> Result<(), String> {
+    not_while_playing()?;
+    saves::remove(&home::get().savedata(), &name)?;
+    let mut settings = load_settings();
+    if settings.save_profile.as_deref() == Some(name.as_str()) {
+        settings.save_profile = None;
+        store_settings(&settings)?;
+    }
+    Ok(())
+}
+
+/// The mods, each story patch with the installed languages it was made for
+#[tauri::command]
+async fn mods_list() -> Vec<mods::Mod> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let settings = load_settings();
+        let data = data_dir(&settings);
+        // (reading and hashing a script is only worth it when a mod has a story patch)
+        let story = mods::any_story(&data, &settings.mods);
+        let scripts: Vec<(String, String)> = ["en", "enx", "ja"]
+            .into_iter()
+            .filter(|_| story)
+            .filter(|lang| langs::installed(&data, lang).is_some())
+            .filter_map(|lang| Some((lang.to_string(), script_hash(&data, lang)?)))
+            .collect();
+        mods::list(&data, &settings.mods, &scripts)
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// The hash of a language's script, which story patches name (`script_text::script_hash`)
+fn script_hash(data: &Path, lang: &str) -> Option<String> {
+    let script = music::script(data, lang)?;
+    Some(shin_core::format::scenario::script_text::script_hash(&script))
+}
+
+/// A warning when the picked save was last played with other story mods than the ones now on for `lang`
+#[tauri::command]
+async fn story_check(lang: String) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = load_settings();
+        let data = data_dir(&settings);
+        let main = home::get().savedata();
+        let savedata =
+            saves::profile_save(&main, settings.save_profile.as_deref()).unwrap_or(main);
+        let now = mods::story_mods(&data, &settings.mods, || script_hash(&data, &lang));
+        mods::story_warning(&savedata, &now)
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+/// The order and on/off of every mod, top first, as the Mods tab shows them
+#[tauri::command]
+fn save_mods(order: Vec<mods::Entry>) -> Result<(), String> {
+    let mut settings = load_settings();
+    settings.mods = order;
+    store_settings(&settings)
+}
+
+/// Copies a mod from a folder or a `.zip` and puts it on top, turned on; returns its name
+#[tauri::command]
+async fn add_mod(from: PathBuf) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut settings = load_settings();
+        let data = data_dir(&settings);
+        let id = mods::add(&data, &from)?;
+        settings.mods = mods::order(&data, &settings.mods);
+        settings.mods.retain(|e| e.id != id);
+        settings.mods.insert(
+            0,
+            mods::Entry {
+                id: id.clone(),
+                on: true,
+            },
+        );
+        store_settings(&settings)?;
+        Ok(id)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn remove_mod(id: String) -> Result<(), String> {
+    // the game may have its files open
+    not_while_playing()?;
+    let mut settings = load_settings();
+    mods::remove(&data_dir(&settings), &id)?;
+    settings.mods.retain(|e| e.id != id);
+    store_settings(&settings)
+}
+
+/// The mods folder, made if missing, for "Show folder"
+#[tauri::command]
+fn mods_folder() -> Result<PathBuf, String> {
+    let dir = mods::folder(&data_dir(&load_settings()));
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+/// Installs the launcher (this program) and starts the installed copy, which takes over from here.
+#[tauri::command]
+async fn install_program(
+    app: AppHandle,
+    folder: PathBuf,
+    menu: bool,
+    desktop: bool,
+) -> Result<(), String> {
+    let choices = install::Choices {
+        folder,
+        menu,
+        desktop,
+    };
+    let handle = app.clone();
+    let exe = tauri::async_runtime::spawn_blocking(move || {
+        install::install(&choices, &|label, f| emit(&handle, "install", label, f))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    install::start(&exe, &[])?;
+    app.exit(0);
+    Ok(())
+}
+
+/// Removes the installed launcher (once it has exited) and, if asked, the game data, languages, saves and settings.
+#[tauri::command]
+async fn uninstall_program(app: AppHandle, delete_data: bool) -> Result<(), String> {
+    if !install::is_installed() {
+        return Err("Only the installed Open Catbox can uninstall itself.".into());
+    }
+    let home = home::get();
+    if delete_data {
+        home::delete_user_data(home, &data_dir(&load_settings()))?;
+    }
+    // the web view's data: in a portable home, and Tauri's default %LOCALAPPDATA%\<identifier>
+    let webview: Vec<PathBuf> = home
+        .webview()
+        .into_iter()
+        .chain(app.path().app_local_data_dir().ok())
+        .collect();
+    tauri::async_runtime::spawn_blocking(move || install::uninstall(&exe_dir(), &webview))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Downloads the new version through the updater, which checks its signature, and puts it in place. On Windows the
+/// download is the new Setup, run with `--update <folder>`, which waits for this launcher to exit; on Linux and macOS
+/// the updater replaces the AppImage, package or app itself, and the launcher restarts.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("You have the latest version.")?;
+    let mut done = 0;
+    let progress = |chunk: usize, total: Option<u64>| {
+        done += chunk;
+        if let Some(total) = total {
+            let fraction = done as f64 / total.max(1) as f64;
+            emit(&app, "app-update", "Downloading", fraction);
+        }
+    };
+    #[cfg(not(windows))]
+    {
+        update
+            .download_and_install(progress, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        app.restart();
+    }
+    #[cfg(windows)]
+    {
+        let bytes = update
+            .download(progress, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        run_setup_update(&app, &update.version, bytes)
+    }
+}
+
+/// Windows: saves the downloaded Setup and starts it to replace this launcher
+#[cfg(windows)]
+fn run_setup_update(app: &AppHandle, version: &str, bytes: Vec<u8>) -> Result<(), String> {
+    let update_version = version;
+    let dir = std::env::temp_dir().join(format!("OpenCatbox-update-{update_version}"));
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let setup = dir.join("OpenCatbox-Setup.exe");
+    fs::write(&setup, bytes).map_err(|e| format!("Cannot save the update: {e}"))?;
+    // not installed (e.g. Setup run directly): the new Setup shows its install screen instead
+    let args: Vec<OsString> = if install::is_installed() {
+        vec!["--update".into(), exe_dir().into()]
+    } else {
+        vec![]
+    };
+    install::start(&setup, &args)?;
+    app.exit(0);
+    Ok(())
+}
+
+/// The launcher: `main.rs` on PC, and the Android app's entry point (Tauri's mobile entry)
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    if let install::Mode::Update(folder) = start_mode() {
+        install::run_update(folder);
+        return;
+    }
+    // WebKitGTK's DMA-BUF renderer leaves the window blank on many systems (NVIDIA drivers, virtual machines,
+    // WSL); the older path draws everywhere. Set before any thread starts, unless the player chose otherwise
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            // made here ("create": false in tauri.conf.json) so a portable home also holds the WebView2 data
+            let config = app.config().app.windows[0].clone();
+            let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+            if let Some(dir) = home::get().webview() {
+                window = window.data_directory(dir);
+            }
+            window.build()?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_state,
+            save_settings,
+            migrate,
+            check_game_folder,
+            use_game_folder,
+            release_notes,
+            run_setup,
+            install_language,
+            check_updates,
+            version_history,
+            launch,
+            picked_path,
+            move_data_dir,
+            saves_state,
+            back_up_save,
+            restore_save,
+            import_save,
+            export_save,
+            delete_backup,
+            save_profiles,
+            create_profile,
+            rename_profile,
+            delete_profile,
+            mods_list,
+            save_mods,
+            add_mod,
+            remove_mod,
+            mods_folder,
+            story_check,
+            music_tracks,
+            music_track,
+            music_settings,
+            save_music_settings,
+            install_program,
+            uninstall_program,
+            install_update
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running the launcher");
+}

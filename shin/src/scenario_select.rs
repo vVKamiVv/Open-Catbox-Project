@@ -665,11 +665,12 @@ impl ScenarioSelect {
         let y = 1012.0;
         let x = right - width;
         let v = row / 240.0;
-        let mut label = Sprite::new(
-            self.textures.get("help_snrsel"),
-            [x, y, x + width, y + 48.0],
-        )
-        .uv([0.0, v, width / 320.0, v + 0.2]);
+        let uv = [0.0, v, width / 320.0, v + 0.2];
+        let labels = self.textures.get("help_snrsel");
+        if ui::touch_bar::help_entry([glyph], labels, uv, width, color) {
+            return right;
+        }
+        let mut label = Sprite::new(labels, [x, y, x + width, y + 48.0]).uv(uv);
         label.color = color;
         label.draw(pass, ui::builder(), projection);
         let x = x + 2.0 - 48.0;

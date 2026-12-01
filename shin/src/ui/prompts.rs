@@ -3,7 +3,7 @@
 //! into the action it stands for, finds the button or key bound to it, and draws that in the active style: the
 //! game's own glyphs for a Switch pad, glyphs painted here at startup for Xbox and PlayStation pads (by position: the
 //! Switch's A, the east button, is Xbox B and PlayStation ○), and key caps with the key's name in the game's font for
-//! the keyboard. The style is the PC tab's "Button prompts", or with Auto the device used last.
+//! the keyboard. The style is the Advanced tab's "Button prompts", or with Auto the device used last.
 
 use std::{
     cell::RefCell,
@@ -167,7 +167,7 @@ impl PadGlyph {
 }
 
 /// The action a Switch glyph stands for on the screens' key help
-fn action_of(glyph: u8) -> Option<AppAction> {
+pub fn action_of(glyph: u8) -> Option<AppAction> {
     Some(match glyph {
         3 => AppAction::Enter,
         4 => AppAction::Cancel,
@@ -264,11 +264,12 @@ fn resolve(glyph: u8, style: Style, table: &bindings::Table) -> Drawn {
 }
 
 static ATLAS: OnceLock<GpuTexture> = OnceLock::new();
-/// The PC tab's setting (as [`ButtonPrompts`]) and the device used last
+/// The Advanced tab's setting (as [`ButtonPrompts`]) and the device used last
 static MODE: AtomicU8 = AtomicU8::new(0);
 static DEVICE: AtomicU8 = AtomicU8::new(0);
-/// The last gamepad's style, for the Controls screen while the keyboard is in use
-static LAST_PAD: AtomicU8 = AtomicU8::new(1);
+/// The last gamepad's style, for the Controls screen while the keyboard or touch is in use (before any pad: Xbox, on a
+/// phone the Switch's)
+static LAST_PAD: AtomicU8 = AtomicU8::new(if cfg!(target_os = "android") { 0 } else { 1 });
 static TEXT_GENERATION: AtomicU32 = AtomicU32::new(u32::MAX);
 
 thread_local! {
@@ -292,9 +293,16 @@ pub fn init(device: &wgpu::Device, queue: &wgpu::Queue) {
     });
 }
 
+/// [`DEVICE`] while touch is the last input
+const TOUCH: u8 = u8::MAX;
+
 /// The device a button was last pressed on (every frame, from the raw input)
 pub fn set_device(device: InputDevice) {
     let style = match device {
+        InputDevice::Touch => {
+            DEVICE.store(TOUCH, Ordering::Relaxed);
+            return;
+        }
         InputDevice::KeyboardMouse => Style::Keyboard,
         InputDevice::Gamepad(family) => {
             let style = Style::of_family(family);
@@ -312,11 +320,20 @@ pub fn style() -> Style {
         2 => Style::PlayStation,
         3 => Style::Switch,
         4 => Style::Keyboard,
-        _ => Style::ALL[DEVICE.load(Ordering::Relaxed) as usize],
+        // with touch, the last pad's style for what still asks (the prompts themselves are not drawn)
+        _ => match DEVICE.load(Ordering::Relaxed) {
+            TOUCH => Style::ALL[LAST_PAD.load(Ordering::Relaxed) as usize],
+            device => Style::ALL[device as usize],
+        },
     }
 }
 
-/// The pad style: the active one, or while the keyboard is in use the last pad's (Xbox before any)
+/// Touch is the last input: the key help gives way to the touch buttons ([`crate::ui::touch_bar`])
+pub fn touch() -> bool {
+    DEVICE.load(Ordering::Relaxed) == TOUCH
+}
+
+/// The pad style: the active one, or while the keyboard or touch is in use the last pad's
 pub fn pad_style() -> Style {
     match style() {
         Style::Keyboard => Style::ALL[LAST_PAD.load(Ordering::Relaxed) as usize],
@@ -324,7 +341,7 @@ pub fn pad_style() -> Style {
     }
 }
 
-/// Once a frame: takes the PC tab's setting and lays out the key names the bindings now need
+/// Once a frame: takes the Advanced tab's setting and lays out the key names the bindings now need
 pub fn refresh(ctx: &PreRenderContext, font: &Arc<GpuFontLazy>) {
     let mode = match port_settings::get().button_prompts {
         ButtonPrompts::Auto => 0,
@@ -368,6 +385,9 @@ pub fn draw(
     rect: [f32; 4],
     color: FloatColor4,
 ) {
+    if touch() {
+        return;
+    }
     let drawn = resolve(glyph, style(), &bindings::table());
     draw_drawn(pass, builder, transform, keys, drawn, rect, color);
 }
