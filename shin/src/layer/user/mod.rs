@@ -212,48 +212,52 @@ impl UserLayer {
                 // 2 `MurdererLayer` (the culprit game), 3 `LastLayer`; main8 loads each
                 let (kind, param, ..): TypedNumberArray = lower_number_array(params);
                 match kind {
-                    0 => {
-                        let textures = asset_server
-                            .load::<QuizTextures, _>(crate::asset::asset_paths::QUIZ)
-                            .await
-                            .expect("Failed to load quiz.txa");
-                        QuizLayer::new(textures, param as u32).into()
-                    }
-                    1 => {
-                        let assets = asset_server
-                            .load::<CakeAssets, _>(crate::asset::asset_paths::CAKE)
-                            .await
-                            .expect("Failed to load cake.txa");
-                        CakeLayer::new(assets).into()
-                    }
-                    3 => {
-                        let textures = asset_server
-                            .load::<LastTextures, _>(crate::asset::asset_paths::LAST)
-                            .await
-                            .expect("Failed to load last.txa");
-                        LastLayer::new(textures).into()
-                    }
+                    // a minigame whose files won't load is left empty; QUIZ then answers 0, as the original does
+                    // with no minigame there
+                    0 => match asset_server
+                        .load::<QuizTextures, _>(crate::asset::asset_paths::QUIZ)
+                        .await
+                    {
+                        Ok(textures) => QuizLayer::new(textures, param as u32).into(),
+                        Err(e) => empty_for(crate::asset::asset_paths::QUIZ, e),
+                    },
+                    1 => match asset_server
+                        .load::<CakeAssets, _>(crate::asset::asset_paths::CAKE)
+                        .await
+                    {
+                        Ok(assets) => CakeLayer::new(assets).into(),
+                        Err(e) => empty_for(crate::asset::asset_paths::CAKE, e),
+                    },
+                    3 => match asset_server
+                        .load::<LastTextures, _>(crate::asset::asset_paths::LAST)
+                        .await
+                    {
+                        Ok(textures) => LastLayer::new(textures).into(),
+                        Err(e) => empty_for(crate::asset::asset_paths::LAST, e),
+                    },
                     2 => {
                         let load = |path: String| async move {
                             asset_server
                                 .load::<NamedTextures, _>(&path)
                                 .await
-                                .unwrap_or_else(|e| panic!("Failed to load {path}: {e:?}"))
+                                .map_err(|e| e.context(path))
                         };
-                        let mut busts = Vec::new();
-                        for name in MurdererAssets::bust_names() {
-                            busts.push((name, load(format!("/chars/m_{name}.txa")).await));
+                        let assets = async {
+                            let mut busts = Vec::new();
+                            for name in MurdererAssets::bust_names() {
+                                busts.push((name, load(format!("/chars/m_{name}.txa")).await?));
+                            }
+                            anyhow::Ok(MurdererAssets {
+                                fonts: crate::adv::assets::AdvFonts::load(asset_server).await?,
+                                textures: load(crate::asset::asset_paths::MURDERER.to_string()).await?,
+                                system: load(crate::asset::asset_paths::SYSTEX.to_string()).await?,
+                                busts,
+                            })
+                        };
+                        match assets.await {
+                            Ok(assets) => MurdererLayer::new(Arc::new(assets), param).into(),
+                            Err(e) => empty_for("the culprit game", e),
                         }
-                        let fonts = crate::adv::assets::AdvFonts::load(asset_server)
-                            .await
-                            .expect("Failed to load the fonts");
-                        let assets = MurdererAssets {
-                            fonts,
-                            textures: load(crate::asset::asset_paths::MURDERER.to_string()).await,
-                            system: load(crate::asset::asset_paths::SYSTEX.to_string()).await,
-                            busts,
-                        };
-                        MurdererLayer::new(Arc::new(assets), param).into()
                     }
                     _ => {
                         // the loader builds nothing for other kinds

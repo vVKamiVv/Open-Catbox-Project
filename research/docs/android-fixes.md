@@ -107,6 +107,12 @@ Not planned: vibration (the original has none) and anything that changes the gam
   as they move (`PictureBox::pinch`); let go within 5% of fit, the picture snaps to fit. Zoom (X or its button)
   goes back to fit or 1:1. A second finger cancels the first finger's tap, as in the original
   (`shin/src/ui/gesture.rs`).
+- **Pinch zoom in the Character Box viewer:** done. Two fingers zoom the scene about their middle, from 1x up to 2x,
+  and move it with them (`CharacterBox::pinch`); let go within 5% of 1x, it springs back, and closing the viewer
+  resets it. Not yet tested on a phone.
+- **Quick save and quick load by touch:** done. In the story, wherever the system menu could open, the touch bar
+  offers Quick save and Quick load buttons (`Adv::offer_quick_buttons`; engine-internals §14). Not yet tested on a
+  phone.
 - **The title's Start skipped its curtain wipe:** done. A scene fade counted the time of its first update, which is
   mostly the next screen's loading (about 750 ms on a phone), so the 60-frame wipe into the scenario select ended
   in one step. The fade now starts counting on its second update (`App::update`).

@@ -52,7 +52,7 @@ const MOVE_QUESTION: EngineText =
     EngineText(0x7100162fd0, "Move this bookmark to the current page?");
 const PLACE_QUESTION: EngineText =
     EngineText(0x7100162147, "Place this bookmark on the current page?");
-const LOAD_QUESTION: EngineText = EngineText(0x7100162c2a, "Continue reading from this bookmark?");
+pub(crate) const LOAD_QUESTION: EngineText = EngineText(0x7100162c2a, "Continue reading from this bookmark?");
 const DELETE_QUESTION: EngineText = EngineText(0x7100162c58, "Remove this bookmark?");
 const UNUSED: EngineText = EngineText(0x710015f8f8, "Unused bookmark");
 /// The same in every language (the IPS leaves it alone)

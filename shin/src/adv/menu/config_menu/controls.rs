@@ -53,6 +53,7 @@ const ROWS: &[(AppAction, Text)] = &[
         AppAction::Save,
         Text("Save (gallery / quick save)", "保存・クイックセーブ"),
     ),
+    (AppAction::QuickLoad, Text("Quick load", "クイックロード")),
     (AppAction::RollBack, Text("Roll back", "ロールバック")),
     (AppAction::PageUp, Text("Page up", "ページアップ")),
     (AppAction::PageDown, Text("Page down", "ページダウン")),

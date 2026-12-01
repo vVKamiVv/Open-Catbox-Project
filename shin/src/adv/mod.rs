@@ -156,6 +156,8 @@ pub struct Adv {
     load_request: Option<(GameDataEntry, bool)>,
     /// Where the jump dialog on screen goes if confirmed
     pending_jump: Option<GameDataEntry>,
+    /// Port-only: the quick save's and quick load's touch bar labels, made the first time touch is used
+    quick_labels: Option<[Arc<crate::ui::serif::UiText>; 2]>,
     /// Frames until EXIT leaves for the title
     exit_wait: Option<f32>,
 }
@@ -211,6 +213,7 @@ impl Adv {
             exit_to_title: false,
             load_request: None,
             pending_jump: None,
+            quick_labels: None,
             exit_wait: None,
         }
     }
@@ -268,6 +271,47 @@ impl Adv {
             1,
         ));
         self.tasks.push(Box::new(dialog));
+    }
+
+    /// Port-only: the last save point goes to the slot the save menu would open at, and the file is written under the
+    /// game's own "Writing save data" notice
+    fn quick_save(&mut self, context: &mut UpdateContext) {
+        let slot = (self.vm_state.global.save_menu_position as usize).min(99);
+        self.save_to_slot(slot);
+        let notice = SaveNotice::new(context.pre_render, &self.adv_state.menu_assets, None);
+        self.tasks.push(Box::new(notice));
+    }
+
+    /// Port-only: asks the save menu's question, then loads the slot it would open at (an error sound when it is empty)
+    fn quick_load(&mut self, context: &mut UpdateContext) {
+        let global = &self.vm_state.global;
+        let Some(data) = &global.manual_save_slots[(global.save_menu_position as usize).min(99)] else {
+            play_sys_se(&self.adv_state.audio_manager, context.asset_server, "error", Default::default());
+            return;
+        };
+        self.pending_jump = Some(data.entry.clone());
+        let dialog = JumpDialog::new(Dialog::yes_no(
+            context.pre_render,
+            &self.adv_state.menu_assets,
+            &menu::save_menu::LOAD_QUESTION.get(),
+            1,
+        ));
+        self.tasks.push(Box::new(dialog));
+    }
+
+    /// Port-only: with touch, quick save and quick load are offered in the touch bar while the menu keys would work
+    fn offer_quick_buttons(&self) {
+        let open = !self.script_exited
+            && self.load.is_none()
+            && self.load_request.is_none()
+            && self.adv_state.skip_auto == 0
+            && self.modes_allowed();
+        if let (true, Some([save_label, load_label])) = (open, &self.quick_labels) {
+            let white = shin_core::primitives::color::FloatColor4::WHITE;
+            for (action, label) in [(AppAction::Save, save_label), (AppAction::QuickLoad, load_label)] {
+                ui::touch_bar::offer(action, ui::touch_bar::Label::Text(label.clone()), white);
+            }
+        }
     }
 
     /// B inside an event (`0x710000f600`): the look-ahead to the event's end, and the screen rebuilt there
@@ -722,6 +766,9 @@ impl Adv {
 
     #[tracing::instrument(skip_all)]
     pub fn render(&self, pass: &mut RenderPass) {
+        if ui::touch_bar::active() {
+            self.offer_quick_buttons();
+        }
         self.adv_state.render(pass);
         for task in &self.tasks {
             task.render(pass);
@@ -850,6 +897,14 @@ impl Adv {
                     self.open_hidden_window();
                     return;
                 }
+                if state[AppAction::Save].is_clicked {
+                    self.quick_save(context);
+                    return;
+                }
+                if state[AppAction::QuickLoad].is_clicked {
+                    self.quick_load(context);
+                    return;
+                }
             }
         }
         // a flick faster than 20 px a frame not begun on the touch buttons (`0x7100015f40`): within 30 degrees of
@@ -912,6 +967,96 @@ impl Adv {
         }
     }
 
+    /// `0x7100014f50`: a finished line is marked read (by the script's id - 1)
+    fn mark_finished_read(&mut self) {
+        if let Some(id) = self.adv_state.message_layer_mut().take_finished() {
+            if let Some(index) = id.0.checked_sub(1) {
+                self.vm_state
+                    .global
+                    .save_vectors
+                    .seen_messages
+                    .add(index as usize);
+            }
+        }
+    }
+
+    /// Fast-forwards the scene's layers by one skip step
+    fn fast_forward_layers(&mut self) {
+        self.adv_state.root_layer_group_mut().fast_forward();
+        if let Some(back_layer_group) = &mut self.adv_state.back_layer_group {
+            back_layer_group.fast_forward();
+        }
+    }
+
+    /// Runs the script until a command yields, the script exits or a menu pauses it
+    fn run_script(
+        &mut self,
+        context: &mut UpdateContext,
+        fast_forward_button_held: bool,
+        mut result: CommandResult,
+    ) {
+        // while the system menu is up the script waits (`ADV+0x474`)
+        while !self.script_exited && self.pause_count == 0 {
+            // check the fast-forward breakpoint; delete if hit
+            if self
+                .fast_forward_to_bp
+                .as_mut()
+                .is_some_and(|bp| bp.update())
+            {
+                debug!("Fast-forward breakpoint hit, stopping the FF");
+                self.fast_forward_to_bp = None;
+            }
+
+            let is_fast_forwarding = self.is_fast_forwarding(fast_forward_button_held);
+            // only debug fast-forwarding picks choices itself; it can end mid-frame at its breakpoint
+            self.adv_state.auto_choose = self.fast_forward_to_bp.is_some()
+                || self.capture.as_ref().is_some_and(CaptureTargets::is_seeking);
+
+            // TODO: maybe yield if spent too much time in this loop?
+            let runtime_command = if let Some(command) = &mut self.current_command {
+                match command.update(
+                    context,
+                    &self.scenario,
+                    &mut self.vm_state,
+                    &mut self.adv_state,
+                    is_fast_forwarding,
+                ) {
+                    None => break,
+                    Some(result) => {
+                        self.current_command = None;
+                        self.scripter.run(result).expect("scripter run failed")
+                    }
+                }
+            } else {
+                self.scripter.run(result).expect("scripter run failed")
+            };
+
+            if let (Some(capture), RuntimeCommand::MSGSET(msgset)) =
+                (&mut self.capture, &runtime_command)
+            {
+                capture.on_line(msgset.msg_id.0);
+            }
+
+            match command::apply_command_state_and_start(
+                runtime_command,
+                context,
+                &self.scenario,
+                &mut self.vm_state,
+                &mut self.adv_state,
+            ) {
+                CommandStartResult::Continue(r) => result = r,
+                CommandStartResult::Yield(executing_command) => {
+                    self.current_command = Some(executing_command);
+                }
+                CommandStartResult::Exit => {
+                    info!("Script reached EXIT at {:?}", self.scripter.position());
+                    self.script_exited = true;
+                    self.exit_wait = Some(30.0);
+                }
+            }
+        }
+    }
+
     pub fn update(
         &mut self,
         context: &mut UpdateContext,
@@ -933,6 +1078,19 @@ impl Adv {
         //         .advance();
         // }
 
+        if self.quick_labels.is_none() && ui::touch_bar::active() {
+            let font = &self.adv_state.menu_assets.system_font;
+            let label = |text| {
+                Arc::new(crate::ui::serif::UiText::new(
+                    context.pre_render,
+                    font,
+                    text,
+                    crate::export::HELP_STYLE,
+                    30.0,
+                ))
+            };
+            self.quick_labels = Some([label("Quick save"), label("Quick load")]);
+        }
         self.update_show_chars(context);
         // a task in the pool takes the input; the ADV's buttons only work without one (`0x7100011ea0`)
         let task_has_input = self.update_tasks(context, &input_state, pointer);
@@ -950,24 +1108,25 @@ impl Adv {
             self.adv_state.message_layer_mut().request_autoplay();
         }
 
+        // the original skips once a frame at 60 Hz: above 60 fps the player's skip moves on once a 60 Hz frame on
+        // average (a step's surplus carries over as a negative remainder), below it several steps run in one update
+        // (two at 30 fps); debug seeking (`--fast-forward-to`, captures) steps once every update
+        let mut skip_steps = 0;
         if self.is_fast_forwarding(fast_forward_button_held) {
-            // the original skips once a frame at 60 Hz: above 60 fps the player's skip moves on once a 60 Hz frame
-            // on average (a step's surplus carries over as a negative remainder); debug seeking
-            // (`--fast-forward-to`, captures) every update.
-            // shortcut: below 60 fps it moves on once a frame (30 steps a second at 30 fps), as the script runs once
-            // an update; matching 60 steps there would need the script stepped several times in one update
             self.skip_ticks += context.delta_ticks.as_f32();
             let seeking = self.fast_forward_to_bp.is_some()
                 || self
                     .capture
                     .as_ref()
                     .is_some_and(CaptureTargets::is_seeking);
-            if seeking || self.skip_ticks >= 0.75 {
+            if seeking {
+                skip_steps = 1;
                 self.skip_ticks = (self.skip_ticks - 1.0).min(0.0);
-                self.adv_state.root_layer_group_mut().fast_forward();
-                if let Some(back_layer_group) = &mut self.adv_state.back_layer_group {
-                    back_layer_group.fast_forward();
-                }
+            } else {
+                skip_steps = take_skip_steps(&mut self.skip_ticks);
+            }
+            if skip_steps > 0 {
+                self.fast_forward_layers();
             }
         }
 
@@ -1030,66 +1189,22 @@ impl Adv {
             }
         }
 
-        // while the system menu is up the script waits (`ADV+0x474`)
-        while !self.script_exited && self.pause_count == 0 {
-            // check the fast-forward breakpoint; delete if hit
-            if self
-                .fast_forward_to_bp
-                .as_mut()
-                .is_some_and(|bp| bp.update())
-            {
-                debug!("Fast-forward breakpoint hit, stopping the FF");
-                self.fast_forward_to_bp = None;
-            }
-
-            let is_fast_forwarding = self.is_fast_forwarding(fast_forward_button_held);
-            // only debug fast-forwarding picks choices itself; it can end mid-frame at its breakpoint
-            self.adv_state.auto_choose = self.fast_forward_to_bp.is_some()
-                || self.capture.as_ref().is_some_and(CaptureTargets::is_seeking);
-
-            // TODO: maybe yield if spent too much time in this loop?
-            let runtime_command = if let Some(command) = &mut self.current_command {
-                match command.update(
-                    context,
-                    &self.scenario,
-                    &mut self.vm_state,
-                    &mut self.adv_state,
-                    is_fast_forwarding,
-                ) {
-                    None => break,
-                    Some(result) => {
-                        self.current_command = None;
-                        self.scripter.run(result).expect("scripter run failed")
-                    }
-                }
-            } else {
-                self.scripter.run(result).expect("scripter run failed")
-            };
-
-            if let (Some(capture), RuntimeCommand::MSGSET(msgset)) =
-                (&mut self.capture, &runtime_command)
-            {
-                capture.on_line(msgset.msg_id.0);
-            }
-
-            match command::apply_command_state_and_start(
-                runtime_command,
-                context,
-                &self.scenario,
-                &mut self.vm_state,
-                &mut self.adv_state,
-            ) {
-                CommandStartResult::Continue(r) => result = r,
-                CommandStartResult::Yield(executing_command) => {
-                    self.current_command = Some(executing_command);
-                }
-                CommandStartResult::Exit => {
-                    info!("Script reached EXIT at {:?}", self.scripter.position());
-                    self.script_exited = true;
-                    self.exit_wait = Some(30.0);
-                }
-            }
+        // the script sees each step's share of the frame, so waits keep real time while several steps run
+        let frame_ticks = context.delta_ticks;
+        if skip_steps > 1 {
+            context.delta_ticks = Ticks::from_f32(frame_ticks.as_f32() / skip_steps as f32);
         }
+        self.run_script(context, fast_forward_button_held, result);
+        for _ in 1..skip_steps {
+            // the message layer keeps one finished line, so each step's is marked before the next can replace it
+            self.mark_finished_read();
+            // a step can end the skip (an unread line, a choice); the rest of the frame then runs unskipped
+            if self.is_fast_forwarding(fast_forward_button_held) {
+                self.fast_forward_layers();
+            }
+            self.run_script(context, fast_forward_button_held, CommandResult::None);
+        }
+        context.delta_ticks = frame_ticks;
 
         self.adv_state.update(context);
 
@@ -1139,16 +1254,7 @@ impl Adv {
             .touch_buttons
             .update(context.delta_ticks.as_f32(), enabled, running, pointer.held);
 
-        // `0x7100014f50`: a finished line is marked read (by the script's id - 1)
-        if let Some(id) = self.adv_state.message_layer_mut().take_finished() {
-            if let Some(index) = id.0.checked_sub(1) {
-                self.vm_state
-                    .global
-                    .save_vectors
-                    .seen_messages
-                    .add(index as usize);
-            }
-        }
+        self.mark_finished_read();
 
         if let Some(capture) = &mut self.capture {
             // a question line before a choice does not wait for a click: the menu waits instead
@@ -1570,6 +1676,50 @@ auto {}  skip {}  skipping {}",
 /// The bits of [`AdvState::skip_auto`]
 const AUTO: u8 = 1;
 const SKIP: u8 = 2;
+/// Skip steps one update may run (15 fps still skips at the original's 60 steps a second)
+const MAX_SKIP_STEPS: u32 = 4;
+
+/// The skip steps the 60 Hz frames in `ticks` are due, capped so a long hitch (a load) doesn't skip a whole scene at
+/// once; a step's surplus carries over as a negative remainder
+fn take_skip_steps(ticks: &mut f32) -> u32 {
+    let mut steps = 0;
+    while *ticks >= 0.75 && steps < MAX_SKIP_STEPS {
+        steps += 1;
+        *ticks -= 1.0;
+    }
+    if steps > 0 {
+        *ticks = ticks.min(0.0);
+    }
+    steps
+}
+
+#[cfg(test)]
+mod skip_tests {
+    use super::take_skip_steps;
+
+    /// Steps taken over one second of frames at `fps`
+    fn steps_per_second(fps: f32) -> u32 {
+        let mut ticks = 0.0;
+        (0..fps as u32)
+            .map(|_| {
+                ticks += 60.0 / fps;
+                take_skip_steps(&mut ticks)
+            })
+            .sum()
+    }
+
+    #[test]
+    fn skips_sixty_steps_a_second_at_any_frame_rate() {
+        for fps in [15.0, 30.0, 60.0, 120.0, 144.0, 240.0] {
+            let steps = steps_per_second(fps);
+            assert!((55..=60).contains(&steps), "{fps} fps: {steps} steps");
+        }
+        // a hitch of a second runs four steps, not sixty
+        let mut ticks = 60.0;
+        assert_eq!(take_skip_steps(&mut ticks), 4);
+        assert_eq!(ticks, 0.0);
+    }
+}
 
 /// Contains all the state of the ADV system NOT pertaining to the VM
 ///
