@@ -223,7 +223,10 @@ impl super::H264DecoderTrait for SpawnFfmpegH264Decoder {
         trace!("Reading frame from ffmpeg...");
         match self.frame_receiver.next() {
             Some(frame) => {
-                let timing = self.frame_timing_receiver.recv().unwrap();
+                let timing = self
+                    .frame_timing_receiver
+                    .recv()
+                    .context("ffmpeg gave more pictures than the movie has")?;
 
                 self.frame_size = Some(*frame.size());
                 // TODO: this causes an extra avoidable copy. Should ideally be integrated into the y4m parser

@@ -129,7 +129,7 @@ impl<S: Read + Seek> Mp4<S> {
         let audio_track = audio_track_id
             .map(|audio_track_id| {
                 Mp4TrackReader::new(reader.clone(), audio_track_id)
-                    .context("Opening mp4 video track")
+                    .context("Opening mp4 audio track")
             })
             .transpose()?;
 

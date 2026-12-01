@@ -266,7 +266,11 @@ impl MediaCodecH264Decoder {
             let micros = info.presentation_time_us().max(0) as u64;
             self.output_done = flags & BUFFER_FLAG_END_OF_STREAM != 0;
             let frame = (len > 0).then(|| {
-                let data = &buffer.buffer()[offset.max(0) as usize..][..len as usize];
+                let (offset, len) = (offset.max(0) as usize, len as usize);
+                // a range past the buffer is the driver's mistake: an error, not a panic
+                let data = buffer.buffer().get(offset..offset + len).with_context(|| {
+                    format!("MediaCodec: picture at {offset}+{len} past its buffer")
+                })?;
                 self.layout.to_nv12(data, self.size)
             });
             self.codec

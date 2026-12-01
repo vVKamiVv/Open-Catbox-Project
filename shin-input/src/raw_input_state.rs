@@ -179,6 +179,10 @@ impl RawInputAccumulator {
     /// A controller's sticks, triggers and hat on Android (the patched winit sends them as device events, by
     /// Android's axis numbers)
     pub fn on_device_event(&mut self, device_id: DeviceId, event: &DeviceEvent) {
+        // elsewhere winit's `Motion` is the mouse's raw movement (axes 0 and 1), which would move the left stick
+        if cfg!(not(target_os = "android")) {
+            return;
+        }
         let &DeviceEvent::Motion { axis, value } = event else {
             return;
         };
@@ -273,6 +277,12 @@ impl RawInputAccumulator {
             }
             WindowEvent::Focused(false) => {
                 state.keyboard.clear();
+                // fingers lifted while the window is away never report it, and a stuck finger would block touch
+                if self.finger.take().is_some() {
+                    state.mouse.buttons[MouseButton::Left] = false;
+                }
+                self.second = None;
+                state.pinch = None;
             }
             WindowEvent::Touch(touch) => {
                 let position = vec2(touch.location.x as f32, touch.location.y as f32);
@@ -331,7 +341,7 @@ impl RawInputAccumulator {
                 state.last_device = InputDevice::KeyboardMouse;
                 if amount > 0.0 {
                     state.mouse.buttons[MouseButton::WheelUp] = true;
-                } else {
+                } else if amount < 0.0 {
                     state.mouse.buttons[MouseButton::WheelDown] = true;
                 }
                 state.mouse.scroll_amount = amount;
