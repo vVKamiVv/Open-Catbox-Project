@@ -74,7 +74,7 @@ impl BgmPlayer {
         if self.current_id == Some(id) {
             if let Some(handle) = self.current_bgm.as_mut() {
                 if handle.get_wait_status().contains(AudioWaitStatus::PLAYING) {
-                    handle.set_volume(volume, fade_in).unwrap();
+                    let _ = handle.set_volume(volume, fade_in);
                     return false;
                 }
             }
@@ -93,7 +93,7 @@ impl BgmPlayer {
         let handle = self.audio_manager.play(kira_data);
 
         if let Some(mut old_handle) = self.current_bgm.take() {
-            old_handle.stop(at_least_4_frames(fade_in)).unwrap();
+            let _ = old_handle.stop(at_least_4_frames(fade_in));
         }
 
         self.current_bgm = Some(handle);
@@ -102,7 +102,7 @@ impl BgmPlayer {
 
     pub fn set_volume(&mut self, volume: Volume, tween: Tween) {
         if let Some(handle) = self.current_bgm.as_mut() {
-            handle.set_volume(volume, tween).unwrap();
+            let _ = handle.set_volume(volume, tween);
         } else {
             warn!("Tried to set volume of BGM, but no BGM is currently playing");
         }
@@ -124,7 +124,7 @@ impl BgmPlayer {
     pub fn stop(&mut self, fade_out: Tween) {
         self.current_id = None;
         if let Some(mut handle) = self.current_bgm.take() {
-            handle.stop(at_least_4_frames(fade_out)).unwrap();
+            let _ = handle.stop(at_least_4_frames(fade_out));
         } else {
             warn!("Tried to stop BGM, but no BGM is currently playing");
         }

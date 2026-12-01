@@ -44,8 +44,8 @@ impl OverlayManager {
                     noninteractive: WidgetVisuals {
                         bg_fill: from_gray(248),
                         weak_bg_fill: from_gray(248),
-                        bg_stroke: Stroke::new(1.0, from_gray(190)), // separators, indentation lines
-                        fg_stroke: Stroke::new(1.0, Color32::from_gray(180)), // normal text color
+                        bg_stroke: Stroke::new(1.0f32, from_gray(190)), // separators, indentation lines
+                        fg_stroke: Stroke::new(1.0f32, Color32::from_gray(180)), // normal text color
                         corner_radius: CornerRadius::same(2),
                         expansion: 0.0,
                     },
@@ -53,31 +53,31 @@ impl OverlayManager {
                         bg_fill: from_gray(230), // button background
                         weak_bg_fill: from_gray(230),
                         bg_stroke: Default::default(),
-                        fg_stroke: Stroke::new(1.0, Color32::from_gray(180)), // button text
+                        fg_stroke: Stroke::new(1.0f32, Color32::from_gray(180)), // button text
                         corner_radius: CornerRadius::same(2),
                         expansion: 0.0,
                     },
                     hovered: WidgetVisuals {
                         bg_fill: from_gray(220),
                         weak_bg_fill: from_gray(220),
-                        bg_stroke: Stroke::new(1.0, from_gray(105)), // e.g. hover over window edge or button
-                        fg_stroke: Stroke::new(1.5, Color32::BLACK),
+                        bg_stroke: Stroke::new(1.0f32, from_gray(105)), // e.g. hover over window edge or button
+                        fg_stroke: Stroke::new(1.5f32, Color32::BLACK),
                         corner_radius: CornerRadius::same(3),
                         expansion: 1.0,
                     },
                     active: WidgetVisuals {
                         bg_fill: from_gray(165),
                         weak_bg_fill: from_gray(165),
-                        bg_stroke: Stroke::new(1.0, from_gray(255)),
-                        fg_stroke: Stroke::new(2.0, Color32::BLACK),
+                        bg_stroke: Stroke::new(1.0f32, from_gray(255)),
+                        fg_stroke: Stroke::new(2.0f32, Color32::BLACK),
                         corner_radius: CornerRadius::same(2),
                         expansion: 1.0,
                     },
                     open: WidgetVisuals {
                         bg_fill: from_gray(220),
                         weak_bg_fill: from_gray(220),
-                        bg_stroke: Stroke::new(1.0, from_gray(160)),
-                        fg_stroke: Stroke::new(1.0, Color32::BLACK),
+                        bg_stroke: Stroke::new(1.0f32, from_gray(160)),
+                        fg_stroke: Stroke::new(1.0f32, Color32::BLACK),
                         corner_radius: CornerRadius::same(2),
                         expansion: 0.0,
                     },

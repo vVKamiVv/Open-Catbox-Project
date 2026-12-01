@@ -111,7 +111,8 @@ impl PortSettings {
                 WindowMode::Exclusive if cfg!(not(windows)) => shin_window::WindowMode::Borderless,
                 WindowMode::Exclusive => shin_window::WindowMode::Exclusive,
             },
-            size: (self.window_size[0], self.window_size[1]),
+            // a hand-edited 0 x 0 would leave the window nothing to draw to
+            size: (self.window_size[0].max(640), self.window_size[1].max(360)),
             vsync: self.vsync,
             frame_cap: (self.frame_cap > 0).then_some(self.frame_cap),
             // a hand-edited file cannot ask for absurd sizes
