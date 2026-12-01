@@ -89,6 +89,19 @@ impl ReplayMenu {
         }
     }
 
+    /// `0x710008eb80`: episode `index` picked and zoomed in, as a loaded scene shows it
+    pub fn restore(&mut self, index: usize) {
+        self.cursor = index;
+        self.state = State::Answered;
+        for (i, item) in self.items.iter_mut().enumerate() {
+            item.highlight
+                .fast_forward_to(if i == index { 1.0 } else { 0.0 });
+            item.flash.fast_forward_to(0.0);
+        }
+        self.back_flash.fast_forward_to(0.0);
+        self.zoom.fast_forward_to(1.0);
+    }
+
     pub fn update(&mut self, delta: Ticks, shared: &mut Shared) -> Option<Handover> {
         let mut handover = None;
         if self.state == State::Picked && self.items[self.cursor].flash.is_idle() {

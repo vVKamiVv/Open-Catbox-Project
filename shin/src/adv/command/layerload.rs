@@ -129,7 +129,7 @@ impl StartableCommand for command::runtime::LAYERLOAD {
             state.layer_type = Some(self.layer_type);
             state.params = self.params;
             if self.layer_type == LayerType::Quiz {
-                state.is_interation_completed = false;
+                state.quiz_answer = None;
             }
             if info.already_the_same {
                 state.layer_load_counter = layers.layer_load_counter;

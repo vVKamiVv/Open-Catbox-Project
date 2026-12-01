@@ -132,6 +132,28 @@ impl Select {
         }
     }
 
+    /// `0x7100099790`: the answer given, 0 the right culprits (marked, Battler pointing) or another wrong answer (none
+    /// marked, Battler troubled), with the cursor on Confirm
+    pub fn restore(&mut self, index: usize) {
+        for (i, (node, item)) in NODES.iter().zip(&mut self.items).enumerate() {
+            let confirm = node.id == CONFIRM;
+            if confirm {
+                self.cursor = i;
+            }
+            item.highlight
+                .fast_forward_to(if confirm { 1.0 } else { 0.0 });
+            item.flash.fast_forward_to(0.0);
+            item.checked = index == 0 && !confirm && node.culprit;
+        }
+        self.pose = if index == 0 {
+            Pose::Pointing
+        } else {
+            Pose::Troubled
+        };
+        self.white.fast_forward_to(0.0);
+        self.back_flash.fast_forward_to(0.0);
+    }
+
     /// Exactly the culprits are marked (`0x7100099cf0`)
     fn is_correct(&self) -> bool {
         NODES

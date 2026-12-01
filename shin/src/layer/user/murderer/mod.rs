@@ -347,6 +347,30 @@ impl Minigame for MurdererLayerImpl {
     fn take_sounds(&mut self) -> Vec<&'static str> {
         std::mem::take(&mut self.shared.sounds)
     }
+
+    /// `0x710009b700`: opens the screen the answer came from, showing it: 0-5 an episode (ReplayMenu), 6-26 a hint
+    /// (HintMenu), 27-48 the culprits named (Select); anything else leaves the top menu
+    fn restore(&mut self, answer: i32) {
+        let screen = match answer {
+            0..=5 => {
+                let mut menu = ReplayMenu::new();
+                menu.restore(answer as usize);
+                Screen::Replay(menu)
+            }
+            6..=26 => {
+                let mut menu = HintMenu::new(self.shared.param);
+                menu.restore(answer as usize - 6);
+                Screen::Hint(menu)
+            }
+            27..=48 => {
+                let mut select = Select::new();
+                select.restore(answer as usize - 27);
+                Screen::Select(select)
+            }
+            _ => return,
+        };
+        self.screen = screen;
+    }
 }
 
 pub type MurdererLayer = NewDrawableLayerWrapper<MurdererLayerImpl>;

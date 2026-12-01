@@ -1,11 +1,12 @@
 //! Builds the scene of a loaded save from the scene model the replay left (`ADV::SceneLoader`, `0x7100019ea0`
 //! state 1): the layers and plane masks (loaded in the background, like LAYERLOAD and MASKLOAD), the properties of
-//! every layer group, the BGM and the looping sound effects. Nothing animates in: the values are set at once.
+//! every layer group, the BGM, the looping sound effects, and the answer a minigame gave. Nothing animates in: the
+//! values are set at once.
 //!
 //! The layer part also builds the save screens' thumbnails (`ThumbMaker`), on a screen layer of their own.
 //!
-//! shortcut: the original also cross-fades from the previous screen (0.3 s), restores the message box style and a
-//! minigame's answer; the port starts on a black screen and skips the rest.
+//! shortcut: the original also cross-fades from the previous screen (0.3 s) and restores the message box style; the
+//! port starts on a black screen and skips the rest.
 
 use std::sync::Arc;
 
@@ -30,6 +31,7 @@ struct PendingLayer {
     layerbank: LayerbankId,
     layer_id: LayerId,
     properties: LayerPropertiesState,
+    quiz_answer: Option<i32>,
     task: AsyncTask<UserLayer>,
 }
 
@@ -46,8 +48,8 @@ pub struct LayerRestore {
 }
 
 impl LayerRestore {
-    /// Sets the screen's, page's and planes' properties at once and starts loading the layers and masks; movies are
-    /// left out when `with_movies` is false (a thumbnail must not start their sound)
+    /// Sets the screen's, page's and planes' properties at once and starts loading the layers and masks; a thumbnail
+    /// (`for_scene` false) leaves out movies, which would start their sound, and minigame answers, as `ThumbMaker` does
     pub fn start(
         device: &wgpu::Device,
         asset_server: &Arc<AssetServer>,
@@ -55,7 +57,7 @@ impl LayerRestore {
         scenario: &Arc<Scenario>,
         model: &LayersState,
         screen: &mut ScreenLayer,
-        with_movies: bool,
+        for_scene: bool,
     ) -> Self {
         model.screen_layer.restore(screen.properties_mut());
         let page = screen.page_layer_mut();
@@ -87,7 +89,7 @@ impl LayerRestore {
             let Some(layer_type) = state.layer_type else {
                 continue;
             };
-            if layer_type == LayerType::Movie && !with_movies {
+            if layer_type == LayerType::Movie && !for_scene {
                 continue;
             }
             let device = device.clone();
@@ -104,6 +106,7 @@ impl LayerRestore {
                 layerbank,
                 layer_id: state.layer_id,
                 properties: state.properties.clone(),
+                quiz_answer: state.quiz_answer.filter(|_| for_scene),
                 task: shin_tasks::async_io::spawn(async move {
                     UserLayer::load(
                         &device,
@@ -133,6 +136,10 @@ impl LayerRestore {
             properties.set_layer_id(pending.layer_id);
             pending.properties.restore(&mut properties);
             *layer.properties_mut() = properties;
+            // `0x7100019ea0`: an answered minigame shows its answer (slot 17)
+            if let (Some(answer), Some(minigame)) = (pending.quiz_answer, layer.as_minigame_mut()) {
+                minigame.restore(answer);
+            }
             screen
                 .page_layer_mut()
                 .get_plane_mut(pending.plane)

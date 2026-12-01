@@ -126,6 +126,9 @@ pub trait Minigame: PointerTarget {
     fn auto_pick(&mut self);
     /// System sounds started since the last call
     fn take_sounds(&mut self) -> Vec<&'static str>;
+    /// Shows `answer` as already given, without animating, for a loaded scene whose QUIZ was answered (slot 17,
+    /// called by the scene rebuild `0x7100019ea0`)
+    fn restore(&mut self, answer: i32);
 }
 
 /// Raises a flash and keeps it there while the pointer is held

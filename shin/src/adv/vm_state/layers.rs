@@ -371,10 +371,11 @@ pub struct LayerbankState {
     pub plane: PlaneId,
     pub layer_id: LayerId,
     pub layer_load_counter: u32,
-    // the original also keeps a quiz's answer here (`+0x3f84` answered, `+0x3f88` the answer), see QUIZ
     pub params: UntypedNumberArray,
     pub properties: LayerPropertiesState,
-    pub is_interation_completed: bool,
+    /// The answer a QUIZ took from this minigame (`+0x3f84` answered, `+0x3f88` the answer), cleared when a quiz
+    /// layer loads here; a loaded scene shows it on the restored minigame
+    pub quiz_answer: Option<i32>,
 }
 
 impl LayerbankState {
@@ -386,7 +387,7 @@ impl LayerbankState {
             layer_load_counter: 0,
             params: (0, 0, 0, 0, 0, 0, 0, 0),
             properties: LayerPropertiesState::new(),
-            is_interation_completed: false,
+            quiz_answer: None,
         }
     }
 }

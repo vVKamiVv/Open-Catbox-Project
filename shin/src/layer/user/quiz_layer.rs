@@ -270,6 +270,18 @@ impl Minigame for QuizLayerImpl {
     fn take_sounds(&mut self) -> Vec<&'static str> {
         std::mem::take(&mut self.sounds)
     }
+
+    /// `0x71000c8600`: done, with the cursor's glow moved to the answer's button at once; the button it leaves keeps
+    /// half its glow, as in the original
+    fn restore(&mut self, answer: i32) {
+        self.state = State::Done;
+        let Some(target) = self.buttons.iter().position(|b| b.id as i32 == answer) else {
+            return;
+        };
+        self.buttons[self.cursor].hover.fast_forward_to(0.5);
+        self.cursor = target;
+        self.buttons[target].hover.fast_forward_to(1.0);
+    }
 }
 
 pub type QuizLayer = NewDrawableLayerWrapper<QuizLayerImpl>;

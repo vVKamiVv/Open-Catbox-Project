@@ -23,6 +23,8 @@ What changed in each release.
   instead of crashing if the phone isn't ready yet.
 - **Android:** tapping the app's icon while the game is in the background brings the game back, instead of closing
   it and showing the launcher.
+- A save made just after answering a quiz or minigame shows the answer given when loaded, as on the Switch, instead
+  of a fresh question.
 - **Launcher:** the animated sky takes about a quarter of the work it did and draws at most 60 times a second. On
   phones it also draws at a lower sharpness and the panels skip their blur, so the launcher runs smoother there. The
   launcher's and website's fonts are a fifth of the size.

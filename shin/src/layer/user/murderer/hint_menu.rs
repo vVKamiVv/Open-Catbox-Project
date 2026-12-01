@@ -102,6 +102,25 @@ impl HintMenu {
         }
     }
 
+    /// `0x7100092310`: hint `index` lit, its row scrolled to about the middle of the view in whole rows
+    pub fn restore(&mut self, index: usize) {
+        // the original would point past a shorter list; the port keeps the cursor on one of its rows
+        if index >= self.items.len() {
+            return;
+        }
+        self.cursor = index;
+        for (i, item) in self.items.iter_mut().enumerate() {
+            item.highlight
+                .fast_forward_to(if i == index { 1.0 } else { 0.0 });
+            item.flash.fast_forward_to(0.0);
+        }
+        let max = (self.height() - VIEW).max(0.0);
+        let wanted = index as f32 * ROW - 315.0;
+        let scroll = if wanted < 0.0 { 0.0 } else { wanted.min(max) };
+        self.scroll.fast_forward_to((scroll / ROW).floor() * ROW);
+        self.back_flash.fast_forward_to(0.0);
+    }
+
     fn height(&self) -> f32 {
         self.items.len() as f32 * ROW
     }
@@ -330,5 +349,20 @@ mod tests {
         // the 11th row (index 10) would end at 990: scrolled so it ends the 720 px view
         assert_eq!(HintMenu::new(10).scroll.value(), 270.0);
         assert_eq!(HintMenu::new(30).items.len(), 21);
+    }
+
+    #[test]
+    fn a_restored_hint_scrolls_by_whole_rows_toward_the_middle() {
+        let scroll_at = |index| {
+            let mut menu = HintMenu::new(20); // 21 rows, 1890 tall
+            menu.restore(index);
+            assert_eq!(menu.cursor, index);
+            menu.scroll.value()
+        };
+        assert_eq!(scroll_at(0), 0.0);
+        // row 5 at 450, less 315, is 135: down to the whole row above, 90
+        assert_eq!(scroll_at(5), 90.0);
+        // as far as the list goes: 1890 - 720
+        assert_eq!(scroll_at(20), 1170.0);
     }
 }

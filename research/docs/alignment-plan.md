@@ -103,12 +103,11 @@ diagonal; and WIPE gives its loader up to 5 ms of its own frame (`0x71000064b0`)
 frame. Checked in Eden afterwards: skipping ends a movie that does not repeat (Episode 1's `no81`, 1.6 s, is passed
 in 0.24 s with skip on, line 3896 to 3897). The movie layer's fast-forward (`0x71000c33d0`) drops the player, which
 ends the movie and its MOVIEWAIT and leaves the movie's linked still on screen; the port now does the same (0.06 s
-there, where it used to play the whole 1.6 s). One stays open:
-
-- **A quiz's answer after loading:** QUIZ keeps it in the layer bank (`+0x3f84` answered, `+0x3f88` the answer;
-  `0x710000e020`, replay `0x710000df50`), and the scene rebuild (`0x7100019ea0`) hands it to the restored minigame
-  (its slot `0x88`). Loading a save made right after answering shows a fresh quiz instead. Needs each minigame's
-  slot `0x88` and the answer in the save's layer bank.
+there, where it used to play the whole 1.6 s). The last gap it found is closed too (December 2026): **a quiz's
+answer after loading.** QUIZ keeps the answer in the layer bank, played or replayed, and the scene rebuild hands it
+to the restored minigame, which shows it at once (engine-internals §13, "After loading"). Checked in play on the
+Episode 8 Halloween quiz: answered B, saved at the answer and loaded, it shows B lit and A at half glow; the cake,
+the last choice and the culprit game were not played through this way.
 
 Each step: fix from the original's addresses in the reports, compare with Eden on screen, then update
 `engine-internals.md`.
