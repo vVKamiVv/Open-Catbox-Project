@@ -2,7 +2,9 @@
 //! `shin-android` library starts it instead.
 
 fn main() {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    shin::ios::main();
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         shin_window::init_tracing();
         shin::run(clap::Parser::parse());

@@ -162,10 +162,24 @@ const ADVANCED_PAGE: usize = 3;
 const ADVANCED_TAB: Text = Text("Advanced", "詳細設定");
 /// A row's page when it is not shown on this system
 const HIDDEN: usize = usize::MAX;
-/// The Advanced tab on PC, hidden on Android (the window's rows, Discord)
-const PC_ONLY: usize = if cfg!(target_os = "android") { HIDDEN } else { ADVANCED_PAGE };
-/// The Advanced tab on Android, hidden on PC (phones' and tablets' rows)
-const PHONE_ONLY: usize = if cfg!(target_os = "android") { ADVANCED_PAGE } else { HIDDEN };
+/// The Advanced tab on PC, hidden on phones (the window's rows, Discord)
+const PC_ONLY: usize = if cfg!(any(target_os = "android", target_os = "ios")) {
+    HIDDEN
+} else {
+    ADVANCED_PAGE
+};
+/// The Advanced tab on phones and tablets, hidden on PC
+const PHONE_ONLY: usize = if cfg!(any(target_os = "android", target_os = "ios")) {
+    ADVANCED_PAGE
+} else {
+    HIDDEN
+};
+/// The Advanced tab on Android only (the status bar, sound in the background: iOS hides one and pauses the other)
+const ANDROID_ONLY: usize = if cfg!(target_os = "android") {
+    ADVANCED_PAGE
+} else {
+    HIDDEN
+};
 
 /// The left edge of tab `page`: 300 wide, centred on the screen together (the original's three start at 510)
 fn tab_x(page: usize) -> f32 {
@@ -184,7 +198,7 @@ const WINDOW_SIZES: &[Text] = &[
     Text::same("2560 x 1440"),
     Text::same("3840 x 2160"),
 ];
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const FRAME_CAPS: &[Text] = &[
     Text("Off", "なし"),
     Text::same("30"),
@@ -193,7 +207,7 @@ const FRAME_CAPS: &[Text] = &[
     Text::same("144"),
     Text::same("240"),
 ];
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const FRAME_CAPS: &[Text] = &[
     Text::same("30"),
     Text::same("60"),
@@ -392,14 +406,14 @@ const ITEMS: &[ItemDef] = &[
         set: |_, v| port_settings::update(|s| s.keep_screen_on = v != 0),
     },
     ItemDef {
-        page: PHONE_ONLY,
+        page: ANDROID_ONLY,
         label: Label::Text(Text("Status bar", "ステータスバー")),
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().status_bar as u8,
         set: |_, v| port_settings::update(|s| s.status_bar = v != 0),
     },
     ItemDef {
-        page: PHONE_ONLY,
+        page: ANDROID_ONLY,
         label: Label::Text(Text("Sound in the background", "バックグラウンドで再生")),
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().background_sound as u8,

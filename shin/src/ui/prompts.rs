@@ -269,7 +269,7 @@ static MODE: AtomicU8 = AtomicU8::new(0);
 static DEVICE: AtomicU8 = AtomicU8::new(0);
 /// The last gamepad's style, for the Controls screen while the keyboard or touch is in use (before any pad: Xbox, on a
 /// phone the Switch's)
-static LAST_PAD: AtomicU8 = AtomicU8::new(if cfg!(target_os = "android") { 0 } else { 1 });
+static LAST_PAD: AtomicU8 = AtomicU8::new(if cfg!(any(target_os = "android", target_os = "ios")) { 0 } else { 1 });
 static TEXT_GENERATION: AtomicU32 = AtomicU32::new(u32::MAX);
 
 thread_local! {

@@ -226,13 +226,23 @@ impl WindowState {
         #[allow(unused_mut)]
         let mut attributes = Window::default_attributes();
 
-        #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
         {
             use winit::dpi::{LogicalPosition, LogicalSize};
             attributes = attributes
                 .with_inner_size(LogicalSize::new(display.size.0, display.size.1))
                 .with_maximized(false)
                 .with_position(LogicalPosition::new(1080, 0));
+        }
+
+        // iOS: the game takes the whole screen; a swipe at an edge needs a second one to leave it
+        #[cfg(target_os = "ios")]
+        {
+            use winit::platform::ios::{ScreenEdge, WindowAttributesExtIOS};
+            attributes = attributes
+                .with_prefers_home_indicator_hidden(true)
+                .with_prefers_status_bar_hidden(true)
+                .with_preferred_screen_edges_deferring_system_gestures(ScreenEdge::ALL);
         }
 
         #[cfg(target_arch = "wasm32")]

@@ -238,6 +238,9 @@ pub fn folder(base: Option<PathBuf>) -> PathBuf {
     // Android has no such folders: the app's own, then the shared ones (`android::publish`)
     #[cfg(target_os = "android")]
     let base = base.or_else(crate::android::export_dir);
+    // iOS: the app's Documents, which the Files app shows
+    #[cfg(target_os = "ios")]
+    let base = std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Documents"));
     base.or_else(|| dirs_next::data_dir().map(|dir| dir.join("shin")))
         .unwrap_or_default()
         .join("Umineko")

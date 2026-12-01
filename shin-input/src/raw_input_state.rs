@@ -476,7 +476,7 @@ impl RawInputState {
             mouse: MouseState::new(),
             gamepads: GamepadsState::new(),
             // on a phone, touch until a key or a pad is pressed
-            last_device: if cfg!(target_os = "android") {
+            last_device: if cfg!(any(target_os = "android", target_os = "ios")) {
                 InputDevice::Touch
             } else {
                 InputDevice::default()
