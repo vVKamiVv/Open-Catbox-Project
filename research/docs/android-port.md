@@ -134,6 +134,9 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
   - **To the background** (winit's `suspended`, `shin-window`): no more frames until the app returns, as the
     window's surface goes; the game writes the save as on closing (`App::suspended`), since Android may end a
     backgrounded app without warning, and silences the sound.
+  - **The surface:** `suspended` drops it (`RenderResources::surface` is an `Option`) while the window is still
+    valid, as Android expects; `resumed` makes a new one (`recreate_surface`, `shin-window`), and when that fails the
+    next frames try again and draw nothing meanwhile, instead of stopping the game.
   - **Back** (`resumed`): a new surface (`surface_reinit`, as before), and the time away does not count as game
     time, so the story waits where it was. Returning while the game is still starting no longer reaches the two
     `todo!()`s: start-up goes on with the same window.

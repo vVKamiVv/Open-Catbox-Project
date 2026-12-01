@@ -155,6 +155,9 @@ impl MusicBox {
         );
         let export = Exporter::new(assets.system_font.clone());
 
+        // port-only: its keys and drawing assume at least one entry (a mod's script could leave none); the
+        // app goes back to the title instead
+        anyhow::ensure!(!items.is_empty(), "the Music Box has no tracks");
         Ok(Self {
             assets,
             audio: audio.clone(),

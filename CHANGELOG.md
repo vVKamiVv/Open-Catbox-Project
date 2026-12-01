@@ -17,6 +17,10 @@ What changed in each release.
 - **Skip** runs at the Switch's speed at any frame rate; at 30 fps it used to move at half speed.
 - **Character Box:** pinch to zoom in up to twice on touch; closing the viewer zooms back out.
 - A minigame whose files won't load is left out instead of stopping the game.
+- A gallery or the scenario select that won't open (a broken or missing file) brings you back to the title with an
+  error sound, instead of leaving the title frozen.
+- **Android:** the game lets go of its screen when you leave the app and makes a new one when you come back, retrying
+  instead of crashing if the phone isn't ready yet.
 
 ## v0.5.1 — 2026-12-01
 
