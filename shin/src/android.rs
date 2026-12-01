@@ -41,6 +41,7 @@ pub fn main(app: AndroidApp) {
         return;
     };
     init_logging(&files.join("logs"));
+    choose_graphics(&files.join("graphics.txt"));
 
     let data = files.join("data");
     let saves = files.join("saves");
@@ -81,6 +82,32 @@ pub fn main(app: AndroidApp) {
     // the game's process (`:game`) is its own: ended here, the next Play starts a fresh one. Android would keep it
     // cached instead, and a second start in it cannot set up the log or winit's event loop again (a black window)
     std::process::exit(0);
+}
+
+/// The graphics backend: `graphics.txt` holds `gl` (OpenGL ES) or `vulkan` when one is chosen; else wgpu picks,
+/// Vulkan where the phone has it. Some phones' Vulkan drivers fail on the first frames (an Adreno 610 lost its device
+/// on the opening movie), so when the driver gives up under Vulkan, the panic hook writes `gl` for the next start
+fn choose_graphics(file: &Path) {
+    let chosen = fs::read_to_string(file).unwrap_or_default();
+    let chosen = chosen.trim().to_ascii_lowercase();
+    if !chosen.is_empty() {
+        tracing::info!("Graphics: {chosen} (graphics.txt)");
+        // SAFETY: before any other thread of the game starts; wgpu reads it when it starts (`Backends::from_env`)
+        unsafe { std::env::set_var("WGPU_BACKEND", &chosen) };
+    }
+    if chosen == "gl" {
+        return;
+    }
+    let file = file.to_path_buf();
+    let log = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log(info);
+        let message = info.to_string();
+        if message.contains("device is lost") || message.contains("Device lost") || message.contains("DeviceLost") {
+            let _ = fs::write(&file, "gl");
+            error!("The graphics driver failed under Vulkan: the next start uses OpenGL ES (graphics.txt)");
+        }
+    }));
 }
 
 /// Logs to `logs/shin.log` (a new one each run), panics included
