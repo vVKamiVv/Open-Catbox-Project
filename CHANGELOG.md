@@ -9,6 +9,8 @@ What changed in each release.
 - A language download that stalls gives up after 30 seconds instead of waiting forever.
 - A picture, sprite or movie that won't load (a broken mod file, for example) is left out instead of stopping the
   game.
+- **Message box:** a line of text that runs to four rows no longer makes the box taller; it stays its usual size, as
+  on the Switch.
 
 ## v0.5.1 — 2026-12-01
 

@@ -911,7 +911,7 @@ impl AdvUpdatable for MessageLayer {
             let line = &mut self.lines[char.line_index];
             line.is_visible = 1.0;
             self.height
-                .set_min_target(char.position.y + line.line_height);
+                .set_min_target(line.y_position + line.line_height);
 
             let candidate_cursor_position = char.position + vec2(char.width, 0.0);
             if self.cursor_position.y == candidate_cursor_position.y {
@@ -980,7 +980,7 @@ impl Layer for MessageLayer {
             let line = &mut self.lines[char.line_index];
             line.is_visible = 1.0;
             self.height
-                .set_min_target(char.position.y + line.line_height);
+                .set_min_target(line.y_position + line.line_height);
         }
 
         self.voice_player.stop();
