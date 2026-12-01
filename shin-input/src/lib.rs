@@ -8,6 +8,10 @@
 //! [`ActionsState`] tracks each action's held, clicked and repeat states. Gamepad buttons are named by the Switch
 //! role of their position ([`inputs::GamepadButton`]); the "Confirm button" setting swaps the south and east buttons
 //! where they enter ([`inputs::set_bottom_confirms`]).
+//!
+//! Touch: the first finger acts as the mouse's left button and makes touch the last device (the prompts give way to
+//! the touch buttons); a second finger gives [`Pointer::pinch`]. On Android (no gilrs backend there) controllers come
+//! through winit as keys and axes, named by family from Android's InputDevice (`android.rs`), and Back is `BrowserBack`.
 
 pub mod inputs;
 

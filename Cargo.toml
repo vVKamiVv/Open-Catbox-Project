@@ -67,7 +67,8 @@ rayon-core = "1.12.1"
 rayon = "1.10.0"
 
 [patch.crates-io]
-# winit with Android controller axes and device ids passed on (third_party/winit/PATCHED.md)
+# winit with Android controller axes and device ids passed on, and the event loop ending when Android destroys the
+# activity (third_party/winit/PATCHED.md)
 winit = { path = "third_party/winit" }
 
 # git version for deadlock fix https://github.com/gfx-rs/wgpu/pull/7221

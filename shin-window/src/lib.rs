@@ -7,8 +7,11 @@
 //! [`ShinApp::update`] with the elapsed time and an update command encoder (offscreen passes go there); apply new
 //! [`DisplaySettings`] (window mode and size, V-Sync, frame cap, supersampling); call [`ShinApp::render`] into the
 //! canvas, which is the window's largest 16:9 area, or with supersampling a larger texture filtered down into it by
-//! four bilinear taps; draw [`ShinApp::render_overlay`] over the surface; submit the dynamic buffer, update and render
-//! encoders together and present. Everything runs on the main thread. The architecture is described in
+//! four bilinear taps; draw [`ShinApp::render_margins`] in the bars around the canvas and [`ShinApp::render_overlay`]
+//! over the surface; submit the dynamic buffer, update and render encoders together and present. On Android the canvas
+//! sits inside the window's content area (`android_content_area`), the app is told when it goes to the background and
+//! comes back ([`ShinApp::suspended`], [`ShinApp::resumed`]), and the event loop ends when Android destroys the
+//! activity. Everything runs on the main thread. The architecture is described in
 //! `research/docs/architecture.md`, the port-only display settings in `research/docs/engine-internals.md` §18.
 
 use std::{

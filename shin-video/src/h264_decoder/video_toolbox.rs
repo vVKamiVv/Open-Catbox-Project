@@ -254,7 +254,8 @@ impl Session {
             // a picture is shown at its presentation time: the decode time plus the sample's offset (B-frames)
             let timing = FrameTiming {
                 frame_number,
-                start_time: (sample.start_time as i64 + sample.rendering_offset as i64) as u64,
+                start_time: (sample.start_time as i64 + sample.rendering_offset as i64).max(0)
+                    as u64,
                 duration: sample.duration,
             };
             frame_number += 1;

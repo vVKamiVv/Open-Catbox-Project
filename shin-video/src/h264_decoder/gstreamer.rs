@@ -155,7 +155,8 @@ impl super::H264DecoderTrait for GStreamerH264Decoder {
                             };
 
                             let start_time = mp4_time_to_gst_time(
-                                (sample.start_time as i64 + sample.rendering_offset as i64) as u64,
+                                (sample.start_time as i64 + sample.rendering_offset as i64).max(0)
+                                    as u64,
                             );
                             let duration = mp4_time_to_gst_time(sample.duration as u64);
 
@@ -189,7 +190,10 @@ impl super::H264DecoderTrait for GStreamerH264Decoder {
             .set_state(gst::State::Playing)
             .context("Failed to set pipeline state to playing")?;
 
-        let sample = app_sink.pull_sample().unwrap();
+        // the pipeline ends without a picture when its decoder fails
+        let sample = app_sink
+            .pull_sample()
+            .context("GStreamer gave no picture")?;
         let frame_size = {
             let caps = sample.caps().context("Failed to get caps from sample")?;
             let video_info = gst_video::VideoInfo::from_caps(caps)
@@ -248,10 +252,13 @@ impl super::H264DecoderTrait for GStreamerH264Decoder {
         // TODO: suboptimal: FrameTimings should already be in an absolute time unit
         let gst_time_to_mp4_time =
             |time: gst::ClockTime| (time.useconds() * self.time_base as u64 / 1_000_000);
-        let start_time = gst_time_to_mp4_time(buffer.pts().unwrap());
-        let duration = gst_time_to_mp4_time(buffer.duration().unwrap())
+        let start_time = gst_time_to_mp4_time(buffer.pts().context("A picture without a time")?);
+        // some decoders leave the duration out
+        let duration = buffer
+            .duration()
+            .map_or(0, gst_time_to_mp4_time)
             .try_into()
-            .unwrap();
+            .unwrap_or(u32::MAX);
 
         let frame_timing = FrameTiming {
             frame_number: self.frame_number,
@@ -285,5 +292,12 @@ impl super::H264DecoderTrait for GStreamerH264Decoder {
 
     fn frame_size(&mut self) -> Result<PhysicalSize<u32>> {
         Ok(self.frame_size)
+    }
+}
+
+impl Drop for GStreamerH264Decoder {
+    /// A pipeline dropped while playing keeps its threads and buffers (GStreamer wants it stopped first)
+    fn drop(&mut self) {
+        let _ = self.pipeline.set_state(gst::State::Null);
     }
 }

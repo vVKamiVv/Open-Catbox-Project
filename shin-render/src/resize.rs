@@ -136,7 +136,19 @@ impl SurfaceResizeSource {
         }
     }
 
+    /// A size with no area (a minimized window is 0x0 on Windows) is ignored: zero-sized surfaces, textures and
+    /// viewports are wgpu validation errors, so the last real size stays until the window has an area again
     pub fn resize(&self, size: ViewportParams) {
+        let empty = |w: u32, h: u32| w == 0 || h == 0;
+        if empty(size.surface_size.width, size.surface_size.height)
+            || empty(size.canvas_size.width, size.canvas_size.height)
+            || empty(
+                size.canvas_display_size.width,
+                size.canvas_display_size.height,
+            )
+        {
+            return;
+        }
         *self.inner.write().unwrap() = size;
     }
 
@@ -197,5 +209,21 @@ impl ResizeHandle<SurfaceSize> {
         let height = canvas_size.height as f32;
 
         (x, y, width, height)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_size_without_area_keeps_the_last_one() {
+        let window = |w, h| ViewportParams::with_aspect_ratio(PhysicalSize::new(w, h), 16.0 / 9.0);
+        let source = SurfaceResizeSource::new(ViewportParams::default());
+        source.resize(window(1920, 1080));
+        // minimized, and too small for a canvas row
+        source.resize(window(0, 0));
+        source.resize(window(1, 1));
+        assert_eq!(*source.inner.read().unwrap(), window(1920, 1080));
     }
 }
