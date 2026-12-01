@@ -638,11 +638,12 @@ impl MusicBox {
         let projection = ui::projection();
         let y = 1012.0;
         let v = row / 192.0;
-        let mut label = Sprite::new(
-            self.textures.get("help_bgmmode"),
-            [right - width, y, right, y + 48.0],
-        )
-        .uv([0.0, v, width / 320.0, v + 0.25]);
+        let uv = [0.0, v, width / 320.0, v + 0.25];
+        let labels = self.textures.get("help_bgmmode");
+        if ui::touch_bar::help_entry(keys.iter().copied(), labels, uv, width, color) {
+            return right;
+        }
+        let mut label = Sprite::new(labels, [right - width, y, right, y + 48.0]).uv(uv);
         label.color = color;
         label.draw(pass, ui::builder(), projection);
         let mut x = right - width + 2.0;

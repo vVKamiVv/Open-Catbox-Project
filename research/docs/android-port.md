@@ -144,8 +144,11 @@ Work happens on the `android` branch.
   the text, dragging a Config slider, and controller buttons sent with `adb shell input keyevent KEYCODE_BUTTON_*`.
   All of it is in `shin-input/src/raw_input_state.rs`.
   - **Touch** drives the pointer: the first finger down is the left mouse button, and the gestures the mouse already
-    feeds (tap, long press, drag, flick) take it from there. Further fingers are ignored. Touch leaves the button
-    prompts as they are; on Android they start as the Switch's.
+    feeds (tap, long press, drag, flick) take it from there. A second finger cancels the touch and, with the first,
+    makes a pinch (`Pointer::pinch`, read by the Picture Box viewer); further fingers are ignored. Touch counts as
+    an input device of its own (`InputDevice::Touch`, the start-up device on Android): while it is the last input,
+    the button prompts are hidden and the screens' key help becomes touch buttons around the picture
+    (`shin/src/ui/touch_bar.rs`, see `android-fixes.md` §2). A key or a controller brings the prompts back.
   - **Controllers:** gilrs has no Android backend. The buttons (`KEYCODE_BUTTON_A` and the rest) come from winit as
     keys with only Android's key code, which are mapped to the gilrs names, so the "confirm with the bottom button"
     setting applies as on PC. In step 3 the left stick came as touch moves with no finger down, and the rest of a

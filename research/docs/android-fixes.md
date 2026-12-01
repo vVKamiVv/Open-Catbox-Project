@@ -90,6 +90,26 @@ Not planned: vibration (the original has none) and anything that changes the gam
   passthrough compiles (OpenGL ES, and also Metal and DX12), missed that flip. The build script now writes the WGSL
   from a module with the same flip added (`flip_position_y`), so all backends draw alike. Movies under OpenGL ES
   show coloured grain in BlueStacks Desktop only: they are clean on a real phone, so it is BlueStacks' OpenGL.
+- **Touch buttons instead of button prompts:** done. A player on touch saw the Switch's prompts (Save on ZR, Back
+  on B) with no way to press them. Touch is now an input device of its own (`InputDevice::Touch`, the device at
+  start-up on Android). While it is the last input, `prompts::draw` draws nothing, and each key help entry that
+  stands for an action (`prompts::action_of`: Save, Back, Play, Zoom, All default...) is offered to
+  `shin/src/ui/touch_bar.rs` with its own label; entries that only name a button (move, switch pages) are left out,
+  as their gestures already do that. The buttons go in the empty space around the 16:9 canvas
+  (`ShinApp::render_margins`, a pass over the whole drawable area, and `Pointer::extended` for presses there): on
+  screens wider than 16:9 a column in the right bar with Back at the top of the left bar, on taller ones a row in
+  the bar below, on exactly 16:9 a row over the canvas's bottom edge. A press that begins on a button belongs to
+  the bar; lifting it on the same button presses the action for that frame. A key or a controller brings the
+  prompts back. On Android the bars show the Music Box's background (`/bgmmode.txa`, `bg`), darkened, instead of
+  black.
+- **Pinch zoom in the Picture Box viewer:** done. The original only has fit and 1:1, which on a phone leaves no way
+  to look closer at part of a picture. Two fingers now zoom about their middle, from fit up to twice 1:1, and pan
+  as they move (`PictureBox::pinch`); let go within 5% of fit, the picture snaps to fit. Zoom (X or its button)
+  goes back to fit or 1:1. A second finger cancels the first finger's tap, as in the original
+  (`shin/src/ui/gesture.rs`).
+- **The title's Start skipped its curtain wipe:** done. A scene fade counted the time of its first update, which is
+  mostly the next screen's loading (about 750 ms on a phone), so the 60-frame wipe into the scenario select ended
+  in one step. The fade now starts counting on its second update (`App::update`).
 - **Debug logging:** done. The launcher writes the filter to `log-filter.txt` next to `launch.txt` (removed when
   off), and the game reads it when it sets up its log; the switch shows on Android again.
 

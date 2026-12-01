@@ -590,11 +590,12 @@ impl MovieBox {
         let projection = ui::projection();
         let y = 1012.0;
         let v = row / 144.0;
-        let mut label = Sprite::new(
-            self.textures.get("help_moviemode"),
-            [right - width, y, right, y + 48.0],
-        )
-        .uv([0.0, v, width / 320.0, v + 1.0 / 3.0]);
+        let uv = [0.0, v, width / 320.0, v + 1.0 / 3.0];
+        let labels = self.textures.get("help_moviemode");
+        if ui::touch_bar::help_entry([key], labels, uv, width, color) {
+            return right;
+        }
+        let mut label = Sprite::new(labels, [right - width, y, right, y + 48.0]).uv(uv);
         label.color = color;
         label.draw(pass, ui::builder(), projection);
         let x = right - width + 2.0 - 48.0;

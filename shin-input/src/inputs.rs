@@ -153,6 +153,8 @@ pub enum InputDevice {
     #[default]
     KeyboardMouse,
     Gamepad(GamepadFamily),
+    /// A finger on the screen: no prompts, the touch buttons instead
+    Touch,
 }
 
 #[derive(Debug, Hash, Ord, PartialOrd, PartialEq, Eq, Clone, Copy, Enum)]

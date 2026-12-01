@@ -21,7 +21,9 @@ use std::{
 use cfg_if::cfg_if;
 use derive_where::derive_where;
 use enum_map::EnumMap;
-use shin_input::{Action, ActionState, ActionsState, Pointer, RawInputAccumulator, RawInputState};
+use shin_input::{
+    Action, ActionState, ActionsState, Margins, Pointer, RawInputAccumulator, RawInputState,
+};
 use shin_render::{
     init::{RenderResources, WgpuInitResult, WgpuResources},
     render_pass::RenderPass,
@@ -136,6 +138,16 @@ pub trait ShinApp: Sized {
 
     /// Sees the frame's raw input before it becomes actions, so debug tools can take the clicks they use
     fn filter_input(&mut self, _context: AppContext<Self>, _input: &mut RawInputState) {}
+
+    /// Port-only: draws in the empty bars around the canvas, with a pass over the whole drawable area whose
+    /// coordinates extend the canvas's (x from `-margins.left` to `1920 + margins.right`, y likewise)
+    fn render_margins(
+        &mut self,
+        _context: RenderContext,
+        _pass: &mut RenderPass,
+        _margins: Margins,
+    ) {
+    }
 
     /// Draws over the finished frame (debug overlays), after `render`'s pass has ended
     fn render_overlay(
@@ -916,11 +928,28 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                         viewport.canvas_display_size.height as f32,
                     );
                     let canvas = (mouse.position - offset) / size;
+                    let margins = margins(
+                        (offset.x, offset.y, size.x, size.y),
+                        content_area(winit.window.inner_size()),
+                    );
+                    let extended = canvas * glam::vec2(1920.0, 1080.0);
+                    let in_area = extended.x >= -margins.left
+                        && extended.x < 1920.0 + margins.right
+                        && extended.y >= -margins.top
+                        && extended.y < 1080.0 + margins.bottom;
                     Pointer {
                         position: (canvas.cmpge(glam::Vec2::ZERO).all()
                             && canvas.cmplt(glam::Vec2::ONE).all())
-                        .then(|| canvas * glam::vec2(1920.0, 1080.0)),
+                        .then_some(extended),
                         held: mouse.buttons[shin_input::inputs::MouseButton::Left],
+                        extended: in_area.then_some(extended),
+                        margins,
+                        pinch: raw_instantaneous_input_state
+                            .pinch
+                            .map(|(middle, distance)| {
+                                let scale = 1920.0 / size.x;
+                                ((middle - offset) * scale, distance * scale)
+                            }),
                     }
                 };
 
@@ -1050,6 +1079,39 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                         app.render(RenderContext { winit, wgpu }, &mut pass);
                         drop(pass);
                     }
+                    // the bars around the canvas: a pass over the whole drawable area, sized from the surface as the
+                    // canvas's viewport is (the window's size can be ahead of it mid-resize, past the target's edge)
+                    let surface_size = PhysicalSize::new(
+                        surface_texture.texture.texture.width(),
+                        surface_texture.texture.texture.height(),
+                    );
+                    let (content, origin) = content_area(surface_size);
+                    let mut pass = RenderPass::new(
+                        &mut render.pipelines,
+                        &mut render.dynamic_buffer,
+                        &render.sampler_store,
+                        &wgpu.device,
+                        &mut render_encoder,
+                        TextureTarget {
+                            kind: TextureTargetKind::Screen,
+                            view: &surface_texture.view,
+                            size: (surface_size.width, surface_size.height),
+                        },
+                        None,
+                        Some((
+                            origin.x as f32,
+                            origin.y as f32,
+                            content.width as f32,
+                            content.height as f32,
+                        )),
+                        "margins",
+                    );
+                    app.render_margins(
+                        RenderContext { winit, wgpu },
+                        &mut pass,
+                        margins(viewport, (content, origin)),
+                    );
+                    drop(pass);
                     app.render_overlay(
                         RenderContext { winit, wgpu },
                         &mut render_encoder,
@@ -1145,6 +1207,29 @@ fn android_content_area(size: PhysicalSize<u32>) -> (PhysicalSize<u32>, winit::d
         PhysicalSize::new(right - left, bottom - top),
         PhysicalPosition::new(left, top),
     )
+}
+
+/// The window's drawable area: on Android its content area, clear of the system bars
+fn content_area(size: PhysicalSize<u32>) -> (PhysicalSize<u32>, winit::dpi::PhysicalPosition<u32>) {
+    #[cfg(target_os = "android")]
+    return android_content_area(size);
+    #[cfg(not(target_os = "android"))]
+    (size, winit::dpi::PhysicalPosition::new(0, 0))
+}
+
+/// The bars between the drawable area and the canvas inside it (x, y, width, height in pixels), in canvas units
+fn margins(
+    (x, y, width, height): (f32, f32, f32, f32),
+    (content, origin): (PhysicalSize<u32>, winit::dpi::PhysicalPosition<u32>),
+) -> Margins {
+    let scale = 1920.0 / width.max(1.0);
+    let (x, y) = (x - origin.x as f32, y - origin.y as f32);
+    Margins {
+        left: x * scale,
+        top: y * scale,
+        right: (content.width as f32 - x - width) * scale,
+        bottom: (content.height as f32 - y - height) * scale,
+    }
 }
 
 pub fn run_window<A: ShinApp>(

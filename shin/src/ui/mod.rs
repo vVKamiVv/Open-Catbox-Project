@@ -3,6 +3,7 @@
 pub mod gesture;
 pub mod prompts;
 pub mod serif;
+pub mod touch_bar;
 pub mod touch_effect;
 
 use enum_map::EnumMap;
@@ -208,8 +209,8 @@ impl MenuInput {
     pub fn released(pointer: Pointer) -> Self {
         Self {
             pointer: Pointer {
-                position: pointer.position,
                 held: false,
+                ..pointer
             },
             ..Default::default()
         }

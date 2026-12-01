@@ -35,6 +35,7 @@ impl Action for HelloAction {
             keyboard,
             gamepads,
             last_device: _,
+            pinch: _,
         }: &RawInputState,
     ) -> EnumMap<Self, bool> {
         enum_map! {

@@ -20,7 +20,7 @@ use shin_core::{
     time::Ticks,
     vm::command::types::{MaskFlags, MaskParam},
 };
-use shin_input::{Action, ActionState, Pointer, RawInputState};
+use shin_input::{Action, ActionState, Margins, Pointer, RawInputState};
 use shin_render::{RenderRequestBuilder, render_pass::RenderPass};
 use shin_window::{AppContext, DisplaySettings, RenderContext, ShinApp};
 use tracing::{debug, error, info, warn};
@@ -133,6 +133,10 @@ pub struct App {
     dev: Option<DevTools>,
     /// The tap ripples and drag stars over every scene (`*0x710022b8c8`)
     touch_effect: ui::touch_effect::TouchEffect,
+    /// Port-only: the touch buttons in the bars around the canvas
+    touch_bar: ui::touch_bar::TouchBar,
+    /// Port-only: the art in the bars around the canvas on Android (the Music Box's background), once loaded
+    backdrop: std::cell::OnceCell<Option<shin_render::gpu_texture::GpuTexture>>,
     /// The play time in frames, counted in every scene (`0x7100026d50`); read from the save on the first update
     play_frames: Option<f64>,
     /// Why the save file could not be used, told on the title (the original tells it before the opening movie)
@@ -236,6 +240,8 @@ impl ShinApp for App {
                 savedata_path,
                 dev,
                 touch_effect: ui::touch_effect::TouchEffect::new(new_game_seed()),
+                touch_bar: ui::touch_bar::TouchBar::default(),
+                backdrop: std::cell::OnceCell::new(),
             });
         }
 
@@ -363,6 +369,8 @@ impl ShinApp for App {
             savedata_path,
             dev,
             touch_effect: ui::touch_effect::TouchEffect::new(new_game_seed()),
+            touch_bar: ui::touch_bar::TouchBar::default(),
+            backdrop: std::cell::OnceCell::new(),
         })
     }
 
@@ -392,11 +400,13 @@ impl ShinApp for App {
     fn update(
         &mut self,
         context: AppContext<Self>,
-        input: EnumMap<Self::ActionType, ActionState>,
+        mut input: EnumMap<Self::ActionType, ActionState>,
         pointer: Pointer,
         elapsed_time: Duration,
         command_encoder: &mut wgpu::CommandEncoder,
     ) {
+        // a press on a touch button is the bar's; its tap presses the button's action
+        let pointer = self.touch_bar.filter(pointer, &mut input);
         // while the Controls screen waits for a key, the key is its alone
         let input = if crate::bindings::is_capturing() {
             EnumMap::default()
@@ -420,8 +430,8 @@ impl ShinApp for App {
         // paused (and not stepping), the game sees no input either, so a click cannot advance a line
         let (input, pointer) = if self.dev.as_ref().is_some_and(|dev| dev.paused) && elapsed_time.is_zero() {
             let released = Pointer {
-                position: pointer.position,
                 held: false,
+                ..pointer
             };
             (EnumMap::default(), released)
         } else {
@@ -493,7 +503,11 @@ impl ShinApp for App {
         };
 
         if let Some(fade) = &mut self.fade {
-            fade.elapsed += update_context.delta_ticks.as_f32();
+            // the first update's time is mostly the new scene's loading (750 ms on a phone): it would end a
+            // 60-frame wipe in one step
+            if fade.updates > 0 {
+                fade.elapsed += update_context.delta_ticks.as_f32();
+            }
             fade.updates += 1;
             if fade.elapsed >= fade.duration {
                 debug!(
@@ -753,6 +767,24 @@ impl ShinApp for App {
         });
         dev.overlay
             .finish_update(&context.wgpu.device, &context.wgpu.queue, input);
+    }
+
+    fn render_margins(&mut self, _context: RenderContext, pass: &mut RenderPass, margins: Margins) {
+        // on Android the bars show the galleries' art, darkened, as if the screen went on past the canvas
+        if cfg!(target_os = "android") {
+            let assets = &self.asset_server;
+            let backdrop = self.backdrop.get_or_init(|| {
+                assets
+                    .load_sync::<crate::asset::texture_archive::NamedTextures>("/bgmmode.txa")
+                    .inspect_err(|e| warn!("No art for the screen's bars: {e:?}"))
+                    .ok()
+                    .map(|textures| textures.get("bg").clone())
+            });
+            if let Some(backdrop) = backdrop {
+                ui::touch_bar::draw_backdrop(pass, backdrop, margins);
+            }
+        }
+        self.touch_bar.render(pass, margins);
     }
 
     fn render_overlay(

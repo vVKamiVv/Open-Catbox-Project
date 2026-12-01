@@ -302,12 +302,11 @@ impl KeyHelp<'_> {
         let projection = ui::projection();
         let y = self.y;
         let v = row / self.label_height;
-        let mut label = Sprite::new(self.labels, [right - width, y, right, y + 48.0]).uv([
-            0.0,
-            v,
-            width / 320.0,
-            v + 48.0 / self.label_height,
-        ]);
+        let uv = [0.0, v, width / 320.0, v + 48.0 / self.label_height];
+        if ui::touch_bar::help_entry(glyphs.iter().copied(), self.labels, uv, width, color) {
+            return right;
+        }
+        let mut label = Sprite::new(self.labels, [right - width, y, right, y + 48.0]).uv(uv);
         label.color = color;
         label.draw(pass, ui::builder(), projection);
         let mut x = right - width + self.glyph_offset;
