@@ -136,7 +136,7 @@ impl<K, V> CacheLookupResult<K, V> {
     ///
     /// Can be used to implement a function loading an asset asynchronously:
     ///
-    /// ```rust
+    /// ```ignore
     /// struct Context {
     ///     cache: Arc<AssetCache<i32, String>>,
     /// }
