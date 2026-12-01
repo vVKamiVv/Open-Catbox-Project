@@ -126,17 +126,22 @@ impl<'a> MessageTextParser<'a> {
             return -1;
         };
 
+        // too many digits wrap, as the original's 32-bit accumulator
         if head_char == '$' {
-            let mut accumulator = 0;
+            let mut accumulator = 0u32;
             for c in argument {
-                accumulator = accumulator * 16 + c.to_digit(16).unwrap_or(0);
+                accumulator = accumulator
+                    .wrapping_mul(16)
+                    .wrapping_add(c.to_digit(16).unwrap_or(0));
             }
 
             accumulator as i32
         } else {
             let mut accumulator = head_char.to_digit(10).unwrap_or(0);
             for c in argument {
-                accumulator = accumulator * 10 + c.to_digit(10).unwrap_or(0);
+                accumulator = accumulator
+                    .wrapping_mul(10)
+                    .wrapping_add(c.to_digit(10).unwrap_or(0));
             }
 
             accumulator as i32

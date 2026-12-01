@@ -76,13 +76,16 @@ impl BinRead for Entry {
 
         let is_directory = entry.directory_and_name_offset >> 31 != 0;
 
-        reader.seek(SeekFrom::Start(
-            ctx.current_dir_offset + (entry.directory_and_name_offset & 0x7fffffff) as u64,
-        ))?;
+        let name_pos =
+            ctx.current_dir_offset + (entry.directory_and_name_offset & 0x7fffffff) as u64;
+        reader.seek(SeekFrom::Start(name_pos))?;
         // NullString does an extra heap alloc =(
         // better write one ourselves it seems
         let name: NullString = <_>::read_options(reader, endian, ())?;
-        let name: String = name.try_into().unwrap();
+        let name = String::try_from(name).map_err(|err| binrw::Error::Custom {
+            pos: name_pos,
+            err: Box::new(err),
+        })?;
         let name: CompactString = name.into();
 
         let res = match is_directory {

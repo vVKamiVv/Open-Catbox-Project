@@ -244,9 +244,13 @@ pub fn read_audio(data: &[u8]) -> Result<AudioFile> {
     let mut cur = std::io::Cursor::new(data);
     let header = NxaHeader::read_le(&mut cur)?;
 
-    assert_eq!(header.file_size, data.len() as u32);
+    if header.file_size != data.len() as u32 {
+        bail!("NXA file size mismatch");
+    }
     // how are we supposed to loop when the loop end is not in the end of the file?
-    assert!(header.info.loop_end.abs_diff(header.info.num_samples) <= 1);
+    if header.info.loop_end.abs_diff(header.info.num_samples) > 1 {
+        bail!("NXA loop end is not at the end of the file");
+    }
 
     let mut data = Vec::new();
     cur.read_to_end(&mut data)?;

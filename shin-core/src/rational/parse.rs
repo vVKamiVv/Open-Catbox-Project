@@ -134,6 +134,7 @@ mod tests {
             Err(DecimalParseError::AbsoluteValueTooBig)
         );
         assert_eq!("-2147483.648".parse(), Ok(Rational(-2147483_648)));
+        assert_eq!(Rational::MIN.to_string(), "-2147483.648");
         assert_eq!(
             "-2147483.649".parse::<Rational>(),
             Err(DecimalParseError::AbsoluteValueTooBig)

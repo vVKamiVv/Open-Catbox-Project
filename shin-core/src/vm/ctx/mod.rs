@@ -49,24 +49,15 @@ fn unbool(v: bool) -> i32 {
     }
 }
 
+/// A turn in thousandths to radians, as the original's SIN/COS/TAN terms (`0x71000ec780` terms 0x1b-0x1d)
 #[inline]
-fn real(v: i32) -> f32 {
-    v as f32 / 1000.0
+fn angle(v: i32) -> f32 {
+    (v % 1000) as f32 * 0.001 * 6.2831855
 }
 
 #[inline]
 fn unreal(v: f32) -> i32 {
     (v * 1000.0) as i32
-}
-
-#[inline]
-fn angle(v: i32) -> f32 {
-    real(v) * std::f32::consts::PI * 2.0
-}
-
-#[inline]
-fn unangle(v: f32) -> i32 {
-    unreal(v / std::f32::consts::PI / 2.0)
 }
 
 impl VmCtx {
@@ -140,7 +131,7 @@ impl VmCtx {
             JumpCondType::LessOrEqual => left <= right,
             JumpCondType::Less => left < right,
             JumpCondType::BitwiseAndNotZero => (left & right) != 0,
-            JumpCondType::BitSet => (left & (1 << (right % 32))) != 0,
+            JumpCondType::BitSet => (left & 1i32.wrapping_shl(right as u32)) != 0,
         };
 
         if cond.is_negated {
@@ -175,38 +166,46 @@ impl VmCtx {
                 ExpressionTerm::Add => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    stack.push(left + right);
+                    stack.push(left.wrapping_add(right));
                 }
                 ExpressionTerm::Subtract => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    stack.push(left - right);
+                    stack.push(left.wrapping_sub(right));
                 }
                 ExpressionTerm::Multiply => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    stack.push(left * right);
+                    stack.push(left.wrapping_mul(right));
                 }
                 ExpressionTerm::Divide => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    stack.push(if right != 0 { left / right } else { 0 });
+                    stack.push(if right != 0 {
+                        left.wrapping_div(right)
+                    } else {
+                        0
+                    });
                 }
                 ExpressionTerm::Modulo => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    let div = if right != 0 { left / right } else { 0 };
-                    stack.push(left - div * right);
+                    let div = if right != 0 {
+                        left.wrapping_div(right)
+                    } else {
+                        0
+                    };
+                    stack.push(left.wrapping_sub(div.wrapping_mul(right)));
                 }
                 ExpressionTerm::ShiftLeft => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    stack.push(left << right);
+                    stack.push(left.wrapping_shl(right as u32));
                 }
                 ExpressionTerm::ShiftRight => {
                     let right = stack.pop().unwrap();
                     let left = stack.pop().unwrap();
-                    stack.push(left >> right);
+                    stack.push(left.wrapping_shr(right as u32));
                 }
                 ExpressionTerm::BitwiseAnd => {
                     let right = stack.pop().unwrap();
@@ -225,7 +224,7 @@ impl VmCtx {
                 }
                 ExpressionTerm::Negate => {
                     let val = stack.pop().unwrap();
-                    stack.push(-val);
+                    stack.push(val.wrapping_neg());
                 }
                 ExpressionTerm::BitwiseNot => {
                     let val = stack.pop().unwrap();
@@ -233,7 +232,7 @@ impl VmCtx {
                 }
                 ExpressionTerm::Abs => {
                     let val = stack.pop().unwrap();
-                    stack.push(val.abs());
+                    stack.push(val.wrapping_abs());
                 }
                 ExpressionTerm::CmpEqual => {
                     let right = stack.pop().unwrap();
@@ -340,25 +339,30 @@ impl VmCtx {
         match ty {
             BinaryOperationType::MovRight => right,
             BinaryOperationType::Zero => 0,
-            BinaryOperationType::Add => left + right,
-            BinaryOperationType::Subtract => left - right,
-            BinaryOperationType::Multiply => left * right,
+            // 32-bit wrapping arithmetic, shifts by the low 5 bits, as the original (`0x71000ec480`)
+            BinaryOperationType::Add => left.wrapping_add(right),
+            BinaryOperationType::Subtract => left.wrapping_sub(right),
+            BinaryOperationType::Multiply => left.wrapping_mul(right),
             BinaryOperationType::Divide => {
                 if right != 0 {
-                    left / right
+                    left.wrapping_div(right)
                 } else {
                     0
                 }
             }
             BinaryOperationType::Modulo => {
-                let div = if right != 0 { left / right } else { 0 };
-                left - div * right
+                let div = if right != 0 {
+                    left.wrapping_div(right)
+                } else {
+                    0
+                };
+                left.wrapping_sub(div.wrapping_mul(right))
             }
             BinaryOperationType::BitwiseAnd => left & right,
             BinaryOperationType::BitwiseOr => left | right,
             BinaryOperationType::BitwiseXor => left ^ right,
-            BinaryOperationType::LeftShift => left << (right % 32),
-            BinaryOperationType::RightShift => left >> (right % 32),
+            BinaryOperationType::LeftShift => left.wrapping_shl(right as u32),
+            BinaryOperationType::RightShift => left.wrapping_shr(right as u32),
             // integer arithmetic as the original (`0x71000ec480` cases 0xc and 0xd), not through floats
             BinaryOperationType::MultiplyReal => left.wrapping_mul(right) / 1000,
             BinaryOperationType::DivideReal => {
@@ -368,16 +372,18 @@ impl VmCtx {
                     0
                 }
             }
-            BinaryOperationType::ATan2 => unangle(f32::atan2(real(left), real(right))),
-            BinaryOperationType::SetBit => left | (1 << (right % 32)),
-            BinaryOperationType::ClearBit => left & !(1 << (right % 32)),
+            BinaryOperationType::ATan2 => {
+                let turns = f32::atan2(left as f32 * 0.001, right as f32 * 0.001) * 1000.0;
+                (turns / 6.2831855) as i32
+            }
+            // a bit number past 31 leaves the value unchanged
+            BinaryOperationType::SetBit if (right as u32) < 32 => left | 1 << right,
+            BinaryOperationType::ClearBit if (right as u32) < 32 => left & !(1 << right),
+            BinaryOperationType::SetBit | BinaryOperationType::ClearBit => left,
             BinaryOperationType::ACursedOperation => {
-                // Defined as `ctz((0xffffffff << R) & L)`
-                let r = right % 32;
-                let l = left & (-1 << r);
-                let l = if l == 0 { 32 } else { l };
-                let l = l.trailing_zeros();
-                l as i32
+                // `ctz((0xffffffff << R) & L)`, -1 when no bit is set
+                let tz = (left & (-1i32).wrapping_shl(right as u32)).trailing_zeros();
+                if tz > 31 { -1 } else { tz as i32 }
             }
         }
     }
@@ -413,6 +419,26 @@ impl VmCtx {
 #[cfg(test)]
 mod tests {
     use super::VmCtx;
+
+    #[test]
+    fn binary_operations_wrap_like_the_original() {
+        use crate::format::scenario::instructions::BinaryOperationType as Op;
+        let ctx = VmCtx::new(0, 0);
+        let op = |ty, left, right| ctx.evaluate_binary_operation(ty, left, right);
+        assert_eq!(op(Op::Add, i32::MAX, 1), i32::MIN);
+        assert_eq!(op(Op::Divide, i32::MIN, -1), i32::MIN);
+        assert_eq!(op(Op::Modulo, i32::MIN, -1), 0);
+        // shifts by the low 5 bits
+        assert_eq!(op(Op::LeftShift, 1, 33), 2);
+        assert_eq!(op(Op::RightShift, -8, -31), -4);
+        // a bit number past 31 changes nothing
+        assert_eq!(op(Op::SetBit, 5, 32), 5);
+        assert_eq!(op(Op::ClearBit, 5, -1), 5);
+        assert_eq!(op(Op::SetBit, 0, 31), i32::MIN);
+        // the lowest set bit at or above R; none: -1
+        assert_eq!(op(Op::ACursedOperation, 0b1010_0000, 6), 7);
+        assert_eq!(op(Op::ACursedOperation, 0b1010_0000, 8), -1);
+    }
 
     #[test]
     fn rnd_scales_the_top_24_bits_of_the_state() {

@@ -11,6 +11,8 @@ use binrw::{BinRead, BinWrite};
 /// It can either refer to an argument register (to access args passed by a `call` instruction) or a regular global register.
 #[derive(BinRead, BinWrite, Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 // TODO: add a niche for `Option<Register>` to have an efficient representation
+// refused when read, as `repr` has no form for it
+#[br(assert(self_0 <= Register::ARGUMENTS_END, "Invalid register: {:#x}", self_0))]
 pub struct Register(u16);
 
 impl Register {

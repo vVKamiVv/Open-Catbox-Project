@@ -16,7 +16,7 @@
 mod builder;
 pub mod default_builder;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use binrw::{BinRead, BinWrite};
 use indexmap::IndexMap;
 use rayon::prelude::*;
@@ -375,7 +375,11 @@ pub fn read_bustup<B: BustupBuilder>(source: &[u8], builder_args: B::Args) -> Re
     let decoded_blocks = required_blocks
         .into_par_iter()
         .map(|(index, desc)| {
-            let data = &source.get_ref()[desc.offset as usize..(desc.offset + desc.size) as usize];
+            let data = source
+                .get_ref()
+                .get(desc.offset as usize..)
+                .and_then(|data| data.get(..desc.size as usize))
+                .context("Bustup block out of the file")?;
             read_picture_block(data)
                 .and_then(|block| B::new_block(&builder_args, desc.offset, block))
                 .map(|block| (index, block))

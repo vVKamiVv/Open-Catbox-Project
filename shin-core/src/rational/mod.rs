@@ -83,8 +83,10 @@ impl Rational {
         } else {
             Sign::Positive
         };
-        let integer = (self.0.abs() / Self::DENOM) as u32;
-        let fraction = (self.0.abs() % Self::DENOM) as u16;
+        // `unsigned_abs`, as `abs` overflows on `Rational::MIN`
+        let abs = self.0.unsigned_abs();
+        let integer = abs / Self::DENOM as u32;
+        let fraction = (abs % Self::DENOM as u32) as u16;
 
         (sign, integer, fraction)
     }

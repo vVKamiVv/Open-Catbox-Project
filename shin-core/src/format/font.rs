@@ -312,12 +312,12 @@ impl<G: GlyphTrait> Font<G> {
         self.ascent + self.descent
     }
 
-    /// Get the distance between the baseline and the top of the font
+    /// Get the distance between the baseline and the bottom of the font
     pub fn get_descent(&self) -> u16 {
         self.descent
     }
 
-    /// Get the distance between the baseline and the bottom of the font
+    /// Get the distance between the baseline and the top of the font
     pub fn get_ascent(&self) -> u16 {
         self.ascent
     }

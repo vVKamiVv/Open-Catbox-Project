@@ -60,6 +60,10 @@ pub fn decompress<const OFFSET_BITS: u32>(input: &[u8], output: &mut Vec<u8>) {
                 output.push(input.get_u8());
             } else {
                 /* back seek */
+                // a truncated stream stops here; the callers check the output size
+                if input.remaining() < 2 {
+                    return;
+                }
                 let backseek_spec = input.get_u16(); // big endian Oo
 
                 /*  MSB  XXXXXXXX          YYYYYYYY    LSB
@@ -72,13 +76,29 @@ pub fn decompress<const OFFSET_BITS: u32>(input: &[u8], output: &mut Vec<u8>) {
                 let len = (backseek_spec >> OFFSET_BITS) + 3;
                 let back_offset = (backseek_spec & back_offset_mask) + 1;
 
-                for _ in 0..len {
-                    let last = output.len() - back_offset as usize;
-                    // TODO: make this fallible?
-                    // TODO: this might be optimized by stopping the bounds checking after we have enough data to guarantee that it's in bounds
-                    output.push(output[last]);
+                // a reference before the start is corrupt data: stop, the callers check the output size
+                let Some(start) = output.len().checked_sub(back_offset as usize) else {
+                    return;
+                };
+                for i in start..start + len as usize {
+                    output.push(output[i]);
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn corrupt_streams_stop_without_panicking() {
+        // a reference before the start
+        let mut out = Vec::new();
+        super::decompress::<12>(&[0b01, 0x00, 0x05], &mut out);
+        assert!(out.is_empty());
+        // a reference cut to one byte
+        let mut out = Vec::new();
+        super::decompress::<12>(&[0b10, b'A', 0x00], &mut out);
+        assert_eq!(out, b"A");
     }
 }

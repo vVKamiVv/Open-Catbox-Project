@@ -45,7 +45,12 @@ impl BinRead for StringArray {
         }
         let end = reader.stream_position()?;
         let read = end - pos;
-        assert_eq!(read, size as u64);
+        if read != size as u64 {
+            return Err(binrw::Error::AssertFail {
+                pos,
+                message: format!("StringArray size mismatch: read {read}, expected {size}"),
+            });
+        }
         Ok(Self(res))
     }
 }

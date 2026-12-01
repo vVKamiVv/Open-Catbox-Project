@@ -639,8 +639,11 @@ pub fn read_picture<B: PictureBuilder>(source: &[u8], builder_args: B::Args) -> 
     let mut blocks = BTreeMap::new();
     for _ in 0..header.block_count {
         let block_desc: PicBlockDesc = BinRead::read(&mut source)?;
-        let block_data =
-            &source.get_ref()[block_desc.offset as usize..][..block_desc.size as usize];
+        let block_data = source
+            .get_ref()
+            .get(block_desc.offset as usize..)
+            .and_then(|data| data.get(..block_desc.size as usize))
+            .context("Picture block out of the file")?;
         let (positions, _) = blocks
             .entry(block_desc.offset)
             .or_insert_with(|| (Vec::new(), block_data));

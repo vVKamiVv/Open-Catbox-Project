@@ -48,6 +48,8 @@ impl<G: GlyphTrait> FontMetrics for Font<G> {
     }
 
     fn get_glyph_info(&self, codepoint: char) -> Option<GlyphInfo> {
-        Font::try_get_glyph_for_character(self, codepoint.try_into().unwrap()).map(|v| v.get_info())
+        // the font covers the BMP only
+        let codepoint = u16::try_from(codepoint).ok()?;
+        Font::try_get_glyph_for_character(self, codepoint).map(|v| v.get_info())
     }
 }

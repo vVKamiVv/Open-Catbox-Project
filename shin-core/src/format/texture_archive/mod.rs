@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use binrw::{BinRead, BinWrite};
 use image::RgbaImage;
 use rayon::prelude::*;
@@ -83,7 +83,10 @@ pub fn read_texture_archive(source: &[u8]) -> Result<TextureArchive> {
 
     let header: TxaHeader = TxaHeader::read(source)?;
 
-    assert_eq!(header.file_size, source.get_ref().len() as u32);
+    ensure!(
+        header.file_size == source.get_ref().len() as u32,
+        "TXA file size mismatch"
+    );
 
     let textures = header
         .index
@@ -94,11 +97,12 @@ pub fn read_texture_archive(source: &[u8]) -> Result<TextureArchive> {
             } else {
                 entry.data_decompressed_size
             } as usize;
-            decode_texture(
-                &source.get_ref()[entry.data_offset as usize..][..size],
-                entry,
-                header.use_dict_encoding != 0,
-            )
+            let data = source
+                .get_ref()
+                .get(entry.data_offset as usize..)
+                .and_then(|data| data.get(..size))
+                .context("TXA texture out of the file")?;
+            decode_texture(data, entry, header.use_dict_encoding != 0)
         })
         .collect::<Result<Vec<_>>>()?;
 

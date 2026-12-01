@@ -191,7 +191,8 @@ impl PersistData {
             let new_len = (index + Self::ALLOC_AHEAD) & !(Self::ALLOC_AHEAD - 1);
             self.0.resize(new_len, 0);
         }
-        self.0[index] = value.try_into().expect("value too large");
+        // a 16-bit store: out-of-range values wrap like the original's
+        self.0[index] = value as i16;
     }
 
     fn read(reader: &mut BitBuffer) -> bit_read::Result<Self> {
@@ -577,6 +578,8 @@ mod tests {
         assert_eq!(decoded.settings.v13_msgwinalpha, 85);
         // version 0 means a fresh save
         assert!(SaveData::decode_raw(vec![0]).unwrap().auto_save_slot.is_none());
+        // a file cut shorter than its CRC is refused
+        assert!(SaveData::decode(&[1, 2]).is_err());
     }
 
     #[test]
