@@ -407,7 +407,8 @@ Foundation's own decoder on one thread per movie, up to 8 frames ahead (`media_f
 ffmpeg pipe when Media Foundation cannot be set up (the "N" editions without the Media Feature Pack); on Linux,
 GStreamer when it has an H.264 decoder (`gstreamer.rs`, `linux.rs`); on macOS, VideoToolbox (`video_toolbox.rs`,
 pictures put in display order). Each falls back to the ffmpeg pipe (`spawn_ffmpeg.rs`, Annex B in, y4m out), and
-without ffmpeg the movies are skipped (`none.rs`). Frames
+without ffmpeg the movies are skipped (`none.rs`). On Android, MediaCodec through the NDK (`media_codec.rs`, on the
+game's thread); there is no ffmpeg there, so a phone without an H.264 decoder skips the movies. Frames
 arrive as NV12 and are drawn by the `movie` / `movie_alpha` programs; the alpha of transparent movies is read from
 the bottom half of the frame (§15).
 
@@ -1259,7 +1260,8 @@ on P and ZR (F5 kept) and a separate Roll back action (the story's up, defaultin
 `next_chapter`, `previous_chapter`, `save`, `roll_back`, `page_up`, `page_down`, `fullscreen`) to its whole input
 list; unknown names are skipped with a warning, and an action left with no valid input, or sharing an input with
 another action read in the same place (story or menus), keeps its defaults. Menu navigation (arrows, d-pad, left
-stick) and the `--dev` keys are fixed. The galleries' Save is the Save action; − still saves there too.
+stick) and the `--dev` keys are fixed. The galleries' Save is the Save action; − still saves there too. Android's Back
+button (`KeyCode::BrowserBack`) always cancels: it is not in the table, so it cannot be unbound.
 
 **The Controls screen** (`config_menu/controls.rs`) replaces the Config window's list and tabs: column headers in
 Gelasio where the tabs are, one 88 px row per remappable action with its keyboard/mouse inputs (short names)
@@ -1274,8 +1276,9 @@ goes back. Every change is written to `settings.json` at once.
 through `prompts::draw`: the Switch glyph stands for an action (A confirm, B cancel, X backlog, Y system menu, L/R
 auto/skip, + −, ZR the galleries' Save), and the button or key bound to it now is drawn in the active style. The
 style is the Advanced tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
-family from gilrs: vendor 0x057E Nintendo, 0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as
-Xbox). Switch pads use the game's own glyphs; Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
+family from gilrs, or on Android from its `InputDevice` (`shin-input/src/android.rs`): vendor 0x057E Nintendo,
+0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as Xbox). Switch pads use the game's own glyphs;
+Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
 grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3/R3) are painted at startup into a
 96 px-per-cell atlas from distance fields, in the game's grey with a dark outline; the keyboard shows a key cap
 with the key's short name in Gelasio, or arrow caps for the d-pad glyphs. The buttons keep mapping by
@@ -1372,7 +1375,9 @@ references (`AssetServer`), so an asset stays loaded only while something holds 
 **Languages.** The launcher keeps each language in its own folder and starts the game with `--assets-dir <data>
 --patch-dir <data>\languages\<lang> --exefs <data>\languages\<lang>\exefs` ([launcher.md](launcher.md)): English and
 Catbox X bring their own `patch.rom`, `main` and `.ips`; Japanese is the 1.0.3 update's `patch.rom` and `main` with
-no `.ips`. The port has no language setting of its own: the language is whatever those files are.
+no `.ips`. The port has no language setting of its own: the language is whatever those files are. On Android the
+launcher writes the same command line to `launch.txt` in the app's folder, which `shin::android::main` reads
+([android-port.md](android-port.md), step 5).
 
 **The executable's texts** (`shin/src/asset/executable.rs`, `shin-core/src/format/executable.rs`). The folder holding
 `main` is the first of `--exefs`, `SHIN_EXEFS` and an `exefs` folder next to the assets; its `.ips` patches are
@@ -1401,7 +1406,7 @@ All behind command-line flags (`shin --help`, `shin/src/cli.rs`); without them a
 | `--fullscreen` | borderless fullscreen for this run, not saved (§18) | `app.rs` |
 
 `RUST_LOG` (for example `warn,shin=debug,shin_video=debug`) sets the log level. A background thread checks every
-10 s for `parking_lot` deadlocks and logs their backtraces (`main.rs`).
+10 s for `parking_lot` deadlocks and logs their backtraces (`shin::run`, `lib.rs`).
 
 ## 22. Data formats at a glance
 

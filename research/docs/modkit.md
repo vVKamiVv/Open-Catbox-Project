@@ -87,7 +87,8 @@ Mods run on the port only (decision 2), so `sdu` needs no `encode` commands for 
 
 ## Status
 
-Work happens on the `modkit` branch and stays unreleased until all five steps are done (decision 1).
+Work happened on the `modkit` branch until all five steps were done (decision 1); released in v0.4.0
+(2026-11-29).
 
 - **Step 1, mod folders: done (2026-11-28).** `--mod <folder>` (repeatable, first on top) layers folders above the
   language (`locate.rs`, `LayeredAssetIo::try_with_dir_on_top`); the launcher's Mods tab adds mods from a folder or

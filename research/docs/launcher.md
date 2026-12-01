@@ -67,13 +67,14 @@ The formats follow switchbrew.org (NCA, PFS0, RomFS, Ticket).
 
 ## Privacy
 
-- Your dump and keys never leave your computer. Setup reads them in place and only writes the extracted game
+- Your dump and keys never leave your computer or device. Setup reads them in place and only writes the extracted game
   files into the data folder.
 - Keys are never written to disk, logged or shown: error messages name a missing key, never its value, and any
   run of 32 or more hex digits is replaced with `<redacted>` before an error reaches the window.
 - Nothing is uploaded. The launcher's only network traffic is reading the translations' GitHub releases and
   downloading them, when you ask, checking this project's latest release for a launcher update (on start, while it
-  stays open, and from its buttons), and listing this project's releases when the Version history tab is first opened.
+  stays open, and from its buttons; on Android by listing the releases), and listing this project's releases when the
+  Version history tab is first opened.
 
 ## Data layout
 
@@ -146,19 +147,18 @@ puts it), then, in builds from source, in `target\release\` of the checkout.
 
 ## Mods
 
-Not released yet: the modkit ships once its whole workflow is done ([modkit.md](modkit.md)).
-
-The **Mods** tab lists the folders in `data\mods\`. A mod is a folder laid out like the game's data
-(`picture\…`, `bgm\…`), whose files replace the game's, with an optional `mod.json`:
+Mods came in v0.4.0 ([modkit.md](modkit.md)). The **Mods** tab lists the folders in `data\mods\`. A mod is a folder
+laid out like the game's data (`picture\…`, `bgm\…`), whose files replace the game's, with an optional `mod.json`:
 
 ```json
 { "name": "Blue menus", "author": "Someone", "version": "1.0", "description": "Recolours the system menu." }
 ```
 
 - **Add folder…** copies a folder in; **Add .zip…** unpacks an archive, dropping a single folder that holds
-  everything (as zipping a mod's folder makes). Archive paths that would leave the mod's folder are refused. The
-  mod is named after the folder or archive, copied into a staging folder and moved in when complete, and goes on
-  top, turned on.
+  everything (as zipping a mod's folder makes). Archive paths that would leave the mod's folder are refused; a `\`
+  in them is read as a folder separator, as Windows' own zipping writes them. On Android only **Add .zip…** is
+  offered. The mod is named after the folder or archive, copied into a staging folder and moved in when complete,
+  and goes on top, turned on.
 - Each mod can be turned off, moved up or down, or removed (its folder is deleted, after asking; not while the game
   runs). The order and the on/off are kept in `launcher.json` (`mods`); folders put in `mods\` by hand appear at the
   bottom, turned on.
@@ -322,6 +322,27 @@ the Windows installer).
   leaves the window blank on NVIDIA drivers, virtual machines and WSL.
 - **macOS signing:** none (ad hoc only). The first start is blocked once; the player allows it in System Settings →
   Privacy & Security → Open Anyway (README).
+
+## Android
+
+On Android the launcher and the game are one app: the launcher is its main screen, and the game a second activity
+in its own process (`launcher/gen/android`, `GameActivity.kt`). How it was built and checked is in
+[android-port.md](android-port.md).
+
+- **Home:** the app's external files folder (`Android/data/io.github.vvkamivv.opencatbox/files`), laid out as a
+  portable home (`data/`, `saves/`, `logs/`). Android deletes it when the app is uninstalled, saves included, so
+  the launcher warns before setup that the data takes about 11 GB and that uninstalling deletes it.
+- **Picked files:** Android's file picker gives `content://` links, which `launcher/src/android.rs`
+  (`content_path`) opens through Android's ContentResolver; setup's NSPs and keys, a mod's `.zip` and a save to
+  import or export are read and written through the picker's descriptor (`open_picked`, `create_picked`).
+- **Play** writes the game's command line (the same as on PC) to `launch.txt` in the home, one argument a line, and
+  Debug logging's filter to `log-filter.txt`, then starts the game's activity, which reads both.
+- **Hidden:** folders to show, move or pick, Fullscreen, the installer and Uninstall.
+- **Updates** (after v0.5.0): the launcher reads this project's releases at start and while it stays open; when one
+  is newer, **Update now** opens its `OpenCatbox.apk` in the browser, and Android's installer puts it over the old
+  one, keeping the data (`launcher/README.md`).
+- **Packages:** `OpenCatbox.apk`, built and signed by `.github/workflows/release-android.yml` once a release is
+  published (`android/build-apk.ps1`).
 
 ## Design
 
