@@ -367,8 +367,25 @@ select {
 }
 /* a phone held upright: the tabs scroll sideways, with the brand's name dropped to make room */
 @media (max-width: 760px) {
+  :root { --pad: 16px; }
   .topbar { gap: 8px; }
   .brand { flex: none; font-size: 0; gap: 0; }
   .nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .nav button { flex: none; padding: 10px 10px; }
+  /* one column: the title above the music player, which takes the width */
+  #view-play { flex-direction: column; align-items: stretch; overflow-y: auto; }
+  .hero { margin-left: 0; max-width: none; flex: none; }
+  .title { font-size: 44px; }
+  .playlist { width: auto; flex: none; min-height: 420px; }
+  /* a file row's label on its own line, the file and its buttons below */
+  .file-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .file-row .file-label { grid-column: 1 / -1; }
+  .file-row .btn { white-space: nowrap; }
+  /* a card's buttons and progress below its text */
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .card .card-side { grid-row: auto; grid-column: 1; align-items: flex-start; min-width: 0; }
+  .card .status { text-align: left; }
+  .card .bar { width: 100%; }
+  .setup-panel { padding: 18px var(--pad); }
+  .setup-panel .display { font-size: 26px; }
 }
