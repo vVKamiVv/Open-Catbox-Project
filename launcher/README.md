@@ -1,9 +1,10 @@
 # Open Catbox launcher
 
-A small app for Windows, Linux and macOS that sets the game up from the player's own Switch dump, downloads the
-translations, manages the saves and starts the game (`shin`). On Windows it installs, updates and uninstalls itself: a
-release there is one `OpenCatbox-Setup.exe`. On Linux and macOS a package installs it (AppImage, `.deb`, `.rpm`,
-`.dmg`), and it updates itself in place. Built with [Tauri 2](https://tauri.app); the front end is plain HTML/CSS/JS in `ui/`
+A small app for Windows, Linux, macOS and Android that sets the game up from the player's own Switch dump, downloads
+the translations, manages the saves and mods and starts the game (`shin`). On Windows it installs, updates and
+uninstalls itself: a release there is one `OpenCatbox-Setup.exe`. On Linux and macOS a package installs it (AppImage,
+`.deb`, `.rpm`, `.dmg`), and it updates itself in place. On Android it is one app with the game inside
+(`OpenCatbox.apk`). Built with [Tauri 2](https://tauri.app); the front end is plain HTML/CSS/JS in `ui/`
 (no npm, no bundler). Setup is fully native Rust: no external tools are needed or started.
 
 How it works, step by step (for players and contributors): [`research/docs/launcher.md`](../research/docs/launcher.md).
@@ -12,8 +13,10 @@ How it works, step by step (for players and contributors): [`research/docs/launc
 
 ```
 launcher/
-  src/main.rs      Tauri commands: state, settings, setup, downloads, launching the game, moving the data folder,
-                   the saves, installing, uninstalling, updating, version history
+  src/lib.rs       Tauri commands: state, settings, setup, downloads, launching the game, moving the data folder,
+                   the saves, installing, uninstalling, updating, version history; `run` (Tauri's entry on Android)
+  src/main.rs      the PC program: calls `run`
+  src/android.rs   Android: the home, files the player picks (content:// links), starting the game's activity
   src/install/     installing the launcher itself: windows.rs (copy, shortcuts, Installed apps entry, update,
                    uninstall), other.rs (Linux and macOS, where the package installs it), mod.rs (which one)
   src/home.rs      where things live (the portable home), the one-time move in from %APPDATA%, checked copy/move,
@@ -37,6 +40,7 @@ launcher/
   icon.svg         source of icons/ (`cargo tauri icon icon.svg`, then delete the mobile/Store sizes)
   capabilities/    what the window may call (dialogs, opening links, updater, exit)
   scripts/         release.ps1 (builds and signs a release), make-latest-json.ps1 (the updater's latest.json)
+  gen/android/     the Android project (Tauri's, with GameActivity.kt for the game); built by ../android/build-apk.ps1
 ```
 
 ## Running from source
@@ -80,7 +84,7 @@ In short, `OpenCatbox-Setup.exe` is the launcher itself with `shin.exe` embedded
 `%LOCALAPPDATA%\Programs\Open Catbox\Open Catbox.exe` (folder of the player's choice) with `shin.exe` beside it,
 shortcuts and an HKCU Installed apps entry; no administrator rights. `--uninstall` shows the Uninstall screen,
 `--update <folder>` replaces only `Open Catbox.exe` and `shin.exe` without a window and starts the launcher. The
-window is created in `main.rs` (`"create": false` in `tauri.conf.json`) so its WebView2 data can live in the home.
+window is created in `lib.rs` (`"create": false` in `tauri.conf.json`) so its WebView2 data can live in the home.
 
 Updates use `tauri-plugin-updater` only to check `latest.json` and download the new Setup, whose minisign signature is
 checked against the public key in `tauri.conf.json`. The launcher then starts that Setup with `--update <its folder>`
@@ -115,7 +119,9 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
    `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-windows.zip` and `SHA256SUMS.txt`. Needs the Tauri CLI
    (`cargo install tauri-cli --version "^2" --locked`).
 3. Create the GitHub release `vX.Y.Z` and upload those five files. The Linux and macOS packages (and `sdu` for them)
-   follow a few minutes later, from the workflow above.
+   follow a few minutes later, from the workflow above, and `OpenCatbox.apk` from
+   `.github/workflows/release-android.yml` (signed with the Android release key, from the secrets
+   `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`; see `research/docs/android-port.md`, step 6).
 
 The private key never goes into the repository; without it (and its password) no update can be published.
 
@@ -138,11 +144,11 @@ On Linux and macOS there is no portable home: the home is `OpenCatbox` in the us
 (`$XDG_DATA_HOME`, else `~/.local/share`, on Linux; `~/Library/Application Support` on macOS), and the saves are in
 `shin` next to it, as with a Windows home in `%APPDATA%`. `shin` sits next to the launcher in the package.
 
+On Android the home is the app's external files folder (`Android/data/io.github.vvkamivv.opencatbox/files`), with
+`data/`, `saves/` and `logs/` as above, and `launch.txt` and `log-filter.txt`, which the game reads when it starts
+(`research/docs/launcher.md`, Android).
+
 ## Not done yet
 
-- Android: in testing on the `android` branch, where the launcher and the game are one app. The plan and its status:
-  `research/docs/android-port.md` and `research/docs/android-fixes.md` (Linux and macOS:
-  `research/docs/linux-macos-port.md`).
 - Code signing (Authenticode) of the Setup, so SmartScreen stops warning about it.
-- Mods: the Mods tab and `--mod` exist on the `modkit` branch; the rest of the modkit is to come. The plan:
-  `research/docs/modkit.md`.
+- Android: the fixes still open are in `research/docs/android-fixes.md`.

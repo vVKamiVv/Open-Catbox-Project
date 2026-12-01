@@ -137,11 +137,19 @@ pub fn back_up(savedata: &Path, auto: bool) -> Result<Option<String>, String> {
     if newest.and_then(|path| fs::read(path).ok()).as_deref() == Some(&bytes[..]) {
         return Ok(None);
     }
-    let mut name = chrono::Local::now().format(STAMP).to_string();
-    if auto {
-        name.push_str(" auto");
-    }
-    let dir = backups_dir(savedata).join(&name);
+    // a second backup within the same second (an import, then Play) takes the next second rather than overwrite it
+    let mut when = chrono::Local::now();
+    let (name, dir) = loop {
+        let mut name = when.format(STAMP).to_string();
+        if auto {
+            name.push_str(" auto");
+        }
+        let dir = backups_dir(savedata).join(&name);
+        if !dir.exists() {
+            break (name, dir);
+        }
+        when += chrono::Duration::seconds(1);
+    };
     fs::create_dir_all(&dir).map_err(|e| format!("Cannot create {}: {e}", dir.display()))?;
     fs::write(dir.join("SAVEDATA"), &bytes)
         .map_err(|e| format!("Cannot back up your save: {e}"))?;
@@ -409,6 +417,24 @@ mod tests {
         assert_eq!(state(&savedata).backups.len(), 1);
         assert!(delete(&savedata, "..").is_err(), "only listed backups");
         assert!(restore(&savedata, "../../x").is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn backups_within_one_second_do_not_overwrite_each_other() {
+        let dir = temp("same second");
+        let savedata = dir.join("SAVEDATA");
+        for i in 0..3 {
+            fs::write(&savedata, save(i)).unwrap();
+            back_up(&savedata, true).unwrap().unwrap();
+        }
+        let s = state(&savedata);
+        let kept: Vec<_> = s
+            .backups
+            .iter()
+            .map(|b| b.summary.as_ref().unwrap().play_seconds)
+            .collect();
+        assert_eq!(kept, [2, 1, 0]);
         let _ = fs::remove_dir_all(&dir);
     }
 

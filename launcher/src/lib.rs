@@ -180,7 +180,12 @@ fn get_state() -> State {
 }
 
 #[tauri::command]
-fn save_settings(settings: Settings) -> Result<(), String> {
+fn save_settings(mut settings: Settings) -> Result<(), String> {
+    // the page's copy of these may be older than what other commands (mods, moving the data) stored since
+    let stored = load_settings();
+    settings.mods = stored.mods;
+    settings.data_dir = stored.data_dir;
+    settings.migrated_from = stored.migrated_from;
     store_settings(&settings)
 }
 
@@ -211,9 +216,16 @@ async fn check_game_folder(app: AppHandle, folder: PathBuf) -> Result<bool, Stri
 /// Uses a checked game folder: copied into `<home>\data`, or as the data folder where it is.
 #[tauri::command]
 async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<(), String> {
+    not_while_playing()?;
     let mut settings = load_settings();
     let home_data = home::get().dir.join("data");
-    if copy && folder != home_data {
+    // the same folder written another way (letter case, a link) would be copied onto itself and emptied
+    let same = folder == home_data
+        || matches!(
+            (fs::canonicalize(&folder), fs::canonicalize(&home_data)),
+            (Ok(a), Ok(b)) if a == b
+        );
+    if copy && !same {
         let to = home_data.clone();
         let from = folder.clone();
         tauri::async_runtime::spawn_blocking(move || {
@@ -222,7 +234,7 @@ async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<
         .await
         .map_err(|e| e.to_string())??;
     }
-    settings.data_dir = (!copy && folder != home_data).then_some(folder);
+    settings.data_dir = (!copy && !same).then_some(folder);
     store_settings(&settings)
 }
 
@@ -240,6 +252,7 @@ async fn run_setup(
     prod_keys: PathBuf,
     title_keys: Option<PathBuf>,
 ) -> Result<Vec<String>, String> {
+    not_while_playing()?;
     let data = data_dir(&load_settings());
     fs::create_dir_all(&data)
         .map_err(|e| format!("Cannot create the data folder {}: {e}", data.display()))?;
@@ -258,6 +271,8 @@ async fn run_setup(
 
 #[tauri::command]
 async fn install_language(app: AppHandle, id: String) -> Result<String, String> {
+    // the old files are deleted first, which fails half way on those the game has open
+    not_while_playing()?;
     let data = data_dir(&load_settings());
     tauri::async_runtime::spawn_blocking(move || {
         langs::install(&data, &id, &|f| emit(&app, &id, "Downloading", f))
@@ -434,6 +449,11 @@ async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
     let old = data_dir(&settings);
     if target == old {
         return Ok(());
+    }
+    not_while_playing()?;
+    // a folder inside the data would be copied into itself without end
+    if target.starts_with(&old) {
+        return Err("Choose a folder outside the game data.".into());
     }
     if !home::is_empty(&target) {
         return Err("Choose an empty folder.".into());
@@ -701,6 +721,7 @@ async fn uninstall_program(app: AppHandle, delete_data: bool) -> Result<(), Stri
     }
     let home = home::get();
     if delete_data {
+        not_while_playing()?;
         home::delete_user_data(home, &data_dir(&load_settings()))?;
     }
     // the web view's data: in a portable home, and Tauri's default %LOCALAPPDATA%\<identifier>

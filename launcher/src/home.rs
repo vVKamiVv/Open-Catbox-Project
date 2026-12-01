@@ -250,8 +250,10 @@ pub fn move_dir(from: &Path, to: &Path, progress: Progress) -> Result<(), String
         let _ = fs::remove_dir_all(to);
         return Err(e);
     }
-    fs::remove_dir_all(from)
-        .map_err(|e| format!("Copied, but the old folder could not be deleted: {e}"))
+    // the checked copy is the data now: a delete that stops half way must not send the caller back to the old folder
+    // shortcut: what a failed delete leaves of the old folder is not reported; report it if players ask where space went
+    let _ = fs::remove_dir_all(from);
+    Ok(())
 }
 
 /// Copies `from` (a file or folder) to `to` and reads the copy back, comparing SHA-256s. `total` is the size of

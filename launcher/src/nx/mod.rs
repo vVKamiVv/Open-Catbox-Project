@@ -54,7 +54,11 @@ impl FileRegion {
 
 impl Storage for FileRegion {
     fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
-        if offset + buf.len() as u64 > self.len {
+        // (offsets come from the dump: checked so a corrupt one cannot overflow past the check)
+        if offset
+            .checked_add(buf.len() as u64)
+            .is_none_or(|end| end > self.len)
+        {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,
                 "read past the end of the file region",

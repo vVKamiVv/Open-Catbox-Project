@@ -22,7 +22,8 @@ pub fn audio_command(command: AudioCommand) -> anyhow::Result<()> {
             let mut writer = hound::WavWriter::new(
                 writer,
                 WavSpec {
-                    channels: info.channel_count,
+                    // the decoder gives every sample as a stereo pair, mono ones doubled
+                    channels: 2,
                     sample_rate: info.sample_rate,
                     bits_per_sample: 32,
                     sample_format: hound::SampleFormat::Float,
