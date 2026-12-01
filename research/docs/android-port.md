@@ -3,6 +3,8 @@
 Whether the port can run on Android phones, tablets and Chromebooks, what is in the way, and the order to do it in.
 The fixes found by testing, before a release, are planned in `android-fixes.md`.
 Written 2026-11-08, when work started. File references are as of v0.3.1. The decisions are at the end.
+Android shipped in v0.5.0 (2026-11-30): "Where it stands" and "The order of work" are the plan as written then;
+Status says what was done.
 
 ## Where it stands
 
@@ -18,8 +20,9 @@ Written 2026-11-08, when work started. File references are as of v0.3.1. The dec
 - **File reads:** positional reads use the `unix` implementation (`shin-primitives/src/stateless_reader/sys/mod.rs`),
   which covers Android.
 - **Touch:** the Switch game was made for a touch screen, and the port already reproduces its gestures (tap, long
-  press, drag, flick: `shin/src/ui/gesture.rs`). They are fed by the mouse, and winit's touch events are not read
-  (`shin-input/src/raw_input_state.rs:294`). Touch only has to be routed into them; nothing needs redesigning.
+  press, drag, flick: `shin/src/ui/gesture.rs`). They were fed by the mouse only, and winit's touch events were not
+  read (`shin-input/src/raw_input_state.rs:294` at the time). Touch only had to be routed into them, which step 3
+  did.
 
 **Missing in the game:**
 
@@ -109,7 +112,7 @@ handled, through the Kotlin part or a winit patch.
 
 ## Status
 
-Work happens on the `android` branch.
+Work happened on the `android` branch, merged into `master` for v0.5.0.
 
 - **Step 1, the game in the emulator: done (2026-11-29).** The title screen and the story (Episode 1's first lines)
   draw in the emulator, through Vulkan.
@@ -174,9 +177,11 @@ Work happens on the `android` branch.
     returned error 4", then "bad input"). An app targeting API 37 fails the same way (found in step 5), one targeting
     35 does not, so a program counts as targeting the newest. The in-game check above stands in for the test. CI
     cannot run it either (step 6 builds only).
-  - **Still to see on a phone:** hardware decoders, their own output formats and alignments.
+  - **Checked on a real arm64 phone:** its hardware decoder keeps up, so decoding stays on the game's thread
+    (`android-fixes.md` §4). Other phones' decoders, with their own output formats and alignments, are not yet
+    tested.
 
-- **Step 5, the launcher on the phone: in progress (2026-11-30).** One app: the launcher (Tauri) is the app's main
+- **Step 5, the launcher on the phone: done (2026-11-30).** One app: the launcher (Tauri) is the app's main
   screen, and the game a second activity of it.
   - **The Android project** is Tauri's (`cargo tauri android init`, in `launcher/gen/android`), with our changes:
     `GameActivity.kt` (a NativeActivity running `libshin_android.so`, in its own `:game` process, landscape, which
@@ -190,7 +195,7 @@ Work happens on the `android` branch.
     crate). **Play** writes the game's command line to `launch.txt` there, one argument a line, and starts
     `GameActivity`; the game reads it (`shin/src/android.rs`), so the save, profile and mods chosen in the launcher
     apply as on PC.
-  - **Picked files:** Android's file picker gives `content://` links. `picked_path` opens one through Android's
+  - **Picked files:** Android's file picker gives `content://` links. `content_path` opens one through Android's
     ContentResolver and returns a path named as the file (a link in the app's cache to `/proc/self/fd/<n>`), so mod
     ids and sizes work as on PC. Re-opening that path is refused (the file belongs to the storage service), so the
     commands read and write it through the picker's descriptor (`open_picked`, `create_picked`): setup's NSPs and
@@ -198,11 +203,11 @@ Work happens on the `android` branch.
   - **Mod archives made on Windows:** PowerShell's `Compress-Archive` stores folder paths with `\`, which on Android
     (and Linux, macOS) is part of a file's name, so `title\logo.png` unpacked as one file. The launcher now reads `\`
     as a folder separator and checks the result again for paths that would leave the mod's folder (`mods::unzip`).
-  - **On a phone the page** hides what has no meaning there (folders to show, move or pick, fullscreen, the
-    launcher's own updates: an update is a new APK, step 6), keeps clear of the system bars, and the tabs scroll
-    sideways when upright. **Debug logging** is passed on as `log-filter.txt` next to `launch.txt` (removed when
-    off), which the game reads when it sets up its log (`info` without it). Before setup it warns that the data takes about 11 GB and that uninstalling
-    deletes it with the saves.
+  - **On a phone the page** hides what has no meaning there (folders to show, move or pick, fullscreen), keeps
+    clear of the system bars, and the tabs scroll sideways when upright. Its own updates are a notice that opens
+    the new APK (step 6). **Debug logging** is passed on as `log-filter.txt` next to `launch.txt` (removed when
+    off), which the game reads when it sets up its log (`info` without it). Before setup it warns that the data
+    takes about 11 GB and that uninstalling deletes it with the saves.
   - **Checked in the emulator:** the launcher finds the data and saves, Play starts the game with the movie and the
     system bars hidden, and a mod `.zip` added through the picker.
   - **Checked in BlueStacks Desktop** (Android 16, 2026-11-30): setup from the NSP and
@@ -224,11 +229,13 @@ Work happens on the `android` branch.
     Checked in the emulator with injected joystick motion: the left stick moves the title menu, and the injected
     device ("Virtual") gets the generic prompts. The right stick, triggers and hat need a real controller.
 
-- **Step 6, packages and CI: in progress (2026-11-30).**
+- **Step 6, packages and CI: done (2026-11-30).** CI built, signed and attached the first `OpenCatbox.apk` to
+  v0.5.0.
   - **Building:** `.github/workflows/release-android.yml` runs `android/build-apk.ps1` (PowerShell, on Ubuntu too) on
-    a published release, signs the APK with the release key and uploads it as `OpenCatbox.apk`. On a push to the
-    `android` branch it builds and keeps the APK as the run's artifact, to try on a phone, signed with the release key
-    too: an APK signed with another key cannot update the app, and uninstalling deletes its data and saves.
+    a published release, or by hand for a tag, signs the APK with the release key and uploads it as
+    `OpenCatbox.apk`. On a push to the `android` branch it builds and keeps the APK as the run's artifact, to try on
+    a phone, signed with the release key too: an APK signed with another key cannot update the app, and
+    uninstalling deletes its data and saves.
   - **Signing:** `build-apk.ps1` signs with the release key when `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`
     are set (alias `opencatbox`), else with the debug key. The release job fails without the key's secrets
     (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`): an APK signed with another key could not update, or be
@@ -242,6 +249,15 @@ Work happens on the `android` branch.
     the 11 GB, that uninstalling deletes the saves, and updating from the app's notice or with Obtainium.
   - **Versions:** Tauri sets the APK's version from the launcher's (`versionCode` major × 1000000 + minor × 1000 +
     patch), so each release installs over the one before.
+  - **Updates** (after v0.5.0): the launcher reads the GitHub releases at start (`version_history`, as the Version
+    history tab does) and, when one is newer, shows the update notice; **Update now** opens that release's
+    `OpenCatbox.apk` in the browser, and Android's installer puts it over the old one (`launcher/README.md`).
+
+- **Graphics: OpenGL ES when Vulkan fails (2026-11-30).** `graphics.txt` in the app's folder holds `gl` or `vulkan`
+  when one is chosen (`WGPU_BACKEND`); without it wgpu picks, Vulkan where the phone has it. Some phones' Vulkan
+  drivers lose the device on the first frames (one did on the opening movie), so when the game panics with a lost
+  device under Vulkan, it writes `gl` there and the next start uses OpenGL ES (`choose_graphics` in
+  `shin/src/android.rs`). The shaders needed one fix for OpenGL ES (the picture's Y flip, `android-fixes.md` §2).
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 
@@ -270,18 +286,18 @@ first build downloads Gradle and its libraries.
 ## Testing
 
 - **Builds:** CI can build the APK, but it cannot run it.
-- **Emulator:** Android Studio's emulator runs on the maintainer's PC. Driving it needs the screen, so only when the
-  maintainer agrees. The PC has the SDK (platforms 35 to 37, build-tools 36), NDK 28.2, the emulator and system
-  images, the Rust Android targets and `cargo-ndk`. Run headless (above), it needs no one's screen.
-- **A real phone:** touch, speed, movies and GPU drivers need one. A real arm64 phone is the next test; players with
-  other phones can report through the issue forms.
+- **Emulator:** Android Studio's emulator, with the SDK (platforms 35 to 37, build-tools 36), NDK 28.2, the system
+  images, the Rust Android targets and `cargo-ndk`. Run headless (above), it needs no screen.
+- **A real phone:** touch, speed, movies and GPU drivers need one. One real arm64 phone has been checked
+  (`android-fixes.md` §4); players with other phones can report through the issue forms.
 
 ## Risks
 
 - **Storage:** the set-up data folder is about 11 GB (the test `data.rom` is 11,086,969,856 bytes). It must sit in
   the app's own folder, because the game reads it with normal file reads, which `content://` files do not allow.
   Android deletes that folder when the app is uninstalled, together with the saves unless they are exported first.
-- **GPU drivers:** phone Vulkan drivers vary in quality. The OpenGL ES fallback may need its own fixes in the shaders.
+- **GPU drivers:** phone Vulkan drivers vary in quality. A failing one switches the game to OpenGL ES on its next
+  start (Status, Graphics); other drivers may still need their own fixes.
 - **Being ended in the background:** anything not saved before `suspended` is lost.
 - **Distribution:** a Play Store listing is unlikely for a port that needs the player's own dump, so the APK is
   installed directly ("install unknown apps").

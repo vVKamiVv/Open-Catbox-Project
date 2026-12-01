@@ -41,6 +41,11 @@ The launcher reads the Switch dump with its own code (`launcher/src/nx/`). The f
 [switchbrew](https://switchbrew.org/) and from [hactool](https://github.com/SciresM/hactool) by SciresM (ISC
 licence) and LibHac by Alex Barney, which document the NCA, PFS0, RomFS and BKTR (patch) structures.
 
+## winit
+
+`third_party/winit` is a copy of [winit](https://github.com/rust-windowing/winit) 0.30.9 by its contributors
+(Apache-2.0, its `LICENSE` kept beside it), with small changes for Android listed in its `PATCHED.md`.
+
 ## Fonts
 
 The port's own menu texts use [Gelasio](https://github.com/SorkinType/Gelasio) by Eben Sorkin and

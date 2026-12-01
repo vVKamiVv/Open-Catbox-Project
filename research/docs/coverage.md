@@ -52,6 +52,8 @@ comments at the top of the named file.
 | Port settings and the Advanced tab (`port_settings.rs`) | EI §18; module doc | documented | documented |
 | Window modes, supersampling, frame cap | EI §18 (Rendering); `shin-window/src/lib.rs` module doc | documented | documented |
 | Discord status (`discord.rs`, v0.3.2) | EI §18; module doc; README | – | documented |
+| Touch buttons, touch as an input device (`ui/touch_bar.rs`, v0.5.0) | EI §18 (Touch buttons); [android-fixes.md](android-fixes.md) §2; module doc | – | documented |
+| Android: start-up, folders, settings, gallery exports, graphics backend (`android.rs`, `shin-android`, v0.5.0) | [android-port.md](android-port.md); EI §18, §19; module docs | – | documented |
 | Frame-rate independence | EI §18 | documented | documented |
 | `--capture-messages` (`capture.rs`) | EI §21; alignment-plan.md; reverse-engineering-guide.md; module doc | partial | documented |
 | Dev overlays and time control (`--dev`, `render/overlay.rs`) | EI §21; README | partial | documented |
@@ -71,12 +73,14 @@ comments at the top of the named file.
 | `shin-render-shaders` (WGSL, build-time bindings) | module doc; [architecture.md](architecture.md); reverse-engineering-guide.md (Shaders) | partial | documented |
 | `shin-render-shader-types` | module doc | missing | documented |
 | `shin-audio` | module doc; [architecture.md](architecture.md) | partial | documented |
-| `shin-video` (MP4, AAC, H.264 decoders) | `shin-video/README.md` (now lists Media Foundation); module docs of the decoders; EI §8 | partial | documented |
+| `shin-video` (MP4, AAC, H.264 decoders) | `shin-video/README.md` (now lists Media Foundation); module docs of the decoders; EI §8; android-port.md (step 4, MediaCodec) | partial | documented |
 | `shin-input` | module doc; [architecture.md](architecture.md) | missing | documented |
+| `shin-input` on Android: touch, pinch, the Back button, controllers (`raw_input_state.rs`, `android.rs`, v0.5.0) | android-port.md (steps 2, 3, 5); EI §17, §18; `android.rs` module doc | – | documented |
 | `shin-window` | module doc; [architecture.md](architecture.md) | missing | documented |
 | `shin-tasks` and the threads | `shin-tasks/README.md`; module doc; [architecture.md](architecture.md) (Threads) | partial | documented |
 | `shin-primitives` | crate doc; [architecture.md](architecture.md) | partial | documented |
 | `shin-derive` | per-macro docs; crate doc | partial | documented |
+| Patched winit (`third_party/winit`, v0.5.0) | `third_party/winit/PATCHED.md`; android-port.md (step 5) | – | documented |
 | `shin-asm` | `shin-asm/README.md` (work in progress) | documented | documented |
 | `sdu` and its subcommands | README; crate doc; `sdu --help` (every subcommand); [architecture.md](architecture.md) | documented | documented |
 
@@ -87,15 +91,16 @@ comments at the top of the named file.
 | Setup from the dump (`setup.rs`) | [launcher.md](launcher.md); module doc | documented | documented |
 | Switch dump reader: PFS0, NCA, keys, RomFS, BKTR (`nx/`) | launcher.md; module docs | documented | documented |
 | Translations and languages (`langs.rs`) | launcher.md; module doc | documented | documented |
-| Starting the game (`main.rs` `launch`) | launcher.md (now with `--fullscreen`) | partial (stale) | documented |
+| Starting the game (`lib.rs` `launch`) | launcher.md (now with `--fullscreen`) | partial (stale) | documented |
 | Install, update, uninstall (`install/`), the move in from `%APPDATA%` (`home.rs`) | launcher.md; launcher/README.md; module docs | documented | documented |
 | Auto-updater (signature check, `latest.json`) | launcher.md; launcher/README.md | documented | documented |
 | Version history tab (`history.rs`) | launcher.md (Version history); launcher/README.md; module doc | missing | documented |
 | Releases (`scripts/`) | launcher/README.md | documented | documented |
 | Music player (`music.rs`, `ui/music.js`, v0.2.7) | launcher.md (Music); launcher/README.md; module doc | – | documented |
 | Saves: slots, backups, several saves (`saves.rs`, v0.3.1) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
-| Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables, script patches (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`, `script_text.rs`; modkit steps 1-4, unreleased) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
+| Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables, script patches (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`, `script_text.rs`; v0.4.0) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
 | Linux and macOS: packages, home, updates (`install/other.rs`, `release-unix.yml`, v0.3.0) | launcher.md (Linux and macOS); [linux-macos-port.md](linux-macos-port.md); launcher/README.md | – | documented |
+| Android: one app with the game, picked files, home, the update notice after v0.5.0 (`android.rs`, `gen/android`, `android/build-apk.ps1`, `release-android.yml`, v0.5.0) | android-port.md (steps 5, 6); launcher.md (Android); launcher/README.md | – | documented |
 | UI (`ui/`) and design | launcher.md (Design); README ("Wanted: a designer") | documented | documented |
 
 ## Research tooling
@@ -110,9 +115,9 @@ comments at the top of the named file.
 | | Documented | Partial | Missing |
 |---|---|---|---|
 | Before | 42 | 20 | 6 |
-| Now | 72 | 1 | 0 |
+| Now | 77 | 1 | 0 |
 
-73 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
+78 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
 stale).
 
 ## Not implemented, and documented as such

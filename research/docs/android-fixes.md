@@ -133,5 +133,6 @@ Checked on a real arm64 phone (OpenGL ES, after its Vulkan driver failed): touch
 (movies keep up, so decoding stays on the game's thread), Keep screen on, the status bar, a controller and its
 prompts, the touch buttons in the side bars and the Picture Box's pinch zoom.
 
-- A tablet (taller than 16:9): the touch buttons' row below the picture.
-- The first signed release build from CI (`release-android.yml`), once the branch is on `master`.
+Not yet tested: a tablet (taller than 16:9), for the touch buttons' row below the picture.
+
+Done since: the first signed release build from CI (`release-android.yml`), attached to v0.5.0 (2026-11-30).

@@ -2,7 +2,7 @@
 
 # 🦋 Open Catbox Project 🦋
 
-**Play *Umineko: The Symphony of Catbox and Dreams* natively on PC, in English.**
+**Play *Umineko: The Symphony of Catbox and Dreams* natively on PC and Android, in English.**
 
 *A gameboard rebuilt piece by piece, so the witch's tea party can go on outside the console.*
 
@@ -17,8 +17,8 @@
 
 ---
 
-A native PC version of *Umineko no Naku Koro ni Saku ~Nekobako to Musou no Koukyoukyoku~*. Bring your own Switch
-copy of the game; no emulator needed. Windows, Linux and macOS.
+A native version of *Umineko no Naku Koro ni Saku ~Nekobako to Musou no Koukyoukyoku~* for PC and Android. Bring
+your own Switch copy of the game; no emulator needed. Windows, Linux, macOS and Android.
 
 ## 🟥 Spoken in red
 
@@ -53,9 +53,10 @@ command, effect and transition the game uses is implemented.
 - **Rebindable controls** for keyboard, mouse and controller, with Xbox, PlayStation and Switch button prompts.
 - **Save from the galleries**: pictures, music, movies and character sprites.
 - **Any refresh rate**: 120, 144 and 240 Hz run at the right speed.
+- **Touch**: on Android, buttons beside the picture for Save, Back and the rest, and pinch to zoom in the Picture Box.
 - **Mods**: pictures, sprites, music, text and story changes, installed from the launcher's Mods tab
   ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)).
-- **A launcher** that sets everything up, updates itself and plays the soundtrack from your game files.
+- **A launcher** that sets everything up, keeps itself up to date and plays the soundtrack from your game files.
 
 Full list in the [changelog](CHANGELOG.md).
 
@@ -89,6 +90,11 @@ Applications. The app is not signed by Apple, so macOS stops it the first time:
    **Open Anyway**, then confirm.
 
 From then on it opens normally. (macOS 14 and older: Control-click the app, choose **Open**, then **Open**.)
+
+**Android** (9 or later; phones, tablets and Chromebooks): open `OpenCatbox.apk` and allow installing apps from your
+browser when asked. Copy your NSP and `prod.keys` to the device, then run setup in the app. The game data takes
+about 11 GB. Uninstalling the app deletes the game data and your saves, so export your saves first. When a new
+version is out, the app offers it.
 
 How the launcher works: [`launcher.md`](research/docs/launcher.md).
 
@@ -136,6 +142,8 @@ Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / Pl
 | `shin-render*`, `shin-audio`, `shin-video`, `shin-tasks`, `shin-window`, `shin-input`, `shin-primitives`, `shin-derive` | Rendering, audio, video, threads, window, input |
 | `sdu/`, `shin-asm/` | Data extraction tool and script assembler |
 | `launcher/` | The launcher |
+| `shin-android/`, `android/` | The Android library and the script that builds the APK |
+| `third_party/winit/` | A patched copy of winit, for Android ([`PATCHED.md`](third_party/winit/PATCHED.md)) |
 | `site/` | The website, published to GitHub Pages with the code docs under [`rustdoc/`](https://vvkamivv.github.io/Open-Catbox-Project/rustdoc/) |
 | `research/` | Engine notes and reverse-engineering tools; start at [`architecture.md`](research/docs/architecture.md) |
 

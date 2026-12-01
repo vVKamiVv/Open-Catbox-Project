@@ -6,6 +6,19 @@ What changed in each release.
 
 - **Updates on Android:** the app tells you when a new version is out. **Update now** downloads it in your browser;
   open it to install it over the old one, keeping your data and saves.
+- **Story timing:** moves and waits on a single layer ran twice, so some scenes paused twice as long as on the
+  Switch. They now match the original.
+- **Fewer crashes:** sounds, damaged or modded files, unusual script values and a few movie decoders no longer stop
+  the game; it skips what it can't read and carries on.
+- **Saves:** a save is written safely to disk before it replaces the old one, so a power cut can't empty it.
+  Loading a save made right after a choice keeps the choice.
+- **Mods:** changing a launcher setting no longer turns disabled mods back on or loses their order.
+- **Launcher:** setup, language installs and moving the data folder ask you to close the game first. Choosing the
+  game's own data folder no longer risks emptying `data.rom`, and two save backups in one second no longer overwrite
+  each other.
+- The mouse no longer counts as a controller on PC, and scrolling sideways no longer scrolls down.
+- Closing the save menu or the backlog by tapping plays one sound, as on the Switch.
+- `sdu` writes mono tracks at the right length.
 
 ## v0.5.0 — 2026-11-30
 

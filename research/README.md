@@ -9,8 +9,9 @@ from the original executable; these files record how, so anyone can check or ext
 | `docs/engine-internals.md` | Findings: formats, layers, transitions, script commands, menus, saving, voices, touch, with original addresses; §18-§21 record what the port adds |
 | `docs/architecture.md` | How the port is put together: the crates, one frame from input to present, assets, saving, threads |
 | `docs/coverage.md` | Every crate and subsystem, and where it is documented |
-| `docs/launcher.md` | The launcher step by step: setup from the dump, languages, installing, updating, uninstalling |
-| `docs/linux-macos-port.md`, `docs/android-port.md`, `docs/modkit.md` | Plans: the Linux and macOS port (done), Android, and mods |
+| `docs/launcher.md` | The launcher step by step: setup from the dump, languages, mods, installing, updating, uninstalling, Android |
+| `docs/linux-macos-port.md`, `docs/android-port.md`, `docs/modkit.md` | Plans and what came of them: the Linux and macOS port (v0.3.0), mods (v0.4.0) and Android (v0.5.0) |
+| `docs/android-fixes.md` | The fixes Android needed after testing, and what is still open |
 | `docs/alignment-plan.md` | The audit's findings and what was done about them, the effects compared with the original, and the port's measured accuracy |
 | `docs/audit/` | The November 2026 audit's four reports (commands, layers, text, systems), with addresses for every claim |
 | `docs/reverse-engineering-guide.md` | Setup (Ghidra + SwitchLoader, headless scripts, shader decompilation) and workflow |
