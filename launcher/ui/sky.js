@@ -20,7 +20,9 @@
   const GLOW = 14; // canvas pixels
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  let w = 0, h = 0, dpr = 1, mx = 0, mr = 0, stars = [], flies = [], dust = [], bg = null, wing = null;
+  // the layers are made once and only resized: a new one per resize event piles up until collected (iOS caps the total)
+  const bg = document.createElement("canvas"), wingPic = document.createElement("canvas");
+  let w = 0, h = 0, dpr = 1, mx = 0, mr = 0, stars = [], flies = [], dust = [], wing = null;
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -34,19 +36,19 @@
       r: rand(0.3, 1.3), phase: rand(0, 6.3), speed: rand(0.4, 1.6),
     })).filter((s) => Math.hypot(s.x - mx, s.y - my) > mr + s.r);
     if (!flies.length) flies = Array.from({ length: 11 }, () => spawn(true));
-    bg = drawBackground(my);
+    drawBackground(my);
     wing = drawWing();
   }
 
-  function layer(width, height) {
-    const c = document.createElement("canvas");
+  // resizing a canvas also clears it and resets its context
+  function layer(c, width, height) {
     c.width = width; c.height = height;
-    return [c, c.getContext("2d")];
+    return c.getContext("2d");
   }
 
   // sky, moon and sea: everything but the twinkling, the moon's reflection and the butterflies
   function drawBackground(my) {
-    const [c, g] = layer(canvas.width, canvas.height);
+    const g = layer(bg, canvas.width, canvas.height);
     g.scale(dpr, dpr);
     const sky = g.createLinearGradient(0, 0, 0, h * HORIZON);
     sky.addColorStop(0, color("--night-0"));
@@ -83,7 +85,6 @@
       g.fillStyle = `rgba(120, 140, 200, ${0.05 * (1 - (y - top) / (h - top))})`;
       g.fillRect(0, y + 2, w, 1);
     }
-    return c;
   }
 
   // the right wing of the largest butterfly with its glow, its origin on the body; smaller ones scale it down
@@ -91,7 +92,7 @@
     const scale = MAX_SIZE * dpr, pad = GLOW * 2;
     // the wing spans x 8..418 and y -320..270 around the body
     const ox = pad, oy = pad + 330 * scale;
-    const [c, g] = layer(Math.ceil(430 * scale) + pad * 2, Math.ceil(610 * scale) + pad * 2);
+    const c = wingPic, g = layer(c, Math.ceil(430 * scale) + pad * 2, Math.ceil(610 * scale) + pad * 2);
     g.translate(ox, oy);
     g.scale(scale, scale);
     g.translate(-512, -520);
@@ -178,11 +179,13 @@
   }
 
   // a sky drifting this slowly gains nothing past 60 frames a second, and phones' screens can ask for 120
+  const FRAME = 1000 / 60;
   let last = performance.now(), drawn = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    if (now - drawn < 1000 / 60 - 2) return;
-    drawn = now;
+    if (now - drawn < FRAME - 2) return;
+    // keep to a 60 a second schedule rather than restart it from each frame, or 75 Hz would draw 37 and 144 Hz 48
+    drawn = Math.min(now, Math.max(drawn + FRAME, now - FRAME));
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     step(dt, now / 1000);
