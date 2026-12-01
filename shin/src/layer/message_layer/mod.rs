@@ -331,10 +331,12 @@ impl MessageLayer {
             ..
         } = &self.blocks[voice_index]
         else {
-            panic!(
-                "Expected a voice block, but got {:?}",
+            // a voice sync (`@y`) before the line's first voice: nothing to go on with
+            tracing::warn!(
+                "Voice sync without a voice: {:?}",
                 self.blocks[voice_index].ty
-            )
+            );
+            return;
         };
         if self.disable_voice || self.settings.v2_voicevol == 0 {
             return;
@@ -700,9 +702,6 @@ impl MessageLayer {
             }
             BlockType::VoiceSync(voice_sync) => {
                 // start playing next voice segment
-                //
-                // NB: we do not check if `self.voice_block_index` actually points to a voice block
-                // surely it'll be fine (and we'll just crash)
                 self.play_voice(
                     self.voice_block_index,
                     voice_sync.segment_start,
@@ -900,10 +899,6 @@ impl AdvUpdatable for MessageLayer {
             }
         }
 
-        // surely nobody would need more than 64 lines, right?
-        // NB: the original game uses an std::vector<bool> here, but I don't wanna
-        let mut line_mask = 0u64;
-
         for char in &mut self.chars {
             if char.block_index > self.current_block_index || char.time > self.current_time {
                 continue;
@@ -912,7 +907,9 @@ impl AdvUpdatable for MessageLayer {
             char.current_progress =
                 1.0f32.min(char.current_progress + char.progress_rate * dt.as_f32());
 
-            let line = &self.lines[char.line_index];
+            // a line with a started char is shown (the original marks it in an std::vector<bool>)
+            let line = &mut self.lines[char.line_index];
+            line.is_visible = 1.0;
             self.height
                 .set_min_target(char.position.y + line.line_height);
 
@@ -924,17 +921,6 @@ impl AdvUpdatable for MessageLayer {
             } else if self.cursor_position.y < candidate_cursor_position.y {
                 self.cursor_position = candidate_cursor_position;
             }
-
-            assert!(char.line_index < 64);
-            line_mask |= 1 << char.line_index as u64;
-        }
-
-        for (i, line) in (0..).zip(&mut self.lines) {
-            if line_mask & (1 << i as u64) == 0 {
-                continue;
-            }
-
-            line.is_visible = 1.0;
         }
 
         self.height.update(dt);
@@ -984,10 +970,6 @@ impl Layer for MessageLayer {
             debug!("[ff] Advanced to block {}", self.current_block_index);
         }
 
-        // surely nobody would need more than 64 lines, right?
-        // NB: the original game uses an std::vector<bool> here, but I don't wanna
-        let mut line_mask = 0u64;
-
         for char in &mut self.chars {
             if char.block_index > self.current_block_index || char.time > self.current_time {
                 continue;
@@ -995,20 +977,10 @@ impl Layer for MessageLayer {
 
             char.current_progress = 1.0;
 
-            let line = &self.lines[char.line_index];
+            let line = &mut self.lines[char.line_index];
+            line.is_visible = 1.0;
             self.height
                 .set_min_target(char.position.y + line.line_height);
-
-            assert!(char.line_index < 64);
-            line_mask |= 1 << char.line_index as u64;
-        }
-
-        for (i, line) in (0..).zip(&mut self.lines) {
-            if line_mask & (1 << i as u64) == 0 {
-                continue;
-            }
-
-            line.is_visible = 1.0;
         }
 
         self.voice_player.stop();

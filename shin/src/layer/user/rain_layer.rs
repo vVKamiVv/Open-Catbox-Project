@@ -268,11 +268,10 @@ impl NewDrawableLayer for RainLayerImpl {
             return;
         }
 
-        assert_eq!(
-            clip.mode,
-            DrawableClipMode::None,
-            "Clipping effect is not implemented"
-        );
+        // shortcut: clipping (props 61-65, never set by Umineko) is not drawn
+        if clip.mode != DrawableClipMode::None {
+            crate::layer::warn_unsupported_clip();
+        }
 
         let color = color_multiplier.into_unorm();
         let half_size = self.kind.half_size();

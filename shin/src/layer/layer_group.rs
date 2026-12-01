@@ -587,8 +587,6 @@ impl<T> LayerGroup<T> {
         stencil_ref: u8,
         pass_kind: PassKind,
     ) {
-        pass.push_debug("LayerGroup/finish_render_with_mask");
-
         let props = &self.props;
         if !props.is_visible() {
             return;
@@ -610,6 +608,9 @@ impl<T> LayerGroup<T> {
             }
             (false, PassKind::Transparent) => (true, true),
         };
+
+        // pushed after the early returns: a group left open fails the pass's validation
+        pass.push_debug("LayerGroup/finish_render_with_mask");
 
         let transform_params = props.get_composed_transform_params(transform_params);
 

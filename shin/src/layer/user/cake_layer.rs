@@ -355,11 +355,10 @@ impl NewDrawableLayer for CakeLayerImpl {
         if pass_kind != PassKind::Transparent || color_multiplier.a <= 0.0 {
             return;
         }
-        assert_eq!(
-            clip.mode,
-            DrawableClipMode::None,
-            "Clipping effect is not implemented"
-        );
+        // shortcut: clipping (props 61-65, never set by Umineko) is not drawn
+        if clip.mode != DrawableClipMode::None {
+            crate::layer::warn_unsupported_clip();
+        }
         let transform = transform.compute_final_transform();
         let builder = minigame::builder(stencil_ref);
         let alpha = color_multiplier.a;

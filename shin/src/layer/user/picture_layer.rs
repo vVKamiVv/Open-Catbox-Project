@@ -239,11 +239,10 @@ impl NewDrawableLayer for PictureLayerImpl {
             return;
         };
 
-        assert_eq!(
-            clip.mode,
-            DrawableClipMode::None,
-            "Clipping effect is not implemented"
-        );
+        // shortcut: clipping (props 61-65, never set by Umineko) is not drawn
+        if clip.mode != DrawableClipMode::None {
+            crate::layer::warn_unsupported_clip();
+        }
 
         let builder =
             RenderRequestBuilder::new().depth_stencil_shorthand(stencil_ref, false, false);
