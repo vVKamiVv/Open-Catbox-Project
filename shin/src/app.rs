@@ -90,6 +90,8 @@ pub enum AppAction {
     Save,
     /// Port-only: in the story, loads the slot the save menu would open at, after asking (F9, L, ZL)
     QuickLoad,
+    /// Port-only: saves the screen as a PNG (F12; in the story, a touch button)
+    Screenshot,
     /// Port-only: the story's roll back, by default the menus' up (read only where up would roll back)
     RollBack,
     /// `--dev` only (ignored otherwise): F3 the overlay window, F6 pause, F7 one frame, F8/F9 slower/faster, F10 1x
@@ -129,6 +131,13 @@ pub struct App {
     capture_dir: PathBuf,
     /// A captured frame queued for readback; saved on the next update, after the GPU has run the copy
     pending_capture: Option<PendingCapture>,
+    /// Where screenshots go; `None` when no location is known
+    screenshot_dir: Option<PathBuf>,
+    /// A screenshot was asked for: taken at the next render, saved at the update after
+    screenshot_asked: bool,
+    screenshot: Option<PendingCapture>,
+    /// The thread writing the last screenshot
+    screenshot_write: Option<std::thread::JoinHandle<()>>,
     /// Where the save file is written; `None` when no location is known
     savedata_path: Option<PathBuf>,
     /// `--dev`
@@ -181,6 +190,10 @@ impl ShinApp for App {
         ui::prompts::init(&context.wgpu.device, &context.wgpu.queue);
 
         let mut savedata_path = cli.savedata.clone().or_else(savedata::default_path);
+        let screenshot_dir = cli.screenshot_dir.clone().or_else(|| {
+            let folder = savedata_path.as_deref()?.parent()?;
+            Some(folder.join("screenshots"))
+        });
         let (save, load_problem) = match savedata_path.as_deref().map(savedata::load) {
             Some(Ok(loaded)) => loaded,
             Some(Err(e)) => {
@@ -239,6 +252,10 @@ impl ShinApp for App {
                 adv_assets,
                 capture_dir: cli.capture_dir,
                 pending_capture: None,
+                screenshot_dir: screenshot_dir.clone(),
+                screenshot_asked: false,
+                screenshot: None,
+                screenshot_write: None,
                 savedata_path,
                 dev,
                 touch_effect: ui::touch_effect::TouchEffect::new(new_game_seed()),
@@ -368,6 +385,10 @@ impl ShinApp for App {
             adv_assets,
             capture_dir: cli.capture_dir,
             pending_capture: None,
+            screenshot_dir: screenshot_dir.clone(),
+            screenshot_asked: false,
+            screenshot: None,
+            screenshot_write: None,
             savedata_path,
             dev,
             touch_effect: ui::touch_effect::TouchEffect::new(new_game_seed()),
@@ -415,6 +436,9 @@ impl ShinApp for App {
         } else {
             input
         };
+        if input[AppAction::Screenshot].is_clicked && self.screenshot_dir.is_some() {
+            self.screenshot_asked = true;
+        }
         if input[AppAction::ToggleFullscreen].is_clicked {
             // F11 flips between the window and borderless fullscreen, as the Advanced tab's window mode
             port_settings::update(|s| {
@@ -450,6 +474,10 @@ impl ShinApp for App {
             && let Some(problem) = self.load_problem.take()
         {
             title.alert = Some(problem.message());
+        }
+
+        if let Some(shot) = self.screenshot.take() {
+            self.save_screenshot(shot, &context.wgpu.device);
         }
 
         if let Some(pending) = self.pending_capture.take() {
@@ -650,13 +678,23 @@ impl ShinApp for App {
             }
         });
 
+        if std::mem::take(&mut self.screenshot_asked) {
+            let Self { fade, scene, screenshot, .. } = &mut *self;
+            *screenshot = Some(capture::render(&mut pre_render_context, "screenshot".into(), |pass| {
+                scene.render(pass);
+                if let Some(fade) = fade {
+                    fade.render(pass);
+                }
+            }));
+        }
+
         if self.pending_capture.is_none() {
             if let Scene::Adv(adv) = &self.scene {
                 if let Some(message_id) = adv.capture_due() {
                     self.pending_capture = Some(capture::render(
                         &mut pre_render_context,
-                        adv,
-                        message_id,
+                        message_id.to_string(),
+                        |pass| adv.render(pass),
                     ));
                 }
             }
@@ -701,6 +739,10 @@ impl ShinApp for App {
     /// The original writes the file when returning to the title; closing the window is the port's way back
     fn exiting(&mut self) {
         self.write_save();
+        // a screenshot still being written would be cut off by the exit (each write waits for the one before)
+        if let Some(write) = self.screenshot_write.take() {
+            let _ = write.join();
+        }
     }
 
     /// Android: to the background, where the system may end the app without warning, so the save is written as on
@@ -847,6 +889,48 @@ impl DevTools {
 }
 
 impl App {
+    /// Port-only: reads a screenshot back and writes it as `<date> <time>.png`, with a 480 px wide JPEG of it in
+    /// `thumbs/` for the launcher's list, on a thread of its own (encoding takes a moment), with the "decide" sound
+    fn save_screenshot(&mut self, shot: PendingCapture, device: &wgpu::Device) {
+        let Some(dir) = self.screenshot_dir.clone() else {
+            return;
+        };
+        let image = match shot.read(device) {
+            Ok(image) => image,
+            Err(e) => {
+                error!("Taking a screenshot failed: {e:?}");
+                return;
+            }
+        };
+        crate::audio::play_sys_se(&self.audio_manager, &self.asset_server, "decide", Default::default());
+        let stamp = chrono::Local::now().format("%Y-%m-%d %H-%M-%S").to_string();
+        let previous = self.screenshot_write.take();
+        self.screenshot_write = Some(std::thread::spawn(move || {
+            // one after the other, so two in the same second cannot pick the same free name
+            if let Some(previous) = previous {
+                let _ = previous.join();
+            }
+            let saved = std::fs::create_dir_all(&dir).map_err(anyhow::Error::from).and_then(|()| {
+                // a second one within the same second gets a number
+                let path = (1..)
+                    .map(|n| dir.join(if n == 1 { format!("{stamp}.png") } else { format!("{stamp} {n}.png") }))
+                    .find(|path| !path.exists())
+                    .unwrap();
+                image.save(&path)?;
+                let thumbs = dir.join("thumbs");
+                std::fs::create_dir_all(&thumbs)?;
+                let height = 480 * image.height() / image.width().max(1);
+                image::imageops::thumbnail(&image, 480, height.max(1))
+                    .save(thumbs.join(path.with_extension("jpg").file_name().unwrap()))?;
+                Ok(path)
+            });
+            match saved {
+                Ok(path) => info!("Saved a screenshot: {}", path.display()),
+                Err(e) => error!("Saving a screenshot failed: {e:?}"),
+            }
+        }));
+    }
+
     fn write_save(&self) {
         let Some(path) = &self.savedata_path else {
             warn!("No location for the save file; not saving");

@@ -198,6 +198,21 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   from the scenario select's pictures) with how many of its pieces are finished, and the galleries with what is
   unlocked of what the Picture, Music and Movie Boxes list. A finished episode can show less than 100 %: the share
   counts every line, including branches one playthrough does not see. The pieces are cached per language.
+- **Moving a save to another device** (`src/transfer.rs`): **Send…** offers the picked save on the local network
+  with a 6-digit code, for five minutes, until it is fetched, or until five wrong codes; **Receive…** on the other
+  device fetches it with the code. The receiver finds the sender with a UDP broadcast on port 47913
+  (`OCATSAVE1? <code>`, answered with the sender's TCP port); where a network drops broadcasts, the address the
+  sender shows (`192.168.1.20:52341`) can be typed in as well. Over TCP the receiver sends `OCATSAVE1 <code>` and gets
+  `OK <length> <device>` and the save, or `NO`. The received save must decode; the player sees its summary and
+  confirms, and it then replaces the picked save as a restore does (backed up first, refused while the game runs).
+  Devices name themselves only by kind ("Windows PC", "Android device"). On Windows the first **Send…** may make the
+  firewall ask whether the launcher may use the network.
+- **Screenshots** (`src/screenshots.rs`, the Screenshots view): the game saves one on F12 (rebindable on its
+  Controls screen; in the story with touch, also a Screenshot button in the touch bar), as `<date> <time>.png` in the
+  folder the launcher passes (`--screenshot-dir`, `screenshots` in the home), with a 480 px wide JPEG of it in
+  `thumbs/` that the view lists. A tap shows it at full size, with **Delete**, and **Share** on Android (the share
+  sheet, through the app's FileProvider) or **Show in folder** elsewhere. Run without the launcher, the game puts them
+  in `screenshots` next to its save file.
 - The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
   needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its

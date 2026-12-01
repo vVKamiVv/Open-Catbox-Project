@@ -152,6 +152,7 @@
         <button data-view="play" class="active">Play</button>
         <button data-view="languages">Languages</button>
         <button data-view="saves">Saves</button>
+        <button data-view="screenshots">Screenshots</button>
         <button data-view="mods">Mods</button>
         <button data-view="settings">Settings</button>
         <button data-view="history">Version history</button>
@@ -282,12 +283,58 @@
         </section>
 
         <section class="group">
+          <h3>Move to another device</h3>
+          <p class="note">Send this save to the launcher on another computer or phone, or receive one from it. Both
+            need to be on the same network, such as your home Wi-Fi.</p>
+          <div class="actions start">
+            <button class="btn ghost" id="send-save">Send…</button>
+            <button class="btn ghost" id="receive-save">Receive…</button>
+          </div>
+          <div class="transfer-box" id="send-box" hidden>
+            <p>On the other device, choose <b>Receive…</b> and enter <b class="code" id="send-code"></b></p>
+            <p class="note" id="send-address"></p>
+            <button class="btn ghost small" id="send-stop">Stop</button>
+          </div>
+          <form class="playlist-form transfer-box" id="receive-form" hidden>
+            <input type="text" id="receive-code" inputmode="numeric" maxlength="7" placeholder="Code" aria-label="Code">
+            <input type="text" id="receive-address" placeholder="Address (only if not found)" aria-label="Address">
+            <button class="btn ghost small">Receive</button>
+            <button class="btn ghost small" type="button" data-cancel>Cancel</button>
+          </form>
+          <div id="transfer-msg" class="message" role="status"></div>
+        </section>
+
+        <section class="group">
           <h3>Backups</h3>
           <p class="note">One is made each time you press Play. The last 10 of those are kept; the ones you make
             stay until you delete them.</p>
           <div class="cards" id="backup-list"></div>
         </section>
       </div>
+    </div>
+
+    <div class="view" id="view-screenshots" hidden>
+      <div class="panel scroll">
+        <div class="panel-head">
+          <h2 class="display">Screenshots</h2>
+          <button class="btn ghost small pc-only" id="shots-open">Show folder</button>
+        </div>
+        <p class="note"><span class="pc-only">Press F12 in the game to take one.</span><span class="android-only">In the
+          story, tap Screenshot beside the picture to take one.</span></p>
+        <div id="shots-msg" class="message" role="status"></div>
+        <div class="shots" id="shot-list"></div>
+      </div>
+    </div>
+
+    <div class="viewer" id="shot-viewer" hidden>
+      <img id="shot-full" alt="">
+      <div class="actions">
+        <button class="btn ghost android-only" id="shot-share">Share</button>
+        <button class="btn ghost pc-only" id="shot-reveal">Show in folder</button>
+        <button class="btn ghost" id="shot-delete">Delete</button>
+        <button class="btn" id="shot-close">Close</button>
+      </div>
+      <div id="shot-msg" class="message" role="status"></div>
     </div>
 
     <div class="view" id="view-mods" hidden>

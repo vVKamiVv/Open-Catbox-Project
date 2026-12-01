@@ -157,7 +157,7 @@ pub struct Adv {
     /// Where the jump dialog on screen goes if confirmed
     pending_jump: Option<GameDataEntry>,
     /// Port-only: the quick save's and quick load's touch bar labels, made the first time touch is used
-    quick_labels: Option<[Arc<crate::ui::serif::UiText>; 2]>,
+    quick_labels: Option<[Arc<crate::ui::serif::UiText>; 3]>,
     /// Frames until EXIT leaves for the title
     exit_wait: Option<f32>,
 }
@@ -299,16 +299,18 @@ impl Adv {
         self.tasks.push(Box::new(dialog));
     }
 
-    /// Port-only: with touch, quick save and quick load are offered in the touch bar while the menu keys would work
+    /// Port-only: with touch, quick save, quick load and a screenshot are offered in the touch bar while the menu keys
+    /// would work
     fn offer_quick_buttons(&self) {
         let open = !self.script_exited
             && self.load.is_none()
             && self.load_request.is_none()
             && self.adv_state.skip_auto == 0
             && self.modes_allowed();
-        if let (true, Some([save_label, load_label])) = (open, &self.quick_labels) {
+        if let (true, Some([save_label, load_label, shot_label])) = (open, &self.quick_labels) {
             let white = shin_core::primitives::color::FloatColor4::WHITE;
-            for (action, label) in [(AppAction::Save, save_label), (AppAction::QuickLoad, load_label)] {
+            let buttons = [(AppAction::Save, save_label), (AppAction::QuickLoad, load_label), (AppAction::Screenshot, shot_label)];
+            for (action, label) in buttons {
                 ui::touch_bar::offer(action, ui::touch_bar::Label::Text(label.clone()), white);
             }
         }
@@ -1089,7 +1091,7 @@ impl Adv {
                     30.0,
                 ))
             };
-            self.quick_labels = Some([label("Quick save"), label("Quick load")]);
+            self.quick_labels = Some([label("Quick save"), label("Quick load"), label("Screenshot")]);
         }
         self.update_show_chars(context);
         // a task in the pool takes the input; the ADV's buttons only work without one (`0x7100011ea0`)

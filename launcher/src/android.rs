@@ -229,6 +229,72 @@ pub fn picked_file(path: &Path, take: bool) -> Option<std::io::Result<File>> {
     }))
 }
 
+/// Opens Android's share sheet for the PNG at `path`, handed over through the app's FileProvider (`file_paths.xml`)
+pub fn share_image(path: &Path) -> Result<(), String> {
+    with_context(|env, context| {
+        let package = env
+            .call_method(context, "getPackageName", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let package: String = env.get_string(&JString::from(package))?.into();
+        // androidx is the app's, which a native thread's class lookup cannot see: ask the app's class loader
+        let loader = env
+            .call_method(context, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
+            .l()?;
+        let name = env.new_string("androidx.core.content.FileProvider")?;
+        let provider = env
+            .call_method(
+                &loader,
+                "loadClass",
+                "(Ljava/lang/String;)Ljava/lang/Class;",
+                &[JValue::Object(&name)],
+            )?
+            .l()?;
+        let authority = env.new_string(format!("{package}.fileprovider"))?;
+        let file_path = env.new_string(path.to_string_lossy())?;
+        let file = env.new_object("java/io/File", "(Ljava/lang/String;)V", &[JValue::Object(&file_path)])?;
+        let uri = env
+            .call_static_method(
+                jni::objects::JClass::from(provider),
+                "getUriForFile",
+                "(Landroid/content/Context;Ljava/lang/String;Ljava/io/File;)Landroid/net/Uri;",
+                &[JValue::Object(context), JValue::Object(&authority), JValue::Object(&file)],
+            )?
+            .l()?;
+
+        let action = env.new_string("android.intent.action.SEND")?;
+        let intent = env.new_object("android/content/Intent", "(Ljava/lang/String;)V", &[JValue::Object(&action)])?;
+        let png = env.new_string("image/png")?;
+        env.call_method(&intent, "setType", "(Ljava/lang/String;)Landroid/content/Intent;", &[JValue::Object(&png)])?;
+        let stream = env.new_string("android.intent.extra.STREAM")?;
+        env.call_method(
+            &intent,
+            "putExtra",
+            "(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;",
+            &[JValue::Object(&stream), JValue::Object(&uri)],
+        )?;
+        // FLAG_GRANT_READ_URI_PERMISSION
+        env.call_method(&intent, "addFlags", "(I)Landroid/content/Intent;", &[JValue::Int(1)])?;
+        let title = env.new_string("Share screenshot")?;
+        let chooser = env
+            .call_static_method(
+                "android/content/Intent",
+                "createChooser",
+                "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;",
+                &[JValue::Object(&intent), JValue::Object(&title)],
+            )?
+            .l()?;
+        // FLAG_ACTIVITY_NEW_TASK and FLAG_GRANT_READ_URI_PERMISSION
+        env.call_method(&chooser, "addFlags", "(I)Landroid/content/Intent;", &[JValue::Int(0x1000_0001)])?;
+        env.call_method(
+            context,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&chooser)],
+        )?;
+        Ok(())
+    })
+}
+
 /// Starts the game's activity, which reads its command line from `launch.txt` in the files folder
 pub fn start_game() -> Result<(), String> {
     with_context(|env, context| {

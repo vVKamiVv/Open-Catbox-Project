@@ -160,7 +160,8 @@ pub fn back_up(savedata: &Path, auto: bool) -> Result<Option<String>, String> {
 }
 
 /// Puts `bytes` in place as the save, after backing up the current one. Refuses what the game cannot read.
-fn replace(savedata: &Path, bytes: &[u8]) -> Result<(), String> {
+/// Replaces the save with `bytes` (a backup, an import, a save from another device), backing it up first
+pub(crate) fn replace(savedata: &Path, bytes: &[u8]) -> Result<(), String> {
     if summary(bytes).is_none() {
         return Err("This is not a save file the game can read.".into());
     }
