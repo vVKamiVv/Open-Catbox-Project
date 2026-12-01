@@ -21,6 +21,8 @@ What changed in each release.
   error sound, instead of leaving the title frozen.
 - **Android:** the game lets go of its screen when you leave the app and makes a new one when you come back, retrying
   instead of crashing if the phone isn't ready yet.
+- **Android:** tapping the app's icon while the game is in the background brings the game back, instead of closing
+  it and showing the launcher.
 
 ## v0.5.1 — 2026-12-01
 

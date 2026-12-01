@@ -188,7 +188,9 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
   screen, and the game a second activity of it.
   - **The Android project** is Tauri's (`cargo tauri android init`, in `launcher/gen/android`), with our changes:
     `GameActivity.kt` (a NativeActivity running `libshin_android.so`, in its own `:game` process, landscape, which
-    hides the system bars), its entry in `AndroidManifest.xml`, the minimum API 28 (also in `tauri.conf.json`), our
+    hides the system bars), its entry in `AndroidManifest.xml`, `MainActivity` as `singleTop` (Tauri's `singleTask`
+    brought the launcher to the top of the task when the app's icon was tapped, closing a game left in the
+    background), the minimum API 28 (also in `tauri.conf.json`), our
     icons (from `launcher/icons/icon.png`, on the launcher's night blue), and two fixes to Tauri's template in
     `app/build.gradle.kts`: debug symbols were kept in release builds too (343 MB instead of 34 MB), and the target
     is API 35, as with API 37 MediaCodec refuses the game's movie input (see step 4).
