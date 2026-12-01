@@ -68,9 +68,12 @@ impl RenderTexture {
     }
 
     pub fn as_texture_target(&mut self) -> TextureTarget {
+        self.inner_texture.resize_and_get_view();
+        let texture = self.inner_texture.get_texture();
         TextureTarget {
             kind: TextureTargetKind::RenderTexture,
-            view: self.inner_texture.resize_and_get_view(),
+            size: (texture.width(), texture.height()),
+            view: self.inner_texture.get_view(),
         }
     }
 }

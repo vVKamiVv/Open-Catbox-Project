@@ -220,6 +220,7 @@ mod tests {
         Pointer {
             position: Some(Vec2::new(x, y)),
             held,
+            ..Default::default()
         }
     }
 

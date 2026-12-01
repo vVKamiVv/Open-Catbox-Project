@@ -2,6 +2,23 @@
 
 What changed in each release.
 
+## v0.5.0 — 2026-11-30
+
+- **Android:** one app with the launcher and the game, for Android 9 or later on phones, tablets and Chromebooks.
+  Setup takes your NSP and `prod.keys` from the device. Touch, controllers and movies work. Pictures, music and
+  movies saved from the galleries go to the Pictures, Music and Movies folders, under Umineko. On phones where Vulkan
+  fails, the game switches to OpenGL ES on its next start.
+- **Touch buttons** (Android): when you play by touch, the button prompts make way for buttons beside the picture
+  (below it on tablets) for Save, Back, Play, Zoom and the rest. A controller or keyboard brings the prompts back.
+  The space around the picture shows the Music Box background instead of black.
+- **Pinch to zoom** in the Picture Box: two fingers zoom in up to twice full size and move the picture.
+- The curtain wipe after **Start** on the title now plays on phones too.
+- The Config screen's **PC** tab is now called **Advanced**. On Android it has Resolution, Keep screen on, Status bar
+  and Sound in the background instead of the window settings.
+- Menus no longer cut off their right edge in windows wider than 16:9.
+- Mods zipped on Windows unpack into their folders on every system.
+- The launcher's Play page scrolls in a short window instead of hiding its top.
+
 ## v0.4.0 — 2026-11-29
 
 - **Mods:** a new **Mods** tab in the launcher adds mods from a folder or a `.zip`, turns them on and off and puts

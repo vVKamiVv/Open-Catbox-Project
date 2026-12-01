@@ -140,7 +140,7 @@ shin.exe --assets-dir <data> --patch-dir <data>\languages\<lang> --exefs <data>\
 ```
 
 `--fullscreen` is added when the launcher's Fullscreen setting is on: the game then starts in borderless fullscreen
-for that run (F11 still toggles it, and the game's own PC tab is left as it was). How the game uses these folders is
+for that run (F11 still toggles it, and the game's own Advanced tab is left as it was). How the game uses these folders is
 in [engine-internals.md](engine-internals.md) §20. `shin.exe` is looked for next to the launcher (where installing
 puts it), then, in builds from source, in `target\release\` of the checkout.
 
@@ -189,7 +189,8 @@ The **Mods** tab lists the folders in `data\mods\`. A mod is a folder laid out l
   still running, since it would write its own save back. **Export…** copies the save or a backup to a file.
 - The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
-  needs.
+  needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its
+  filter to `log-filter.txt` next to `launch.txt`, which the game reads.
 
 ## Music
 

@@ -49,7 +49,7 @@ comments at the top of the named file.
 | Confirm button option (`bottom_confirms`) | EI §18; `shin-input/src/lib.rs` module doc; README | missing | documented |
 | Touch gestures and scrolling (`ui/gesture.rs`) | EI §17, §17.1; module doc | documented | documented |
 | Touch effect (`ui/touch_effect.rs`) | EI §17.2; module doc | documented | documented |
-| Port settings and the PC tab (`port_settings.rs`) | EI §18; module doc | documented | documented |
+| Port settings and the Advanced tab (`port_settings.rs`) | EI §18; module doc | documented | documented |
 | Window modes, supersampling, frame cap | EI §18 (Rendering); `shin-window/src/lib.rs` module doc | documented | documented |
 | Discord status (`discord.rs`, v0.3.2) | EI §18; module doc; README | – | documented |
 | Frame-rate independence | EI §18 | documented | documented |

@@ -33,7 +33,10 @@
       "icons/icon.ico"
     ],
     "copyright": "MPL-2.0",
-    "shortDescription": "Launcher for the Open Catbox Project"
+    "shortDescription": "Launcher for the Open Catbox Project",
+    "android": {
+      "minSdkVersion": 28
+    }
   },
   "plugins": {
     "updater": {

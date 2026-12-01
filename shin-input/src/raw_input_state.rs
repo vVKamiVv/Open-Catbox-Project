@@ -5,8 +5,8 @@ use indexmap::IndexMap;
 use petitset::PetitSet;
 use tracing::{error, warn};
 use winit::{
-    event::{ElementState, WindowEvent},
-    keyboard::{KeyCode, PhysicalKey},
+    event::{DeviceEvent, DeviceId, ElementState, TouchPhase, WindowEvent},
+    keyboard::{Key, KeyCode, NamedKey, NativeKey, PhysicalKey},
 };
 
 use crate::inputs::{
@@ -102,6 +102,37 @@ impl GamepadsState {
 pub struct RawInputAccumulator {
     gilrs: Option<Gilrs>,
     state: RawInputState,
+    /// The finger that drives the pointer, as the left mouse button (the first one down)
+    finger: Option<u64>,
+    /// A second finger while the first is down, and where it is: the two make a pinch
+    second: Option<(u64, Vec2)>,
+    /// A controller as winit reports it on Android (gilrs has no backend there): buttons as keys, axes as device
+    /// events (the patched winit, `third_party/winit`)
+    android_pad: UnifiedGamepadState,
+    /// Android's axis values by its axis number (`AXIS_X` 0 to `AXIS_BRAKE` 23)
+    android_axes: [f32; 24],
+    /// Each Android device's family, for the prompts
+    android_families: std::collections::HashMap<i32, GamepadFamily>,
+}
+
+/// Android's controller key codes (`KEYCODE_BUTTON_*`), named as gilrs names them
+fn android_button(code: u32) -> Option<gilrs::Button> {
+    use gilrs::Button::*;
+    Some(match code {
+        96 => South,
+        97 => East,
+        99 => West,
+        100 => North,
+        102 => LeftTrigger,
+        103 => RightTrigger,
+        104 => LeftTrigger2,
+        105 => RightTrigger2,
+        106 => LeftThumb,
+        107 => RightThumb,
+        108 => Start,
+        109 => Select,
+        _ => return None,
+    })
 }
 
 impl RawInputAccumulator {
@@ -125,6 +156,61 @@ impl RawInputAccumulator {
                 }
             },
             state: RawInputState::new(),
+            finger: None,
+            second: None,
+            android_pad: UnifiedGamepadState::new(),
+            android_axes: [0.0; 24],
+            android_families: Default::default(),
+        }
+    }
+
+    /// The family of the controller an event came from (Android; elsewhere gilrs tells)
+    #[allow(unused_variables)]
+    fn pad_family(&mut self, device_id: DeviceId) -> GamepadFamily {
+        #[cfg(target_os = "android")]
+        {
+            use winit::platform::android::DeviceIdExtAndroid as _;
+            return crate::android::family(&mut self.android_families, device_id.android_device_id());
+        }
+        #[allow(unreachable_code)]
+        GamepadFamily::Generic
+    }
+
+    /// A controller's sticks, triggers and hat on Android (the patched winit sends them as device events, by
+    /// Android's axis numbers)
+    pub fn on_device_event(&mut self, device_id: DeviceId, event: &DeviceEvent) {
+        let &DeviceEvent::Motion { axis, value } = event else {
+            return;
+        };
+        let Some(slot) = self.android_axes.get_mut(axis as usize) else {
+            return;
+        };
+        let value = value as f32;
+        *slot = value;
+        let a = self.android_axes;
+        let pad = &mut self.android_pad;
+        pad.axes[GamepadAxis::LeftStickX] = a[0];
+        pad.axes[GamepadAxis::LeftStickY] = -a[1]; // Android's y points down
+        pad.axes[GamepadAxis::RightStickX] = a[11];
+        pad.axes[GamepadAxis::RightStickY] = -a[14];
+        // pads report a trigger as LTRIGGER / RTRIGGER, as BRAKE / GAS, or as both
+        pad.axes[GamepadAxis::LeftTrigger] = a[17].max(a[23]);
+        pad.axes[GamepadAxis::RightTrigger] = a[18].max(a[22]);
+        // a D-pad reported as the hat axes
+        let hat = [
+            (gilrs::Button::DPadLeft, a[15] < -0.5),
+            (gilrs::Button::DPadRight, a[15] > 0.5),
+            (gilrs::Button::DPadUp, a[16] < -0.5),
+            (gilrs::Button::DPadDown, a[16] > 0.5),
+        ];
+        for (button, held) in hat {
+            if let Some(button) = GamepadButton::from_gilrs(button) {
+                pad.buttons[button] = held;
+            }
+        }
+        // a stick pushed past halfway, or the hat, makes this pad the one the prompts follow
+        if matches!(axis, 0 | 1 | 11 | 14 | 15 | 16) && value.abs() > 0.5 {
+            self.state.last_device = InputDevice::Gamepad(self.pad_family(device_id));
         }
     }
 
@@ -133,6 +219,7 @@ impl RawInputAccumulator {
 
         match event {
             WindowEvent::KeyboardInput {
+                device_id,
                 event,
                 // On some platforms, winit sends "synthetic" key press events when the window
                 // gains or loses focus. These are not implemented on every platform, so we ignore
@@ -140,10 +227,42 @@ impl RawInputAccumulator {
                 is_synthetic: false,
                 ..
             } => {
-                if let PhysicalKey::Code(keycode) = event.physical_key {
+                if let Key::Unidentified(NativeKey::Android(code)) = event.logical_key {
+                    if let Some(button) = android_button(code) {
+                        let pressed = event.state == ElementState::Pressed;
+                        if let Some(button) = GamepadButton::from_gilrs(button) {
+                            self.android_pad.buttons[button] = pressed;
+                        }
+                        if pressed {
+                            self.state.last_device = InputDevice::Gamepad(self.pad_family(*device_id));
+                        }
+                        return;
+                    }
+                }
+                let keycode = match event.physical_key {
+                    PhysicalKey::Code(keycode) => Some(keycode),
+                    // Android's Back button has no physical code in winit, only its meaning
+                    PhysicalKey::Unidentified(_)
+                        if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
+                    {
+                        Some(KeyCode::BrowserBack)
+                    }
+                    PhysicalKey::Unidentified(_) => None,
+                };
+                if let Some(keycode) = keycode {
                     match event.state {
                         ElementState::Pressed => {
-                            state.last_device = InputDevice::KeyboardMouse;
+                            // Android sends a controller's D-pad as the arrow keys, so they keep the prompts as they are
+                            let arrow = matches!(
+                                keycode,
+                                KeyCode::ArrowUp
+                                    | KeyCode::ArrowDown
+                                    | KeyCode::ArrowLeft
+                                    | KeyCode::ArrowRight
+                            );
+                            if !(cfg!(target_os = "android") && arrow) {
+                                state.last_device = InputDevice::KeyboardMouse;
+                            }
                             state.keyboard.insert(keycode);
                         }
                         ElementState::Released => {
@@ -154,6 +273,49 @@ impl RawInputAccumulator {
             }
             WindowEvent::Focused(false) => {
                 state.keyboard.clear();
+            }
+            WindowEvent::Touch(touch) => {
+                let position = vec2(touch.location.x as f32, touch.location.y as f32);
+                match touch.phase {
+                    // the first finger down is the pointer, as the left mouse button; the gestures do the rest
+                    TouchPhase::Started if self.finger.is_none() => {
+                        self.finger = Some(touch.id);
+                        state.last_device = InputDevice::Touch;
+                        state.mouse.position = position;
+                        state.mouse.buttons[MouseButton::Left] = true;
+                    }
+                    TouchPhase::Moved if self.finger == Some(touch.id) => {
+                        state.mouse.position = position;
+                    }
+                    TouchPhase::Ended | TouchPhase::Cancelled if self.finger == Some(touch.id) => {
+                        self.finger = None;
+                        state.mouse.position = position;
+                        state.mouse.buttons[MouseButton::Left] = false;
+                    }
+                    TouchPhase::Started if self.second.is_none() => {
+                        self.second = Some((touch.id, position));
+                    }
+                    TouchPhase::Moved => {
+                        if let Some((id, at)) = &mut self.second
+                            && *id == touch.id
+                        {
+                            *at = position;
+                        }
+                    }
+                    TouchPhase::Ended | TouchPhase::Cancelled
+                        if self.second.is_some_and(|(id, _)| id == touch.id) =>
+                    {
+                        self.second = None;
+                    }
+                    _ => {}
+                }
+                state.pinch = match (self.finger, self.second) {
+                    (Some(_), Some((_, second))) => {
+                        let first = state.mouse.position;
+                        Some(((first + second) / 2.0, first.distance(second)))
+                    }
+                    _ => None,
+                };
             }
             WindowEvent::CursorMoved { position, .. } => {
                 state.mouse.position = vec2(position.x as f32, position.y as f32);
@@ -253,12 +415,14 @@ impl RawInputAccumulator {
             for (_, gamepad) in &mut gamepads.gamepads {
                 gamepad.update_virtual_keys();
             }
+            self.android_pad.update_virtual_keys();
 
             // fuse all gamepads into a single state
             gamepads.unified =
                 gamepads
                     .gamepads
                     .values()
+                    .chain([&self.android_pad])
                     .fold(UnifiedGamepadState::new(), |acc, gamepad| {
                         UnifiedGamepadState {
                             buttons: acc
@@ -291,7 +455,8 @@ pub struct RawInputState {
     pub gamepads: GamepadsState,
     /// The device a button was last pressed on
     pub last_device: InputDevice,
-    // winit's touch events are not read: the game's gestures run on the mouse pointer (engine-internals §15)
+    /// Two fingers down: their middle and the distance between them, in window pixels
+    pub pinch: Option<(Vec2, f32)>,
 }
 
 impl RawInputState {
@@ -300,7 +465,13 @@ impl RawInputState {
             keyboard: PetitSet::new(),
             mouse: MouseState::new(),
             gamepads: GamepadsState::new(),
-            last_device: InputDevice::default(),
+            // on a phone, touch until a key or a pad is pressed
+            last_device: if cfg!(target_os = "android") {
+                InputDevice::Touch
+            } else {
+                InputDevice::default()
+            },
+            pinch: None,
         }
     }
 }

@@ -13,6 +13,11 @@ glam = { workspace = true }
 gilrs = "0.11.0"
 indexmap = { workspace = true }
 
+# Android controllers' names and makers, from Android's InputDevice (src/android.rs)
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
 [dev-dependencies]
 shin-primitives = { path = "../shin-primitives" }
 shin-render = { path = "../shin-render" }

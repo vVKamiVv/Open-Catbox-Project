@@ -1,0 +1,79 @@
+# The Android app of a release (research/docs/android-port.md, step 6): once the release is published, this builds
+# OpenCatbox.apk (the launcher with the game inside, for arm64-v8a phones and x86_64 Chromebooks and emulators) with
+# android/build-apk.ps1, signs it with the project's release key, and uploads it to the release.
+#
+# On a push to the android branch it builds and keeps the APK as the run's artifact, uploading nothing: a check of
+# the build, and an APK to try on a phone. It is signed with the release key too, so test builds and releases install
+# over each other (an APK signed with another key cannot update the app; uninstalling deletes its data and saves).
+#
+# Secrets: ANDROID_KEYSTORE_BASE64 (the keystore file, base64) and ANDROID_KEYSTORE_PASSWORD. Without them the job
+# fails rather than ship an APK signed with another key, which phones could not update from or to.
+
+name: Release for Android
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build for (e.g. v0.5.0)
+        required: true
+  push:
+    branches: [android]
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  # the launcher is built by the Tauri CLI in the release profile: without its debug info, as the dist profile
+  CARGO_PROFILE_RELEASE_DEBUG: "false"
+  CARGO_PROFILE_RELEASE_LTO: thin
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Rust targets and tools
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk,tauri-cli
+      - uses: Swatinem/rust-cache@v2
+      - name: The release key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+      - name: Build and sign
+        shell: pwsh
+        env:
+          ANDROID_KEYSTORE: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # the runner's newest NDK
+          $env:ANDROID_NDK_HOME = $env:ANDROID_NDK_LATEST_HOME
+          ./android/build-apk.ps1
+      # a branch build's APK, to try on a phone
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: OpenCatbox-apk
+          path: android/build/OpenCatbox.apk
+      - name: Upload
+        if: github.event_name != 'push'
+        run: gh release upload "$TAG" android/build/OpenCatbox.apk --clobber --repo "$GITHUB_REPOSITORY"

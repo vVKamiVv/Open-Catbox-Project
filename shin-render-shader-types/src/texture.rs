@@ -46,6 +46,8 @@ pub enum TextureTargetKind {
 pub struct TextureTarget<'a> {
     pub kind: TextureTargetKind,
     pub view: &'a wgpu::TextureView,
+    /// The texture's size in pixels (width, height): scissor rects are kept inside it
+    pub size: (u32, u32),
 }
 
 #[derive(Debug, Copy, Clone)]

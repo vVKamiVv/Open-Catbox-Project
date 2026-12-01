@@ -1053,8 +1053,11 @@ it and does not tap. The dialog decays by 0.9 instead.
   flick snaps to `round(offset / 1500)`; both slide at 100 px a frame (a speed tween, flag `0x40`), sine-out.
 - **Close button** on every screen: (1764..1848, 32..116), with the decide sound.
 
-The port (`shin/src/ui/gesture.rs`) takes the mouse's left button as one finger. A mouse does not report every
-frame, so its flick speed is the last frame the pointer moved, if under two frames before the release.
+The port (`shin/src/ui/gesture.rs`) takes the mouse's left button, or the first finger down, as one finger. A mouse
+does not report every frame, so its flick speed is the last frame the pointer moved, if under two frames before the
+release. A second finger cancels the touch, as in the original (which also averages the fingers into one point; the port
+follows the first). The two make a pinch
+(`Pointer::pinch`: their middle and distance, in canvas units), which only the Picture Box viewer reads.
 
 ### 17.1 The other screens' listeners
 
@@ -1079,7 +1082,9 @@ selects nothing; list flicks store only `vy` and coast with the shared idiom.
   (`0x7100049540`). Drag clamp [0, rows height - 726], the cursor following on every drag and coasting frame.
   **Viewer:** down stops the pan; tap: decide, next picture or exit; drag (only with a picture, not fit to the
   screen): pan.x += dx, pan.y += dy * -0.5625, then the layout clamps; flick (vx, vy * 0.5625); coasting adds the
-  speed each frame without dt, decaying by 0.95^dt, until fit mode, no picture or a scale tween.
+  speed each frame without dt, decaying by 0.95^dt, until fit mode, no picture or a scale tween. Port-only: a pinch
+  zooms about the fingers' middle, from fit up to twice 1:1, and pans as they move (`PictureBox::pinch`); released
+  within 5% of fit it snaps to fit. X goes back to fit or 1:1.
 - **Music Box** (down `0x7100031d40`, hit `0x7100031bb0`): x 136..1784, y 188..918; two columns 800 wide, 20 apart,
   from the list's x; row = (y - 188 + scroll) / 92, its bottom 3 px a gap; index row * 2 + column. Press:
   highlight, cursor. Tap: cursor; a track not playing plays as A does; **the playing track stops** (30-frame fade).
@@ -1173,7 +1178,7 @@ option moves the cursor as a press does, without the flash.
 
 ---
 
-## 18. Port-only: the PC settings and frame-rate independence (**not in the original**)
+## 18. Port-only: the port's settings and frame-rate independence (**not in the original**)
 
 Nothing in this section exists in the Switch release; it records what the port adds on top.
 
@@ -1182,9 +1187,11 @@ the file given by `--savedata`), or the file given by `--settings` (the launcher
 JSON, read at startup and rewritten whenever a value changes; `SAVEDATA` keeps the
 original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`), `window_size` (logical
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
-(0 = none, 30/60/120/144/240), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
+(0 = none, 30/60/120/144/240; on Android 30/60/90/120; a value the system does not offer, such as a file from the
+other system's list, becomes the default when the settings load), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
 `switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
-below) and `discord` (Discord status, below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
+below), `discord` (Discord status, below), and on Android `keep_screen_on`, `status_bar`, `background_sound` and
+`resolution` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
 writing it; F11 toggles windowed/borderless and is saved. The touch effects stay the save's own setting (v17, the
 Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` (`DisplaySettings`).
 
@@ -1195,16 +1202,43 @@ stretched) and the heading and text in Gelasio. Choosing it writes the save and 
 does. With every item unlocked the list has 12 rows, which still fit: the original's layout moves the list up and the
 logo left.
 
-**The PC tab.** A fourth Config tab (`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at
-`960 - 150 * 4 + 300 * page`), the PC tab is the first tab's ends with mirrored strips of the parchment beside its
-lettering between them, and its label in Cinzel. The labels and option words are in Gelasio, bold and narrowed to the
+**The Advanced tab** (called the PC tab until 2026-11-30, when the port reached Android). A fourth Config tab
+(`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at `960 - 150 * 4 + 300 * page`), the
+Advanced tab is the first tab's ends with mirrored strips of the parchment beside its
+lettering between them, and its label in Cinzel, condensed to fit between the tab's pointed ends when it is wider
+than the art's "MISCELLANEOUS" (226 px, `TAB_LABEL_MAX`), as the art condenses its own longer labels. The labels and option words are in Gelasio, bold and narrowed to the
 art's lettering, with its soft shadow, their capitals centred 46 px down the 88 px row as the art's are
 (`shin/src/ui/serif.rs`: rasterised with ab_glyph at twice the virtual size, fonts in `shin/fonts`, SIL OFL). Japanese,
 which these faces lack, uses the system font. Window mode and supersampling are rows of the existing buttons with text, V-Sync uses the
 art's Off/On, as does Discord status, window size, frame cap and button prompts are one wide button stepped by left/right or by tapping its
-halves, and "Controls…" (A or a tap) opens the Controls screen. The PC tab is taller than the 666 px view, so its
+halves, and "Controls…" (A or a tap) opens the Controls screen. The Advanced tab is taller than the 666 px view, so its
 list is clipped and scrolls to the cursor. Sounds, keys, pad and touch behave as on the other tabs; Reset also
 resets these (not `bindings`).
+
+**On Android** the rows are per system (`PC_ONLY`, `PHONE_ONLY`): window mode, window size, V-Sync, supersampling
+and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 by default); and four rows are added.
+**Resolution** (Full, 1080p, 720p) caps the canvas's height (`DisplaySettings::max_height`), drawn at that size and
+scaled up to the screen by the supersampling pass. **Keep screen on** (on by default) sets the window flag
+`KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery. Both go through
+`GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
+with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
+another app is in front (`App::suspended`; the log says whether the sound was muted or kept playing). Code:
+`shin/src/android.rs` (`apply_settings`).
+
+**The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
+`shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
+window's title bar (BlueStacks Desktop, Chromebooks) and the status bar when shown would cover the game's top. winit
+does not pass the content rect on, so `shin-window` keeps the `AndroidApp` and asks it; the surface stays the
+window's size and the canvas is offset into the rect. Touch and the mouse are mapped through the same layout, and the
+canvas size is re-sent every frame, since a content rect change (the status bar turned on) comes without a resize.
+The bars around the canvas show the Music Box's background (`/bgmmode.txa`, `bg`), its matching edge darkened to
+55 %, instead of black (`App::render_margins`, `touch_bar::draw_backdrop`); elsewhere they stay black.
+
+**The game's process on Android** (`:game`, the launcher's second activity) ends with the game:
+`shin::android::main` exits once `shin::run` returns, as Android would keep the process cached and a second start
+in it cannot set up the log or winit's event loop again. When Android destroys the activity (the launcher opened
+from its icon while the game runs), the patched winit ends the event loop on `MainEvent::Destroy`
+(`third_party/winit/PATCHED.md`), so the game ends the same way as with Exit.
 
 **Discord status.** With Discord open on the same computer, the player's profile shows the piece and chapter being
 played, the two lines the save slots show (`SAVEINFO`, as committed by AUTOSAVE: "Episode1 Legend of the golden
@@ -1239,7 +1273,7 @@ goes back. Every change is written to `settings.json` at once.
 **Button prompts** (`shin/src/ui/prompts.rs`). Every key-help glyph the screens draw from their `key` atlas goes
 through `prompts::draw`: the Switch glyph stands for an action (A confirm, B cancel, X backlog, Y system menu, L/R
 auto/skip, + −, ZR the galleries' Save), and the button or key bound to it now is drawn in the active style. The
-style is the PC tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
+style is the Advanced tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
 family from gilrs: vendor 0x057E Nintendo, 0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as
 Xbox). Switch pads use the game's own glyphs; Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
 grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3/R3) are painted at startup into a
@@ -1247,7 +1281,22 @@ grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3
 with the key's short name in Gelasio, or arrow caps for the d-pad glyphs. The buttons keep mapping by
 position, so a pad plays the same whatever the prompts say (Xbox B and PlayStation ○ confirm, as the Switch's A).
 
-**Confirm button.** The PC tab's "Confirm button" row is Right (the default, as on the Switch: the right face button
+**Touch buttons** (`shin/src/ui/touch_bar.rs`). A finger is an input device of its own (`InputDevice::Touch`, set by
+the first finger down; the device at start-up on Android). While it is the last input, `prompts::draw` draws
+nothing, whatever the Button prompts row says, and the screens' key help entries go through
+`touch_bar::help_entry` instead: an entry with a glyph that stands for an action (`prompts::action_of`) is offered as
+a button with the entry's own label (its slice of the help art, or the port's text label for the galleries' Save),
+and entries that only name a button (move, switch pages) are dropped, as gestures do that by touch. The culprit
+game's Scroll hint is hidden too. The buttons are drawn in the empty bars around the canvas by
+`ShinApp::render_margins`, a pass over the whole drawable area whose coordinates extend the canvas's
+(`Margins`, in canvas units); `Pointer::extended` gives presses there. Wider than 16:9: a column up from the right
+bar's bottom, Back (Cancel) at the top of the left bar, when both side bars are at least 120 units wide; otherwise a
+row leftwards from the right edge, in the bar below when it is at least 56 units tall, else over the canvas's bottom
+edge (exactly 16:9). `TouchBar::filter` runs before the screens see the input: a press that begins on a button is
+the bar's (the screen sees no pointer), and lifting it on the same button presses the action for one frame. A key
+or a controller brings the prompts back. The code is not Android-only, but a PC touch screen is not yet tested.
+
+**Confirm button.** The Advanced tab's "Confirm button" row is Right (the default, as on the Switch: the right face button
 confirms) or Bottom (`bottom_confirms`: Xbox A and PlayStation ✕ confirm, as Western releases do). With Bottom the
 south and east face buttons trade places where controller input enters the game (`shin-input/src/inputs.rs`,
 `GamepadButton::from_gilrs`), before the bindings see them, and `prompts.rs` swaps the same two glyphs back, so every
@@ -1275,7 +1324,9 @@ once per update were changed so 144 or 240 Hz look like 60 Hz:
 | Flick coasting of the Picture Box viewer and the Character Box camera | the speed per update | the 60 Hz sum `v (1 - 0.95^dt) / 0.05` |
 
 Measured: the title's 90-frame fade took 1489 ms over 359 updates with V-Sync off and a 240 cap, 1501 ms over 91
-updates with a 60 cap (debug log `A 90-frame scene fade took ...`).
+updates with a 60 cap (debug log `A 90-frame scene fade took ...`). A scene fade does not count its first update,
+whose time is mostly the new scene's loading (about 750 ms on a phone): counted, it ended the title's 60-frame
+curtain wipe into the scenario select in one step.
 
 ---
 
@@ -1299,6 +1350,12 @@ File names drop the characters Windows forbids. The notice names the folder by i
 (`Pictures\Umineko\Pictures`), since the font has no glyphs for a localised one. Files are read with
 `AssetServer::open`, so they come from the same layers as the game's (a translation's `patch.rom` first, §20).
 
+On Android there are no such folders: a file is written to `exports/` in the app's files folder, then moved through
+Android's MediaStore into the shared Pictures, Music or Movies folder (MP4s go to Movies), with the same path under
+it (`Pictures/Umineko/Pictures`, `Music/Umineko`, `Movies/Umineko`), where the Gallery and Files apps show it
+(`shin::android::publish`). It is created pending and marked finished once written, so Android records its real
+size; where MediaStore refuses, the file stays in `exports/` and the notice names that folder.
+
 ## 20. Port-only: finding the assets, languages and the executable's texts (**not in the original**)
 
 **Where the assets are** (`shin/src/asset/system/locate.rs`). The first of these folders that holds a `data` folder or
@@ -1320,7 +1377,7 @@ no `.ips`. The port has no language setting of its own: the language is whatever
 **The executable's texts** (`shin/src/asset/executable.rs`, `shin-core/src/format/executable.rs`). The folder holding
 `main` is the first of `--exefs`, `SHIN_EXEFS` and an `exefs` folder next to the assets; its `.ips` patches are
 applied over it (§3). Without one, those texts (the culprit game's testimonies and evidence, the system dialogs) stay
-empty. The PC tab draws its own labels in English, or in Japanese when the executable's texts are Japanese (§18).
+empty. The Advanced tab draws its own labels in English, or in Japanese when the executable's texts are Japanese (§18).
 
 The last asset folder is `<data dir>/shin/assets` (`%APPDATA%\shin\assets` on Windows), as `locate_assets`'s doc
 comment says; the code inherited from shin joined `../../..` to the data dir instead, which pointed outside it, and

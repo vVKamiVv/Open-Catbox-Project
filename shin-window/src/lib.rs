@@ -21,7 +21,9 @@ use std::{
 use cfg_if::cfg_if;
 use derive_where::derive_where;
 use enum_map::EnumMap;
-use shin_input::{Action, ActionState, ActionsState, Pointer, RawInputAccumulator, RawInputState};
+use shin_input::{
+    Action, ActionState, ActionsState, Margins, Pointer, RawInputAccumulator, RawInputState,
+};
 use shin_render::{
     init::{RenderResources, WgpuInitResult, WgpuResources},
     render_pass::RenderPass,
@@ -35,7 +37,7 @@ use tracing_subscriber::{Layer as _, layer::SubscriberExt as _, util::Subscriber
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
-    event::WindowEvent,
+    event::{DeviceEvent, DeviceId, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop, EventLoopClosed, EventLoopProxy},
     window::{Window, WindowId},
 };
@@ -81,6 +83,9 @@ pub struct DisplaySettings {
     pub frame_cap: Option<u32>,
     /// Supersampling: the canvas is rendered this many times larger and filtered down to the window
     pub render_scale: f32,
+    /// The canvas is rendered at most this many pixels high and scaled up to the window (a phone's Resolution
+    /// setting); `None` for the window's own
+    pub max_height: Option<u32>,
 }
 
 impl Default for DisplaySettings {
@@ -91,6 +96,7 @@ impl Default for DisplaySettings {
             vsync: true,
             frame_cap: None,
             render_scale: 1.0,
+            max_height: None,
         }
     }
 }
@@ -133,6 +139,16 @@ pub trait ShinApp: Sized {
     /// Sees the frame's raw input before it becomes actions, so debug tools can take the clicks they use
     fn filter_input(&mut self, _context: AppContext<Self>, _input: &mut RawInputState) {}
 
+    /// Port-only: draws in the empty bars around the canvas, with a pass over the whole drawable area whose
+    /// coordinates extend the canvas's (x from `-margins.left` to `1920 + margins.right`, y likewise)
+    fn render_margins(
+        &mut self,
+        _context: RenderContext,
+        _pass: &mut RenderPass,
+        _margins: Margins,
+    ) {
+    }
+
     /// Draws over the finished frame (debug overlays), after `render`'s pass has ended
     fn render_overlay(
         &mut self,
@@ -144,6 +160,13 @@ pub trait ShinApp: Sized {
 
     /// The window is being closed
     fn exiting(&mut self) {}
+
+    /// The app went to the background (Android): nothing is drawn until [`ShinApp::resumed`], and the system may end
+    /// the app meanwhile without warning, so what must survive is saved now
+    fn suspended(&mut self) {}
+
+    /// The app is back from the background
+    fn resumed(&mut self) {}
 }
 
 #[derive_where(Clone)]
@@ -261,6 +284,9 @@ impl WindowState {
 
     /// The canvas for a window of `size`, rendered at the supersampling scale as far as the device allows
     fn viewport<A: ShinApp>(&self, size: PhysicalSize<u32>) -> ViewportParams {
+        // Android: the canvas goes inside the window's content area, clear of its bars (see `android_content_area`)
+        #[cfg(target_os = "android")]
+        let (full, (size, origin)) = (size, android_content_area(size));
         let params = A::map_canvas_size(size);
         let max = self.max_texture_size as f32;
         let shown = params.canvas_display_size;
@@ -270,7 +296,19 @@ impl WindowState {
             .min(max / shown.width.max(1) as f32)
             .min(max / shown.height.max(1) as f32)
             .max(1.0);
-        params.with_render_scale(scale)
+        let scale = match self.display.max_height {
+            Some(cap) => scale.min(cap as f32 / shown.height.max(1) as f32),
+            None => scale,
+        };
+        #[allow(unused_mut)]
+        let mut params = params.with_render_scale(scale);
+        #[cfg(target_os = "android")]
+        {
+            params.surface_size = full.into();
+            params.canvas_offset.x += origin.x;
+            params.canvas_offset.y += origin.y;
+        }
+        params
     }
 
     /// Switches to new display settings; the caller applies the vsync to the surface
@@ -282,7 +320,7 @@ impl WindowState {
         {
             self.apply_mode();
         }
-        if old.render_scale != display.render_scale {
+        if old.render_scale != display.render_scale || old.max_height != display.max_height {
             self.resize_source
                 .resize(self.viewport::<A>(self.window.inner_size()));
         }
@@ -459,6 +497,7 @@ fn finish_wgpu_init<A: ShinApp>(
         proxy,
         last_update: Instant::now(),
         next_frame: Instant::now(),
+        suspended: false,
         supersample: None,
         raw_input_state,
         input_state: ActionsState::new(),
@@ -550,6 +589,8 @@ enum WinitAppState<A: ShinApp> {
         last_update: Instant,
         /// When the frame cap lets the next frame start
         next_frame: Instant,
+        /// In the background (Android): no frames until resumed (the window's surface is gone)
+        suspended: bool,
         /// The canvas rendered larger, while supersampling
         supersample: Option<RenderTexture>,
         raw_input_state: RawInputAccumulator,
@@ -639,24 +680,19 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     };
                 }
             }
-            WinitAppState::WaitingForNonzeroSize { .. } => {
-                // this probably shouldn't happen
-                todo!()
-            }
-            WinitAppState::WaitingForWgpuInit { .. } => {
-                // this shouldn't happen.. I think
-                // TODO: figure out this out better when porting to Android or smth
-                todo!()
-            }
+            // back from the background while starting (Android): start-up goes on with the same window
+            state @ (WinitAppState::WaitingForNonzeroSize { .. }
+            | WinitAppState::WaitingForWgpuInit { .. }) => *self = state,
             WinitAppState::Operational {
                 proxy,
-                last_update,
-                next_frame,
+                last_update: _,
+                next_frame: _,
+                suspended: _,
                 supersample,
                 raw_input_state,
                 input_state,
                 mut context,
-                app,
+                mut app,
             } => {
                 context.render.surface = shin_render::init::surface_reinit(
                     &context.wgpu.instance,
@@ -670,10 +706,13 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     context.render.surface.set_vsync(false);
                 }
 
+                // the time away does not count as game time
+                app.resumed();
                 *self = WinitAppState::Operational {
                     proxy,
-                    last_update,
-                    next_frame,
+                    last_update: Instant::now(),
+                    next_frame: Instant::now(),
+                    suspended: false,
                     supersample,
                     raw_input_state,
                     input_state,
@@ -682,6 +721,15 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 };
             }
             WinitAppState::Poison => unreachable!(),
+        }
+    }
+
+    /// The app went to the background (Android): the window's surface is about to go, so drawing stops until
+    /// `resumed` makes a new one
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        if let WinitAppState::Operational { suspended, app, .. } = self {
+            *suspended = true;
+            app.suspended();
         }
     }
 
@@ -712,6 +760,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     proxy: _,
                     last_update: _,
                     next_frame: _,
+                    suspended: _,
                     supersample: _,
                     raw_input_state: _,
                     input_state: _,
@@ -741,6 +790,16 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 );
             }
         }
+    }
+
+    /// Controllers' sticks and triggers on Android (through the patched winit, `third_party/winit`)
+    fn device_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        device_id: DeviceId,
+        event: DeviceEvent,
+    ) {
+        self.input_mut().on_device_event(device_id, &event);
     }
 
     fn window_event(
@@ -812,6 +871,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     proxy: _,
                     last_update,
                     next_frame,
+                    suspended,
                     supersample,
                     raw_input_state,
                     input_state,
@@ -827,6 +887,9 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 else {
                     return;
                 };
+                if *suspended {
+                    return;
+                }
 
                 winit.hide_idle_cursor();
                 if let Some(fps) = winit.display.frame_cap {
@@ -853,22 +916,40 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 // these should probably be passed directly or some other abstraction should be devised
                 let input_state = input_state.update(instantaneous_input_state, elapsed);
                 let pointer = {
-                    let viewport = A::map_canvas_size(winit.window.inner_size());
+                    // the canvas as drawn: on Android inside the content area, which a pointer must follow too
+                    let viewport = winit.viewport::<A>(winit.window.inner_size());
                     let mouse = &raw_instantaneous_input_state.mouse;
                     let offset = glam::vec2(
                         viewport.canvas_offset.x as f32,
                         viewport.canvas_offset.y as f32,
                     );
                     let size = glam::vec2(
-                        viewport.canvas_size.width as f32,
-                        viewport.canvas_size.height as f32,
+                        viewport.canvas_display_size.width as f32,
+                        viewport.canvas_display_size.height as f32,
                     );
                     let canvas = (mouse.position - offset) / size;
+                    let margins = margins(
+                        (offset.x, offset.y, size.x, size.y),
+                        content_area(winit.window.inner_size()),
+                    );
+                    let extended = canvas * glam::vec2(1920.0, 1080.0);
+                    let in_area = extended.x >= -margins.left
+                        && extended.x < 1920.0 + margins.right
+                        && extended.y >= -margins.top
+                        && extended.y < 1080.0 + margins.bottom;
                     Pointer {
                         position: (canvas.cmpge(glam::Vec2::ZERO).all()
                             && canvas.cmplt(glam::Vec2::ONE).all())
-                        .then(|| canvas * glam::vec2(1920.0, 1080.0)),
+                        .then_some(extended),
                         held: mouse.buttons[shin_input::inputs::MouseButton::Left],
+                        extended: in_area.then_some(extended),
+                        margins,
+                        pinch: raw_instantaneous_input_state
+                            .pinch
+                            .map(|(middle, distance)| {
+                                let scale = 1920.0 / size.x;
+                                ((middle - offset) * scale, distance * scale)
+                            }),
                     }
                 };
 
@@ -902,6 +983,11 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     winit.apply_display::<A>(display);
                 }
                 let viewport_params = winit.viewport::<A>(winit.window.inner_size());
+                // Android's content rect changes (the status bar shown, a late first layout) come without a `Resized`;
+                // the handles only see a change
+                #[cfg(target_os = "android")]
+                winit.resize_source.resize(viewport_params);
+                // (a canvas smaller than the window, the Resolution setting, is scaled up the same way)
                 if viewport_params.canvas_size == viewport_params.canvas_display_size {
                     *supersample = None;
                 } else if supersample.is_none() {
@@ -958,6 +1044,10 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                             TextureTarget {
                                 kind: TextureTargetKind::Screen,
                                 view: &surface_texture.view,
+                                size: (
+                                    surface_texture.texture.texture.width(),
+                                    surface_texture.texture.texture.height(),
+                                ),
                             },
                             None,
                             Some(viewport),
@@ -975,6 +1065,10 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                             TextureTarget {
                                 kind: TextureTargetKind::Screen,
                                 view: &surface_texture.view,
+                                size: (
+                                    surface_texture.texture.texture.width(),
+                                    surface_texture.texture.texture.height(),
+                                ),
                             },
                             Some(DepthStencilTarget {
                                 view: render.surface_depth_stencil_buffer.resize_and_get_view(),
@@ -985,6 +1079,39 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                         app.render(RenderContext { winit, wgpu }, &mut pass);
                         drop(pass);
                     }
+                    // the bars around the canvas: a pass over the whole drawable area, sized from the surface as the
+                    // canvas's viewport is (the window's size can be ahead of it mid-resize, past the target's edge)
+                    let surface_size = PhysicalSize::new(
+                        surface_texture.texture.texture.width(),
+                        surface_texture.texture.texture.height(),
+                    );
+                    let (content, origin) = content_area(surface_size);
+                    let mut pass = RenderPass::new(
+                        &mut render.pipelines,
+                        &mut render.dynamic_buffer,
+                        &render.sampler_store,
+                        &wgpu.device,
+                        &mut render_encoder,
+                        TextureTarget {
+                            kind: TextureTargetKind::Screen,
+                            view: &surface_texture.view,
+                            size: (surface_size.width, surface_size.height),
+                        },
+                        None,
+                        Some((
+                            origin.x as f32,
+                            origin.y as f32,
+                            content.width as f32,
+                            content.height as f32,
+                        )),
+                        "margins",
+                    );
+                    app.render_margins(
+                        RenderContext { winit, wgpu },
+                        &mut pass,
+                        margins(viewport, (content, origin)),
+                    );
+                    drop(pass);
                     app.render_overlay(
                         RenderContext { winit, wgpu },
                         &mut render_encoder,
@@ -1024,6 +1151,9 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if matches!(self, WinitAppState::Operational { suspended: true, .. }) {
+            return;
+        }
         let Some(winit) = self.winit() else {
             return;
         };
@@ -1051,6 +1181,57 @@ pub fn init_tracing() {
     }
 }
 
+/// The app on Android, for [`android_content_area`]
+#[cfg(target_os = "android")]
+static ANDROID_APP: std::sync::OnceLock<winit::platform::android::activity::AndroidApp> =
+    std::sync::OnceLock::new();
+
+/// The part of a window of `size` that is not under its bars (a desktop window's title bar, the status bar when the
+/// game shows it), and its top-left corner: Android's content rect, which winit does not pass on. The game's
+/// activity draws to the whole window, the bars over it, so the canvas has to keep clear of them itself.
+#[cfg(target_os = "android")]
+fn android_content_area(size: PhysicalSize<u32>) -> (PhysicalSize<u32>, winit::dpi::PhysicalPosition<u32>) {
+    use winit::dpi::PhysicalPosition;
+    let whole = (size, PhysicalPosition::new(0, 0));
+    let Some(app) = ANDROID_APP.get() else {
+        return whole;
+    };
+    let rect = app.content_rect();
+    let clamp = |v: i32, max: u32| (v.max(0) as u32).min(max);
+    let (left, top) = (clamp(rect.left, size.width), clamp(rect.top, size.height));
+    let (right, bottom) = (clamp(rect.right, size.width), clamp(rect.bottom, size.height));
+    if right <= left || bottom <= top {
+        return whole;
+    }
+    (
+        PhysicalSize::new(right - left, bottom - top),
+        PhysicalPosition::new(left, top),
+    )
+}
+
+/// The window's drawable area: on Android its content area, clear of the system bars
+fn content_area(size: PhysicalSize<u32>) -> (PhysicalSize<u32>, winit::dpi::PhysicalPosition<u32>) {
+    #[cfg(target_os = "android")]
+    return android_content_area(size);
+    #[cfg(not(target_os = "android"))]
+    (size, winit::dpi::PhysicalPosition::new(0, 0))
+}
+
+/// The bars between the drawable area and the canvas inside it (x, y, width, height in pixels), in canvas units
+fn margins(
+    (x, y, width, height): (f32, f32, f32, f32),
+    (content, origin): (PhysicalSize<u32>, winit::dpi::PhysicalPosition<u32>),
+) -> Margins {
+    let scale = 1920.0 / width.max(1.0);
+    let (x, y) = (x - origin.x as f32, y - origin.y as f32);
+    Margins {
+        left: x * scale,
+        top: y * scale,
+        right: (content.width as f32 - x - width) * scale,
+        bottom: (content.height as f32 - y - height) * scale,
+    }
+}
+
 pub fn run_window<A: ShinApp>(
     parameters: A::Parameters,
     #[cfg(target_os = "android")] android_app: winit::platform::android::activity::AndroidApp,
@@ -1060,7 +1241,9 @@ pub fn run_window<A: ShinApp>(
 
     #[cfg(target_os = "android")]
     {
-        event_loop_builder = event_loop_builder.android_app(android_app);
+        use winit::platform::android::EventLoopBuilderExtAndroid;
+        let _ = ANDROID_APP.set(android_app.clone());
+        event_loop_builder.with_android_app(android_app);
     }
 
     let event_loop = event_loop_builder.build().unwrap();
