@@ -9,7 +9,7 @@ const updater = window.__TAURI__.updater;
 const processApi = window.__TAURI__.process;
 
 // Android: no folders to pick or show, no window settings, updates are a new APK opened in the browser; the picker gives
-// content:// links, which the Rust side opens as files (picked_path)
+// content:// links, which the Rust side opens as files (content_path)
 const ANDROID = /Android/i.test(navigator.userAgent);
 if (ANDROID) {
   document.documentElement.classList.add("android");
@@ -934,6 +934,7 @@ listen("progress", ({ payload }) => {
     $("#setup-progress .bar span").style.width = percent;
     return;
   }
+  if (!(payload.task in downloads)) return; // a late event after the download ended would leave it busy
   downloads[payload.task] = payload.fraction;
   $$(`[data-bar="${payload.task}"] span`).forEach((bar) => (bar.style.width = percent));
   $$(`[data-dl="${payload.task}"]`).forEach((btn) => (btn.textContent = `Downloading ${percent}`));

@@ -244,6 +244,10 @@ pub fn add(data: &Path, from: &Path) -> Result<String, String> {
     if from.starts_with(&mods) {
         return Err("This mod is already in the mods folder.".into());
     }
+    // (a folder holding the mods folder, such as the game data, would be copied into itself without end)
+    if mods.starts_with(from) {
+        return Err("Choose the mod's own folder.".into());
+    }
     let dest = mods.join(&id);
     if dest.exists() {
         return Err(format!(
@@ -374,6 +378,7 @@ mod tests {
         write(&a.join("picture/title.pic"), "a");
         assert_eq!(add(&data, &a).unwrap(), "Red menus");
         assert!(add(&data, &a).is_err(), "the same name twice");
+        assert!(add(&data, &root).is_err(), "a folder holding the mods folder");
 
         // a zip of a folder: the folder is dropped; it replaces the same picture
         let zip_path = root.join("Blue.zip");
