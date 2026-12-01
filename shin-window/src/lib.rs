@@ -284,7 +284,7 @@ impl WindowState {
         if display.mode != WindowMode::Windowed {
             state.apply_mode();
         }
-        let size = state.viewport::<A>(state.window.inner_size());
+        let size = state.viewport::<A>(state.size());
         info!("Created a window with size: {:?}", size);
         state.resize_source.resize(size);
         state
@@ -293,6 +293,15 @@ impl WindowState {
     /// The display settings in effect
     pub fn display(&self) -> DisplaySettings {
         self.display
+    }
+
+    /// The window's size as `Resized` and the touches have it: on iOS winit's `inner_size` is only the safe area
+    fn size(&self) -> PhysicalSize<u32> {
+        if cfg!(target_os = "ios") {
+            self.window.outer_size()
+        } else {
+            self.window.inner_size()
+        }
     }
 
     /// The canvas for a window of `size`, rendered at the supersampling scale as far as the device allows
@@ -334,8 +343,7 @@ impl WindowState {
             self.apply_mode();
         }
         if old.render_scale != display.render_scale || old.max_height != display.max_height {
-            self.resize_source
-                .resize(self.viewport::<A>(self.window.inner_size()));
+            self.resize_source.resize(self.viewport::<A>(self.size()));
         }
     }
 
@@ -478,7 +486,7 @@ fn finish_wgpu_init<A: ShinApp>(
     winit.max_texture_size = wgpu.device.limits().max_texture_dimension_2d;
     winit
         .resize_source
-        .resize(winit.viewport::<A>(winit.window.inner_size()));
+        .resize(winit.viewport::<A>(winit.size()));
     if !winit.display.vsync
         && let Some(surface) = &mut render.surface
     {
@@ -930,7 +938,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 let input_state = input_state.update(instantaneous_input_state, elapsed);
                 let pointer = {
                     // the canvas as drawn: on Android inside the content area, which a pointer must follow too
-                    let viewport = winit.viewport::<A>(winit.window.inner_size());
+                    let viewport = winit.viewport::<A>(winit.size());
                     let mouse = &raw_instantaneous_input_state.mouse;
                     let offset = glam::vec2(
                         viewport.canvas_offset.x as f32,
@@ -943,7 +951,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     let canvas = (mouse.position - offset) / size;
                     let margins = margins(
                         (offset.x, offset.y, size.x, size.y),
-                        content_area(winit.window.inner_size()),
+                        content_area(winit.size()),
                     );
                     let extended = canvas * glam::vec2(1920.0, 1080.0);
                     let in_area = extended.x >= -margins.left
@@ -997,7 +1005,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                     }
                     winit.apply_display::<A>(display);
                 }
-                let viewport_params = winit.viewport::<A>(winit.window.inner_size());
+                let viewport_params = winit.viewport::<A>(winit.size());
                 // Android's content rect changes (the status bar shown, a late first layout) come without a `Resized`;
                 // the handles only see a change
                 #[cfg(target_os = "android")]

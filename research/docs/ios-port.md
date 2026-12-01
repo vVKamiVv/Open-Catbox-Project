@@ -37,6 +37,10 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
   canvas. The status bar and background sound settings are Android's only: iOS hides the status bar, and pauses an app
   in the background.
 - The home indicator is hidden, and a swipe at a screen edge needs a second one to leave the game.
+- The canvas is laid out in the whole screen (`WindowState::size` in `shin-window`): winit's `inner_size` on iOS is
+  only the safe area, while touches and `Resized` use the whole screen. The 16:9 canvas clears the notch anyway (its
+  side bars are wider than the notch). `CADisableMinimumFrameDurationOnPhone` lets the 90 and 120 frame caps run on
+  ProMotion screens.
 - An iOS app cannot quit itself (winit ignores it): the title's Exit returns to the title, after writing the save.
   Exports (the galleries' pictures, music and movies) go to `Documents/Umineko`.
 - CI (`.github/workflows/ios.yml`) builds an unsigned `OpenCatbox.ipa` on each push to `ios`, kept as the run's

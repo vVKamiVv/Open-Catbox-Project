@@ -754,8 +754,8 @@ impl ShinApp for App {
     /// closing; the sound is silenced until it returns
     fn suspended(&mut self) {
         self.write_save();
-        // the Advanced tab's "Sound in the background" (phones) keeps it playing
-        if crate::port_settings::get().background_sound {
+        // the Advanced tab's "Sound in the background" (Android; iOS hides it) keeps it playing
+        if cfg!(target_os = "android") && crate::port_settings::get().background_sound {
             info!("In the background: the sound keeps playing");
         } else {
             self.audio_manager.set_muted(true);
