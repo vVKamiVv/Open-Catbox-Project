@@ -230,7 +230,7 @@ impl Scripter {
                 let values = values
                     .0
                     .into_iter()
-                    .map(|v| CodeAddress(self.ctx.get_number(v).try_into().unwrap()))
+                    .map(|v| CodeAddress(self.ctx.get_number::<i32>(v) as u32))
                     .collect::<SmallVec<CodeAddress, 6>>();
                 trace!(?pc, ?values, "push");
 
@@ -240,7 +240,7 @@ impl Scripter {
             }
             Instruction::pop { dest } => {
                 let values = (0..dest.0.len())
-                    .map(|_| self.ctx.pop_code_stack().0.try_into().unwrap())
+                    .map(|_| self.ctx.pop_code_stack().0 as i32)
                     .collect::<SmallVec<i32, 6>>();
                 trace!(?pc, ?values, "pop");
 

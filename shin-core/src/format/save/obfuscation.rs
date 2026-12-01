@@ -53,6 +53,9 @@ fn encode_once(data: &mut [u8], key: u32) {
 }
 
 pub fn decode(data: &[u8], key: u32) -> Result<Vec<u8>> {
+    if data.len() < 4 {
+        bail!("save too short for its CRC: {} bytes", data.len())
+    }
     let mut stage1 = data.to_vec();
     decode_once(&mut stage1, key);
     let stage2_len = stage1.len() - 4;

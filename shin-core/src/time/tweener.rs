@@ -41,7 +41,7 @@ impl Tweener {
             State::Idle => self.value,
             State::Tweening {
                 values: (_, value), ..
-            } => match self.tween_queue.front() {
+            } => match self.tween_queue.back() {
                 None => value,
                 Some(&(value, _)) => value,
             },
@@ -109,7 +109,7 @@ impl Tweener {
 
     /// Fast-forwards the tweener to the last enqueue value.
     pub fn fast_forward(&mut self) {
-        let last_queue_value = self.tween_queue.pop_front();
+        let last_queue_value = self.tween_queue.pop_back();
         self.tween_queue.clear();
 
         let value = match last_queue_value {
@@ -135,5 +135,22 @@ impl Tweener {
     pub fn enqueue_now(&mut self, value: Value, tween: Tween) {
         self.fast_forward_to(self.value);
         self.enqueue(value, tween);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_target_is_the_last_queued_value() {
+        let mut tweener = Tweener::new(0.0);
+        for value in [1.0, 2.0, 3.0] {
+            tweener.enqueue(value, Tween::linear(Ticks::from_u32(10)));
+        }
+        assert_eq!(tweener.target_value(), 3.0);
+        tweener.fast_forward();
+        assert_eq!(tweener.value(), 3.0);
+        assert!(tweener.is_idle());
     }
 }

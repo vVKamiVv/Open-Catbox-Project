@@ -267,8 +267,11 @@ impl<Font: FontMetrics> MessageTextLayouterImpl<Font> {
             (&self.font_normal, CharFontType::Regular)
         };
 
-        // cannot fail for the game's text: it is Shift-JIS (all in the BMP) and the font maps every BMP codepoint
-        let glyph_info = font.get_glyph_info(codepoint).unwrap();
+        // the game's text is Shift-JIS, all in the font; a mod's text (UTF-8) may have characters it lacks: skipped
+        let Some(glyph_info) = font.get_glyph_info(codepoint) else {
+            tracing::warn!("No glyph for {codepoint:?}; skipped");
+            return;
+        };
 
         let scale = self.params.text_size / (font.get_ascent() + font.get_descent()) as f32
             * self.font_scale;
@@ -578,7 +581,8 @@ impl<Font: FontMetrics> MessageTextLayouterImpl<Font> {
     pub fn on_voice_sync(&mut self, target_instant: i32) {
         self.on_rubi_base_end();
 
-        let target_instant = target_instant.try_into().unwrap();
+        // a malformed `@x` (no number, or a negative one) is a C-style unsigned cast, not a crash
+        let target_instant = target_instant as u32;
 
         let cmd = VoiceSync {
             time: self.get_block_end_time(),
@@ -593,7 +597,8 @@ impl<Font: FontMetrics> MessageTextLayouterImpl<Font> {
                     voice.segment_duration = target_instant;
                 }
                 Command::VoiceSync(sync) => {
-                    sync.segment_duration = target_instant - sync.segment_start;
+                    // a sync point before the previous one: an empty segment
+                    sync.segment_duration = target_instant.saturating_sub(sync.segment_start);
                 }
                 _ => {}
             }
@@ -668,7 +673,10 @@ impl<Font: FontMetrics> MessageTextLayouterImpl<Font> {
         let mut rubi_time = 0.0;
 
         for codepoint in self.rubi_text.chars() {
-            let glyph_info = font.get_glyph_info(codepoint).unwrap();
+            let Some(glyph_info) = font.get_glyph_info(codepoint) else {
+                tracing::warn!("No glyph for {codepoint:?} in a rubi; skipped");
+                continue;
+            };
 
             let width = horizontal_scale * glyph_info.advance_width as f32;
 

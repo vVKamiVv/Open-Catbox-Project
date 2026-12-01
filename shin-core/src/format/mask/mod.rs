@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use binrw::{BinRead, BinWrite};
 use image::{GrayImage, Luma};
 use itertools::Itertools;
@@ -110,9 +110,15 @@ pub fn read_mask(source: &[u8]) -> Result<MaskTexture> {
 
     let header = MskHeader::read(source)?;
 
-    let data = &source.get_ref()[header.data_offset as usize..][..header.data_size as usize];
-    let vertices_data =
-        &source.get_ref()[header.vertices_data as usize..][..header.vertices_size as usize];
+    let section = |offset: u32, size: u32| {
+        source
+            .get_ref()
+            .get(offset as usize..)
+            .and_then(|data| data.get(..size as usize))
+            .context("Mask section out of the file")
+    };
+    let data = section(header.data_offset, header.data_size)?;
+    let vertices_data = section(header.vertices_data, header.vertices_size)?;
 
     let regions = read_regions(vertices_data)?;
     let texels = read_texels(data, header.width as u32, header.height as u32)?;
