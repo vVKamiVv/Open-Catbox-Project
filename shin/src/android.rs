@@ -7,6 +7,9 @@
 //!   launch.txt                   the launcher's command line for the game, one argument a line; without it:
 //!   language.txt                 the language to play (en, enx, ja); else the first one installed
 //!   saves/SAVEDATA, settings.json
+//!   log-filter.txt               the log filter, when the launcher's debug logging is on (else "info")
+//!   graphics.txt                 the wgpu backend to use (gl after Vulkan lost the device; see choose_graphics)
+//!   exports/                     gallery exports, until MediaStore moves them to Pictures, Music and Movies
 //!   logs/shin.log                this run's log (Android shows programs no console)
 //! ```
 //!
@@ -50,6 +53,8 @@ pub fn main(app: AndroidApp) {
     let language = chosen
         .as_deref()
         .map(str::trim)
+        // an empty file would name the `languages` folder itself
+        .filter(|lang| !lang.is_empty())
         .into_iter()
         .chain(["en", "enx", "ja"])
         .map(|lang| data.join("languages").join(lang))

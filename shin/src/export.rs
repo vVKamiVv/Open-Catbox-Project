@@ -47,7 +47,7 @@ const BORDER: FloatColor4 = FloatColor4::from_rgba(0.1843, 0.0980, 0.0784, 1.0);
 /// The notice shows for 2 s, the last half second fading
 const NOTICE_FRAMES: f32 = 120.0;
 const FADE_FRAMES: f32 = 30.0;
-/// The `key` atlas' − glyph
+/// The `key` atlas' ZR glyph, which stands for the Save action (`prompts::action_of`)
 const SAVE_GLYPH: u8 = 13;
 
 /// The port's own key help labels, as the screens' help art: Georgia-like semi-bold white, capitals 18 tall

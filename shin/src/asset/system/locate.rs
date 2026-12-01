@@ -98,11 +98,18 @@ pub fn locate_assets(
         try_list.push(PathBuf::from(env_assets));
     }
 
-    if let Some(exe_assets) = std::env::current_exe()?.parent().map(|p| p.join("assets")) {
+    // a missing executable path or working directory only rules those candidates out
+    if let Some(exe_assets) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| Some(exe.parent()?.join("assets")))
+    {
         try_list.push(exe_assets);
     }
 
-    if let Some(cwd_assets) = std::env::current_dir()?.join("assets").canonicalize().ok() {
+    if let Some(cwd_assets) = std::env::current_dir()
+        .ok()
+        .and_then(|cwd| cwd.join("assets").canonicalize().ok())
+    {
         try_list.push(cwd_assets);
     }
 

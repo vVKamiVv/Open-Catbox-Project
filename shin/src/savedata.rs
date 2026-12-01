@@ -101,7 +101,12 @@ pub fn write(path: &Path, save: &SaveData) -> Result<()> {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
     let temporary = path.with_extension("tmp");
-    std::fs::write(&temporary, save.encode())
+    // flushed to the disk before the rename, so a power loss cannot leave an empty file in the save's place
+    std::fs::File::create(&temporary)
+        .and_then(|mut file| {
+            std::io::Write::write_all(&mut file, &save.encode())?;
+            file.sync_all()
+        })
         .with_context(|| format!("writing {}", temporary.display()))?;
     std::fs::rename(&temporary, path).with_context(|| format!("replacing {}", path.display()))?;
     info!("Wrote the save file {}", path.display());

@@ -123,8 +123,8 @@ impl SePlayer {
         if repeat && self.se_ids[slot] == Some((id, true)) {
             if let Some(handle) = self.se_slots[slot].as_mut() {
                 if handle.get_wait_status().contains(AudioWaitStatus::PLAYING) {
-                    handle.set_volume(volume, fade_in).unwrap();
-                    handle.set_panning(pan, fade_in).unwrap();
+                    let _ = handle.set_volume(volume, fade_in);
+                    let _ = handle.set_panning(pan, fade_in);
                     return;
                 }
             }
@@ -143,7 +143,7 @@ impl SePlayer {
         let handle = self.audio_manager.play(kira_data);
 
         if let Some(mut old_handle) = self.se_slots[slot].take() {
-            old_handle.stop(at_least_4_frames(fade_in)).unwrap();
+            let _ = old_handle.stop(at_least_4_frames(fade_in));
         }
 
         self.se_slots[slot] = Some(handle);
@@ -153,7 +153,7 @@ impl SePlayer {
         let slot = slot as usize;
 
         if let Some(handle) = self.se_slots[slot].as_mut() {
-            handle.set_volume(volume, tween).unwrap();
+            let _ = handle.set_volume(volume, tween);
         } else {
             warn!(
                 "Tried to set volume of se slot {}, but there was no se playing",
@@ -166,7 +166,7 @@ impl SePlayer {
         let slot = slot as usize;
 
         if let Some(handle) = self.se_slots[slot].as_mut() {
-            handle.set_panning(pan, tween).unwrap();
+            let _ = handle.set_panning(pan, tween);
         } else {
             warn!(
                 "Tried to set pan of se slot {}, but there was no se playing",
@@ -181,7 +181,7 @@ impl SePlayer {
         self.se_ids[slot] = None;
         if let Some(mut se) = self.se_slots[slot].take() {
             // `0x71000f2b30`: stops fade over at least 4 frames
-            se.stop(at_least_4_frames(fade_out)).unwrap();
+            let _ = se.stop(at_least_4_frames(fade_out));
         } else {
             warn!("Tried to stop a SE that was not playing");
         }
@@ -195,7 +195,7 @@ impl SePlayer {
         }
         // the original's stop-all (0x71000f2d20) covers every channel, automatic ones included
         for mut handle in self.once_slots.drain(..) {
-            handle.stop(fade_out).unwrap();
+            let _ = handle.stop(fade_out);
         }
     }
 
