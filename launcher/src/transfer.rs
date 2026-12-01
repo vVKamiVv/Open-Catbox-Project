@@ -11,7 +11,7 @@ use std::{
     io::{BufRead, BufReader, Read, Write},
     net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering},
         Arc, Mutex,
     },
     time::{Duration, Instant},
@@ -28,6 +28,10 @@ const MAGIC: &str = "OCATSAVE1";
 const MAX_SAVE: usize = 1 << 20;
 const OFFER_TIME: Duration = Duration::from_secs(5 * 60);
 const WRONG_CODES: u32 = 5;
+/// How long a receiver has, in all, to send its code line, however slowly it comes
+const CODE_TIME: Duration = Duration::from_secs(3);
+/// Receivers answered at once; more are turned away until one is done
+const MAX_OPEN: usize = 8;
 
 fn device() -> &'static str {
     match std::env::consts::OS {
@@ -74,9 +78,18 @@ pub struct Offer {
     pub address: Option<String>,
 }
 
+/// An offer: what its loop and the threads answering its receivers share
 struct Sending {
     state: Mutex<SendState>,
     stop: AtomicBool,
+    code: String,
+    save: Vec<u8>,
+    /// A receiver gave the right code: the save goes to it alone
+    claimed: AtomicBool,
+    sent: AtomicBool,
+    wrong: AtomicU32,
+    /// Receivers being answered, each on a thread of its own
+    open: AtomicUsize,
 }
 
 static SENDING: Mutex<Option<Arc<Sending>>> = Mutex::new(None);
@@ -97,16 +110,21 @@ pub fn send(save: Vec<u8>) -> Result<Offer, String> {
     if let Some(socket) = &discovery {
         socket.set_read_timeout(Some(Duration::from_millis(100))).map_err(|e| e.to_string())?;
     }
-    let code = new_code();
     let sending = Arc::new(Sending {
         state: Mutex::new(SendState::Waiting),
         stop: AtomicBool::new(false),
+        code: new_code(),
+        save,
+        claimed: AtomicBool::new(false),
+        sent: AtomicBool::new(false),
+        wrong: AtomicU32::new(0),
+        open: AtomicUsize::new(0),
     });
     *SENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some(sending.clone());
 
-    let offered = code.clone();
+    let code = sending.code.clone();
     std::thread::spawn(move || {
-        let end = serve(&offered, &save, port, &listener, discovery.as_ref(), &sending.stop);
+        let end = serve(&sending, port, &listener, discovery.as_ref());
         *sending.state.lock().unwrap_or_else(|e| e.into_inner()) = end;
     });
     Ok(Offer {
@@ -116,28 +134,34 @@ pub fn send(save: Vec<u8>) -> Result<Offer, String> {
     })
 }
 
+/// The offer's loop: answers broadcasts, and hands each receiver to a thread of its own, so a slow one holds up
+/// neither Stop nor the others
 fn serve(
-    code: &str,
-    save: &[u8],
+    sending: &Arc<Sending>,
     port: u16,
     listener: &TcpListener,
     discovery: Option<&UdpSocket>,
-    stop: &AtomicBool,
 ) -> SendState {
     let until = Instant::now() + OFFER_TIME;
-    let mut wrong = 0;
     let mut buf = [0u8; 64];
     loop {
-        if stop.load(Ordering::Relaxed) {
+        if sending.stop.load(Ordering::Relaxed) {
             return SendState::Stopped;
         }
-        if Instant::now() > until {
+        if sending.sent.load(Ordering::Relaxed) {
+            return SendState::Sent;
+        }
+        if sending.wrong.load(Ordering::Relaxed) >= WRONG_CODES {
+            return SendState::Refused;
+        }
+        // a save already on its way is let finish
+        if Instant::now() > until && !sending.claimed.load(Ordering::Relaxed) {
             return SendState::Expired;
         }
         match discovery {
             Some(socket) => {
                 if let Ok((n, from)) = socket.recv_from(&mut buf) {
-                    if buf[..n] == *format!("{MAGIC}? {code}").as_bytes() {
+                    if buf[..n] == *format!("{MAGIC}? {}", sending.code).as_bytes() {
                         let _ = socket.send_to(format!("{MAGIC}! {port} {}", device()).as_bytes(), from);
                     }
                 }
@@ -147,36 +171,63 @@ fn serve(
         let Ok((stream, _)) = listener.accept() else {
             continue;
         };
-        match answer(stream, code, save) {
-            Ok(true) => return SendState::Sent,
-            Ok(false) => {
-                wrong += 1;
-                if wrong >= WRONG_CODES {
-                    return SendState::Refused;
-                }
-            }
-            Err(_) => {}
+        // a flood of connections is turned away rather than given a thread each
+        if sending.open.fetch_add(1, Ordering::Relaxed) >= MAX_OPEN {
+            sending.open.fetch_sub(1, Ordering::Relaxed);
+            continue;
         }
+        let sending = sending.clone();
+        std::thread::spawn(move || {
+            let _ = answer(&sending, stream);
+            sending.open.fetch_sub(1, Ordering::Relaxed);
+        });
     }
 }
 
-/// One receiver: the save for the right code (true), `NO` for a wrong one (false)
-fn answer(stream: TcpStream, code: &str, save: &[u8]) -> std::io::Result<bool> {
-    stream.set_nonblocking(false)?;
-    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-    let mut line = String::new();
-    BufReader::new(stream.try_clone()?.take(64)).read_line(&mut line)?;
-    let mut stream = stream;
-    if line.trim_end() != format!("{MAGIC} {code}") {
-        // counted even when the peer is already gone, so guesses cannot dodge the limit by hanging up
-        let _ = stream.write_all(b"NO\n");
-        return Ok(false);
+/// The receiver's first line, given at most [`CODE_TIME`] in all
+fn read_code(stream: &mut TcpStream) -> std::io::Result<String> {
+    let until = Instant::now() + CODE_TIME;
+    let mut line = Vec::new();
+    let mut byte = [0u8; 1];
+    while line.len() < 64 {
+        let left = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        stream.set_read_timeout(Some(left))?;
+        if stream.read(&mut byte)? == 0 || byte[0] == b'\n' {
+            break;
+        }
+        line.push(byte[0]);
     }
-    stream.write_all(format!("OK {} {}\n", save.len(), device()).as_bytes())?;
-    stream.write_all(save)?;
-    stream.flush()?;
-    Ok(true)
+    Ok(String::from_utf8_lossy(&line).into_owned())
+}
+
+/// One receiver: the save for the right code, while the offer stands and no other receiver has it; `NO` otherwise
+fn answer(sending: &Sending, mut stream: TcpStream) -> std::io::Result<()> {
+    stream.set_nonblocking(false)?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let line = read_code(&mut stream)?;
+    if line.trim_end() != format!("{MAGIC} {}", sending.code) {
+        // counted even when the peer is already gone, so guesses cannot dodge the limit by hanging up
+        sending.wrong.fetch_add(1, Ordering::Relaxed);
+        let _ = stream.write_all(b"NO\n");
+        return Ok(());
+    }
+    if sending.stop.load(Ordering::Relaxed) || sending.claimed.swap(true, Ordering::Relaxed) {
+        return stream.write_all(b"NO\n");
+    }
+    let sent = (|| {
+        stream.write_all(format!("OK {} {}\n", sending.save.len(), device()).as_bytes())?;
+        stream.write_all(&sending.save)?;
+        stream.flush()
+    })();
+    match sent {
+        Ok(()) => sending.sent.store(true, Ordering::Relaxed),
+        // the receiver went away: the save is free for another try with the code
+        Err(_) => sending.claimed.store(false, Ordering::Relaxed),
+    }
+    sent
 }
 
 /// Where the last offer stands; `None` when there was none
@@ -313,5 +364,28 @@ mod tests {
         stop();
         wait_for(SendState::Stopped);
         assert!(receive(&offer.code, Some(&format!("127.0.0.1:{}", offer.port))).is_err());
+
+        // a receiver that never finishes its code holds up neither the right one nor Stop
+        let offer = send(save()).unwrap();
+        let here = format!("127.0.0.1:{}", offer.port);
+        let mut slow = TcpStream::connect(&here).unwrap();
+        slow.write_all(b"OCAT").unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        let started = Instant::now();
+        assert!(receive(&offer.code, Some(&here)).is_ok());
+        assert!(started.elapsed() < Duration::from_secs(2));
+        wait_for(SendState::Sent);
+
+        // and the right code sent after Stop, on a connection made before it, gets nothing
+        let offer = send(save()).unwrap();
+        let mut late = TcpStream::connect(("127.0.0.1", offer.port)).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        stop();
+        wait_for(SendState::Stopped);
+        late.write_all(format!("{MAGIC} {}\n", offer.code).as_bytes()).unwrap();
+        let mut reply = String::new();
+        BufReader::new(late).read_line(&mut reply).unwrap();
+        assert_eq!(reply, "NO\n");
+        drop(slow);
     }
 }
