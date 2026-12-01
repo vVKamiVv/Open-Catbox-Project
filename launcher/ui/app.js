@@ -11,7 +11,13 @@ const processApi = window.__TAURI__.process;
 // Android: no folders to pick or show, no window settings, no self-update (an update is a new APK); the picker gives
 // content:// links, which the Rust side opens as files (picked_path)
 const ANDROID = /Android/i.test(navigator.userAgent);
-if (ANDROID) document.documentElement.classList.add("android");
+if (ANDROID) {
+  document.documentElement.classList.add("android");
+  // an app, not a page: no long-press menu (text fields keep theirs)
+  document.addEventListener("contextmenu", (e) => {
+    if (!e.target.closest("input, textarea")) e.preventDefault();
+  });
+}
 
 /** A file the player picks (to write to with `write`), as a path for the Rust side; null if none */
 async function pickFile(options, write = false) {

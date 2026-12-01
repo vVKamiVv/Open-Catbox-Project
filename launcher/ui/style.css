@@ -389,3 +389,12 @@ select {
   .setup-panel { padding: 18px var(--pad); }
   .setup-panel .display { font-size: 26px; }
 }
+
+/* Android: behave as an app, not a web page: no selecting text by long press, no tap flash, no zoom by double tap,
+   no bounce or glow past the ends of a list */
+.android body {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none;
+}
+.android input, .android textarea { -webkit-user-select: text; user-select: text; }
+.android .scroll, .android .view { overscroll-behavior: contain; }

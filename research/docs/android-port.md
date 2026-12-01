@@ -223,7 +223,8 @@ Work happens on the `android` branch.
 - **Step 6, packages and CI: in progress (2026-11-30).**
   - **Building:** `.github/workflows/release-android.yml` runs `android/build-apk.ps1` (PowerShell, on Ubuntu too) on
     a published release, signs the APK with the release key and uploads it as `OpenCatbox.apk`. On a push to the
-    `android` branch it only builds, with the debug key, and keeps the APK as the run's artifact, to try on a phone.
+    `android` branch it builds and keeps the APK as the run's artifact, to try on a phone, signed with the release key
+    too: an APK signed with another key cannot update the app, and uninstalling deletes its data and saves.
   - **Signing:** `build-apk.ps1` signs with the release key when `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`
     are set (alias `opencatbox`), else with the debug key. The release job fails without the key's secrets
     (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`): an APK signed with another key could not update, or be
