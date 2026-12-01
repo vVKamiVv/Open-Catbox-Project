@@ -137,13 +137,6 @@ impl MaskWiper {
         param2: MaskParam,
         flags: MaskFlags,
     ) -> Self {
-        Self::from_inner(
-            MaskWiperImpl {
-                mask,
-                param2,
-                flags,
-            },
-            duration,
-        )
+        Self::from_inner(MaskWiperImpl::new(mask, param2, flags), duration)
     }
 }

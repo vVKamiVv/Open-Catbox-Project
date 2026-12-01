@@ -73,11 +73,10 @@ impl NewDrawableLayer for TileLayerImpl {
             return;
         }
 
-        assert_eq!(
-            clip.mode,
-            DrawableClipMode::None,
-            "Clipping effect is not implemented"
-        );
+        // shortcut: clipping (props 61-65, never set by Umineko) is not drawn
+        if clip.mode != DrawableClipMode::None {
+            crate::layer::warn_unsupported_clip();
+        }
 
         let blend_type = match pass_kind {
             PassKind::Opaque => ColorBlendType::Opaque,

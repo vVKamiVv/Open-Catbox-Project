@@ -78,7 +78,6 @@ impl Char {
         directions.map(|v| v / v.length() * vec2(h_distance, v_distance))
     }
 
-    /// The char's quad (with 2 pixels of overdraw on every side); `line` gives the tint gradient
     /// The glyph's quad, 2 px larger than the glyph on each side for its outline (the message box)
     pub fn quad(&self, line: &LineInfo) -> [TextVertex; 4] {
         self.quad_with_overdraw(line, 2.0)

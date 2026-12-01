@@ -96,9 +96,8 @@ impl AdvUpdatable for TransitionLayer {
         if let Some(source_layer) = &mut self.source_layer {
             source_layer.update(context);
 
-            // if we are storing a finished transition layer, flatten the hierarchy
+            // if we are storing a finished transition layer, flatten the hierarchy (it was updated just above)
             if let EitherLayer::Right(transition_layer) = source_layer {
-                transition_layer.update(context);
                 if !transition_layer.is_transition_active() {
                     debug!("Inner TransitionLayer has finished running, flattening hierarchy");
                     let Some(EitherLayer::Right(transition_layer)) = self.source_layer.take()
@@ -129,9 +128,6 @@ impl AdvUpdatable for TransitionLayer {
 
 impl Layer for TransitionLayer {
     fn fast_forward(&mut self) {
-        if let Some(target_layer) = &mut self.target_layer {
-            target_layer.fast_forward();
-        }
         self.get_target_layer_mut().fast_forward();
         if let Some(wiper) = &mut self.wiper {
             wiper.fast_forward();

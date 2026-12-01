@@ -63,9 +63,9 @@ pub struct TextBlock {
 }
 
 impl TextBlock {
-    /// Lays out `text` (with the message markup) fully shown, with an outline `outline` pixels thick
-    /// Lays `text` out in one font for both regular and bold, as the original's TextObject does (`0x71000b3c70`):
-    /// system.fnt for the culprit game's texts, newrodin-medium for the choices
+    /// Lays out `text` (with the message markup) fully shown, with an outline `outline` pixels thick, in one font
+    /// for both regular and bold, as the original's TextObject does (`0x71000b3c70`): system.fnt for the culprit
+    /// game's texts, newrodin-medium for the choices
     pub fn new(
         ctx: &PreRenderContext,
         font: &Arc<GpuFontLazy>,

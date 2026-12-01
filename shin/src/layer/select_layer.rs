@@ -22,7 +22,7 @@ use crate::{
     layer::{
         message_layer::MessageboxTextures,
         text_block::{OUTLINE, TextBlock, object_layout},
-        user::minigame::{PointerTarget, at_rate, tween_now},
+        user::minigame::{self, PointerTarget, tween_now},
     },
     random::MinStdRand,
     render::{PreRenderContext, top_left_projection_matrix},
@@ -57,11 +57,10 @@ const PICKED_FADE_FRAMES: f32 = 30.0;
 /// Fade speed of the whole menu, per frame
 const MENU_FADE_PER_FRAME: f32 = 0.1;
 
-/// Highlight and flash speeds per frame (tween flag 0x40: the duration is the distance over the rate)
+/// Highlight speeds per frame (tween flag 0x40: the duration is the distance over the rate); the pick flash is the
+/// minigames' one
 const HOVER_IN_RATE: f32 = 0.25;
 const HOVER_OUT_RATE: f32 = 0.1;
-const FLASH_PEAK: f32 = 0.7;
-const FLASH_RATE: f32 = 0.2;
 
 /// Already chosen options are tinted light blue
 const SEEN_COLOR: FloatColor4 = FloatColor4::from_rgba(0.75, 0.75, 1.0, 1.0);
@@ -233,15 +232,10 @@ impl SelectLayer {
     }
 
     fn move_cursor(&mut self, to: usize) {
-        if self.cursor == Some(to) {
-            return;
+        if self.cursor != Some(to) {
+            self.sounds.push(SOUND_MOVE);
         }
-        self.sounds.push(SOUND_MOVE);
-        if let Some(from) = self.cursor {
-            tween_now(&mut self.choices[from].hover, 0.0, HOVER_OUT_RATE);
-        }
-        tween_now(&mut self.choices[to].hover, 1.0, HOVER_IN_RATE);
-        self.cursor = Some(to);
+        self.point_at(to);
     }
 
     pub fn handle_input(&mut self, input: SelectInput) {
@@ -294,9 +288,7 @@ impl SelectLayer {
     fn pick(&mut self, index: usize) {
         self.sounds.push(SOUND_DECIDE);
         self.cursor = Some(index);
-        let flash = &mut self.choices[index].flash;
-        tween_now(flash, FLASH_PEAK, FLASH_RATE);
-        flash.enqueue(0.0, at_rate(FLASH_PEAK, 0.0, FLASH_RATE));
+        minigame::flash(&mut self.choices[index].flash);
         self.state = State::Picked;
     }
 
@@ -449,7 +441,7 @@ impl PointerTarget for SelectLayer {
             return;
         };
         self.point_at(hovered);
-        tween_now(&mut self.choices[hovered].flash, FLASH_PEAK, FLASH_RATE);
+        minigame::raise(&mut self.choices[hovered].flash);
     }
 
     fn pointer_release(&mut self) {
@@ -461,7 +453,7 @@ impl PointerTarget for SelectLayer {
 
     fn pointer_cancel(&mut self) {
         if let Some(hovered) = self.pointer_hover.take().filter(|_| self.is_interactive()) {
-            tween_now(&mut self.choices[hovered].flash, 0.0, FLASH_RATE);
+            minigame::lower(&mut self.choices[hovered].flash);
         }
     }
 

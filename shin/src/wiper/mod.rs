@@ -68,17 +68,19 @@ impl AnyWiper {
                     MaskFlags,
                 > = lower_number_array(params);
 
-                // NB: original engine falls back to DefaultWiper if `mask_id` points to a non-existing mask
-                // we will just panic
                 let mask_info = scenario.info_tables().mask_info(mask_id);
                 let mask_path = mask_info.path();
 
-                let mask: std::sync::Arc<MaskTexture> = asset_server
-                    .load(&mask_path)
-                    .await
-                    .expect("Failed to load mask");
-
-                AnyWiper::Mask(MaskWiper::new(duration, mask, param2, flags))
+                // the original falls back to the default wiper when the mask does not exist
+                match asset_server.load::<MaskTexture, _>(&mask_path).await {
+                    Ok(mask) => AnyWiper::Mask(MaskWiper::new(duration, mask, param2, flags)),
+                    Err(e) => {
+                        tracing::warn!(
+                            "Mask {mask_path} did not load ({e:?}); crossfading instead"
+                        );
+                        AnyWiper::Default(DefaultWiper::new(duration))
+                    }
+                }
             }
             WiperType::Whirl => {
                 let (direction, scale_param, ..): TypedNumberArray = lower_number_array(params);
@@ -87,7 +89,9 @@ impl AnyWiper {
             // takes no parameters (`GlassWiperLoader` 0x710011c740 only passes the duration)
             WiperType::Glass => AnyWiper::Glass(GlassWiper::new(duration)),
             ty => {
-                todo!("unimplemented wiper {:?} {:?} {:?}", ty, duration, params)
+                // shortcut: the six wipers Umineko never uses crossfade instead, implement one if a script needs it
+                tracing::warn!("Wiper {ty:?} is not implemented; crossfading instead ({params:?})");
+                AnyWiper::Default(DefaultWiper::new(duration))
             }
         }
     }

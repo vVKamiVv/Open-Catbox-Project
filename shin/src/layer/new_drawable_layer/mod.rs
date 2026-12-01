@@ -323,7 +323,8 @@ impl NewDrawableLayerState {
             return false;
         };
 
-        if pass_kind != self.target_pass {
+        // pre_render skips a hidden layer and leaves its last texture: draw nothing rather than that
+        if pass_kind != self.target_pass || !props.is_visible() {
             return true;
         }
 
