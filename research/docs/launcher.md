@@ -189,6 +189,15 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   still running, since it would write its own save back (on Android: while the app's `:game` process is alive, in
   front or in the background, which `android::game_running` asks Android). **Export…** copies the save or a backup
   to a file.
+- **Progress** (`src/progress.rs`): the Saves view also shows how far the picked save has got in the picked language.
+  The script is cut into the scenario select's 48 pieces: its first 48-way jump on the scenario id (`jt $v0` right
+  after the entry point, `0x9cb9d` in 1.0.3) lists where each starts, and every line belongs to the piece starting
+  nearest before it. A piece's lines read are those in the save's read set (message id − 1, as MSGSET marks them);
+  its state is its persist slot (scenario + 1: locked, new, available, finished), as on the scenario select. Each
+  main episode is shown with its share of lines read, each other tab (Tea Party, ????, Tsubasa, Hane, Saku; names
+  from the scenario select's pictures) with how many of its pieces are finished, and the galleries with what is
+  unlocked of what the Picture, Music and Movie Boxes list. A finished episode can show less than 100 %: the share
+  counts every line, including branches one playthrough does not see. The pieces are cached per language.
 - The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
   needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its

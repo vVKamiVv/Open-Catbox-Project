@@ -9,6 +9,7 @@ mod langs;
 mod mods;
 mod music;
 mod nx;
+mod progress;
 mod saves;
 mod setup;
 
@@ -539,6 +540,16 @@ fn saves_state(profile: Option<String>) -> Result<saves::State, String> {
     Ok(saves::state(&save_of(profile)?))
 }
 
+/// How far a save has got in `lang` (see progress.rs); `None` when there is no save yet
+#[tauri::command]
+async fn save_progress(profile: Option<String>, lang: String) -> Result<Option<progress::Progress>, String> {
+    let data = data_dir(&load_settings());
+    let save = save_of(profile)?;
+    tauri::async_runtime::spawn_blocking(move || progress::progress(&save, &data, &lang))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// `None` when there was nothing new to back up
 #[tauri::command]
 fn back_up_save(profile: Option<String>) -> Result<Option<String>, String> {
@@ -843,6 +854,7 @@ pub fn run() {
             picked_path,
             move_data_dir,
             saves_state,
+            save_progress,
             back_up_save,
             restore_save,
             import_save,

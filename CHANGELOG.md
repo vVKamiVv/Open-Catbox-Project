@@ -4,6 +4,10 @@ What changed in each release.
 
 ## Unreleased
 
+- **Launcher:** the Saves tab shows how far a save has got: how much of each episode is read and which are finished,
+  how many of the Tea Party, ????, Tsubasa, Hane and Saku stories are finished, and how full the Picture, Music and
+  Movie Boxes are.
+
 ## v0.6.0 — 2026-12-01
 
 - **Quick save and quick load:** in the story, F5, P or ZR saves to the bookmark the save menu last used, with the

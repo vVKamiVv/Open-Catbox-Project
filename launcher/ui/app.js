@@ -381,9 +381,106 @@ $("#profile-delete").addEventListener("click", async () => {
   loadSaves();
 });
 
+// The scenario select's other tabs and the episodes' titles, as its pictures name them (the order is progress.rs's)
+const SIDE_TABS = [
+  ["Tea Party", 8, 8], ["????", 16, 8], ["Tsubasa", 24, 20], ["Hane", 44, 2], ["Saku", 46, 2],
+];
+const EPISODES = ["Legend", "Turn", "Banquet", "Alliance", "End", "Dawn", "Requiem", "Twilight"]
+  .map((word) => `${word} of the golden witch`);
+
+// one row: name, bar, value
+function meter(name, sub, fraction, value, locked) {
+  const row = document.createElement("div");
+  row.className = locked ? "meter locked" : "meter";
+  const label = document.createElement("span");
+  label.textContent = name;
+  if (sub) {
+    const small = document.createElement("small");
+    small.textContent = sub;
+    label.append(" ", small);
+  }
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  const fill = document.createElement("span");
+  fill.style.width = `${Math.min(100, (fraction || 0) * 100)}%`;
+  bar.append(fill);
+  const text = document.createElement("span");
+  text.className = "meter-value";
+  text.textContent = value;
+  row.append(label, bar, text);
+  return row;
+}
+
+function heading(text) {
+  const h = document.createElement("h4");
+  h.textContent = text;
+  return h;
+}
+
+// how much of the story the picked save has read, and its galleries; answers for a save no longer picked are dropped
+let progressAsked = 0;
+// the save and language on show, kept while the same one reloads (on each focus) so the page does not jump
+let progressShown = null;
+async function loadProgress(exists) {
+  const asked = ++progressAsked;
+  const group = $("#progress-group");
+  const lang = selectedLanguage();
+  const shown = JSON.stringify([profile(), lang]);
+  group.hidden = !exists || !lang;
+  if (group.hidden) return;
+  if (shown !== progressShown) {
+    progressShown = null;
+    $("#progress-note").textContent = "Reading the story…";
+    $("#progress-list").replaceChildren();
+  }
+  let progress;
+  try {
+    progress = await invoke("save_progress", { profile: profile(), lang });
+  } catch (e) {
+    if (asked !== progressAsked) return;
+    progressShown = null;
+    $("#progress-note").textContent = String(e);
+    $("#progress-list").replaceChildren();
+    return;
+  }
+  if (asked !== progressAsked) return;
+  if (!progress) {
+    group.hidden = true;
+    return;
+  }
+  const pieces = progress.pieces;
+  const total = (list, key) => list.reduce((n, piece) => n + piece[key], 0);
+  // rounded down, so 100% means every line
+  const percent = (got, of) => (of ? Math.floor((got * 100) / of) : 0);
+  $("#progress-note").textContent =
+    `${percent(total(pieces, "read"), total(pieces, "lines"))}% of the story read.`;
+
+  const rows = [heading("Episodes")];
+  pieces.slice(0, 8).forEach((piece, i) => {
+    const locked = piece.state === 0;
+    const value = locked ? "Locked" : `${percent(piece.read, piece.lines)}%${piece.state >= 3 ? " · finished" : ""}`;
+    rows.push(meter(`Episode ${i + 1}`, EPISODES[i], piece.read / piece.lines, value, locked));
+  });
+  rows.push(heading("Other stories"));
+  for (const [name, first, count] of SIDE_TABS) {
+    const list = pieces.slice(first, first + count);
+    const open = list.some((piece) => piece.state >= 1);
+    const finished = list.filter((piece) => piece.state >= 3).length;
+    const value = open ? `${finished} of ${count} finished` : "Locked";
+    rows.push(meter(name, null, total(list, "read") / total(list, "lines"), value, !open));
+  }
+  rows.push(heading("Galleries"));
+  for (const [name, count] of [["Pictures", progress.pictures], ["Music", progress.music], ["Movies", progress.movies]]) {
+    rows.push(meter(name, null, count.got / count.of, `${count.got} of ${count.of}`, false));
+  }
+  $("#progress-list").replaceChildren(...rows);
+  progressShown = shown;
+}
+
 async function loadSaves() {
   const saves = await invoke("saves_state", { profile: profile() });
   savesFolder = saves.folder;
+  loadProgress(saves.exists);
   $("#save-summary").textContent = saves.exists ? describe(saves.current) : "No save yet. It appears once you play.";
   $("#save-export").disabled = $("#save-backup").disabled = !saves.exists;
   $("#save-slots").replaceChildren(...(saves.current?.slots ?? []).map((slot) => {
