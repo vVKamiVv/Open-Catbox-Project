@@ -9,10 +9,13 @@ website offers it zipped as `example-mod.zip` (built by `.github/workflows/pages
 - `text.tsv`: changes line 110, the second line of Episode 1.
 
 `title/logo.png` is drawn from `logo-wings.svg` (the launcher icon's wings) and the launcher's fonts with
-ImageMagick 7, from this folder:
+ImageMagick 7, from this folder. The fonts ship as WOFF2, which ImageMagick can't read, so they are unpacked to TTF
+first (`pip install fonttools brotli`):
 
 ```powershell
-$f="../launcher/ui/fonts"
+$f="$env:TEMP/catbox-fonts" -replace "\\", "/"; New-Item -ItemType Directory -Force $f | Out-Null
+foreach ($n in "Cinzel", "CormorantGaramond-Italic") {
+  python -m fontTools.ttLib.woff2 decompress -o "$f/$n.ttf" "../launcher/ui/fonts/$n.woff2" }
 magick -size 1014x360 xc:none `( -background none logo-wings.svg -resize 330x290 `) -gravity west -geometry +4+0 -composite +gravity `
   -font "$f/Cinzel.ttf" -pointsize 84 -stroke "#2a0d16" -strokewidth 10 -fill "#2a0d16" -annotate +350+182 "Open Catbox" `
   -stroke none -fill "#f7e3a6" -annotate +350+182 "Open Catbox" `
