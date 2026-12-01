@@ -135,4 +135,3 @@ prompts, the touch buttons in the side bars and the Picture Box's pinch zoom.
 
 - A tablet (taller than 16:9): the touch buttons' row below the picture.
 - The first signed release build from CI (`release-android.yml`), once the branch is on `master`.
-
