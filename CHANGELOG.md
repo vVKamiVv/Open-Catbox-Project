@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## v0.5.1 — 2026-12-01
 
 - **Updates on Android:** the app tells you when a new version is out. **Update now** downloads it in your browser;
   open it to install it over the old one, keeping your data and saves.
