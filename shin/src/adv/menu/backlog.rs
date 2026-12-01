@@ -291,9 +291,8 @@ impl Backlog {
         self.state = State::Asking;
     }
 
-    fn close(&mut self, cx: &TaskCx) {
-        cx.sound("cancel");
-        self.voice.stop();
+    /// The close button flashes (`0x71000a6680`); B also plays `cancel` and stops the voice, a tap plays `decide`
+    fn close(&mut self) {
         self.close_flash = Tweener::new(0.0);
         minigame::flash(&mut self.close_flash);
         self.state = State::Closing;
@@ -344,7 +343,9 @@ impl Backlog {
             return;
         }
         if input.cancel {
-            self.close(cx);
+            cx.sound("cancel");
+            self.voice.stop();
+            self.close();
         } else if input.confirm {
             self.play_voice();
         } else if input.y {
@@ -396,7 +397,7 @@ impl Backlog {
                 Gesture::Tap(at) => {
                     if minigame::contains([1764.0, 32.0, 1848.0, 116.0], at) {
                         cx.sound("decide");
-                        self.close(cx);
+                        self.close();
                         return;
                     }
                     let y = at.y - LIST_Y + self.scroll.value();

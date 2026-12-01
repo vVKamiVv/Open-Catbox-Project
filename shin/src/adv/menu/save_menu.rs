@@ -319,9 +319,8 @@ impl SaveMenu {
         }
     }
 
-    /// `0x71000d92c0`: the close button flashes, then the screen fades
-    fn close(&mut self, cx: &TaskCx) {
-        cx.sound("cancel");
+    /// `0x71000d92c0`: the close button flashes, then the screen fades (B plays `cancel` first, a tap `decide`)
+    fn close(&mut self) {
         self.close_flash = Tweener::new(0.0);
         minigame::flash(&mut self.close_flash);
         self.state = State::Closing;
@@ -354,7 +353,8 @@ impl SaveMenu {
         } else if input.y && self.mode == Mode::Save {
             self.delete(cx);
         } else if input.cancel {
-            self.close(cx);
+            cx.sound("cancel");
+            self.close();
         } else if input.scroll != 0.0 {
             // the right stick scrolls at once, the cursor following into view
             let scroll =
@@ -417,7 +417,7 @@ impl SaveMenu {
                         }
                         Some(Target::Close) => {
                             cx.sound("decide");
-                            self.close(cx);
+                            self.close();
                         }
                         None => {}
                     }
