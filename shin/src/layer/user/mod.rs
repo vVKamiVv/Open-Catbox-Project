@@ -14,7 +14,7 @@ use shin_core::{
     vm::command::types::{LayerType, Volume},
 };
 use shin_render::{PassKind, render_pass::RenderPass, shaders::types::RenderClone};
-use tracing::{debug, warn};
+use tracing::{debug, error, warn};
 
 use crate::{
     asset::{
@@ -115,10 +115,12 @@ impl UserLayer {
                 let pic_info @ PictureInfoItem { name, linked_cg_id } =
                     scenario.info_tables().picture_info(pic_id);
                 debug!("Load picture: {} -> {} {:?}", pic_id, name, linked_cg_id);
-                let pic = asset_server
-                    .load::<Picture, _>(pic_info.path())
-                    .await
-                    .expect("Failed to load picture");
+                // port-only: a picture that will not load (a broken or missing mod file) leaves the layer empty
+                // instead of stopping the game
+                let pic = match asset_server.load::<Picture, _>(pic_info.path()).await {
+                    Ok(pic) => pic,
+                    Err(e) => return empty_for(name, e),
+                };
                 PictureLayer::new(pic, Some(name.to_string())).into()
             }
             LayerType::Bustup => {
@@ -132,7 +134,7 @@ impl UserLayer {
                     "Load bustup: {} -> {} {} {}",
                     bup_id, name, emotion, lipsync_character_id
                 );
-                let bup = asset_server
+                let bup = match asset_server
                     .load_with_args::<Bustup, _>(bup_info.path(), BustupArgs {
                         expression: emotion.to_string(),
                         // TODO: do this conversion on info load
@@ -140,7 +142,10 @@ impl UserLayer {
                         disable_animations: false,
                     })
                     .await
-                    .expect("Failed to load bustup");
+                {
+                    Ok(bup) => bup,
+                    Err(e) => return empty_for(name, e),
+                };
 
                 BustupLayer::new(bup, Some(name.to_string()), *lipsync_character_id).into()
             }
@@ -161,17 +166,16 @@ impl UserLayer {
                 debug!(
                     "Load movie: {movie_id} -> {name} {linked_picture_id} {volume_source:?} {transparency:?} {linked_bgm_id:?}"
                 );
-                let movie = asset_server
-                    .load::<Movie, _>(movie_info.path())
+                let movie = match asset_server.load::<Movie, _>(movie_info.path()).await {
+                    Ok(movie) => movie,
+                    Err(e) => return empty_for(name, e),
+                };
+                // the picture shown when the movie is done; without it the movie still plays
+                let still_picture = asset_server
+                    .load::<Picture, _>(pic_path)
                     .await
-                    .expect("Failed to load movie");
-
-                let still_picture = Some(
-                    asset_server
-                        .load::<Picture, _>(pic_path)
-                        .await
-                        .expect("Failed to load still picture"),
-                );
+                    .inspect_err(|e| error!("Could not load the still picture of {name}: {e:?}"))
+                    .ok();
 
                 let args = MovieArgs {
                     volume_source,
@@ -193,10 +197,13 @@ impl UserLayer {
                 // kind: 0 rain, 1 petals, 2 snow, 3 gold snow
                 let (kind, min_distance, max_distance, ..): TypedNumberArray =
                     lower_number_array(params);
-                let textures = asset_server
+                let textures = match asset_server
                     .load::<EffectTextures, _>(crate::asset::asset_paths::EFFECTS)
                     .await
-                    .expect("Failed to load effects.txa");
+                {
+                    Ok(textures) => textures,
+                    Err(e) => return empty_for("effects.txa", e),
+                };
 
                 RainLayer::new(textures, kind, min_distance, max_distance).into()
             }
@@ -256,10 +263,18 @@ impl UserLayer {
                 }
             }
             _ => {
-                todo!("Layer type not implemented: {:?}", layer_ty);
+                // types 4, 5 and 7: Umineko's scripts never load them
+                warn!("Layer type {layer_ty:?} is not implemented; loading an empty layer");
+                NullLayer::new().into()
             }
         }
     }
+}
+
+/// Port-only: an empty layer in place of one whose file would not load, so the story goes on without it
+fn empty_for(name: impl std::fmt::Display, error: impl std::fmt::Debug) -> UserLayer {
+    error!("Could not load {name}: {error:?}; the layer stays empty");
+    NullLayer::new().into()
 }
 
 impl UserLayer {

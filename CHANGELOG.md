@@ -2,6 +2,14 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Android:** while the game still runs in the background, the launcher asks you to close it before restoring or
+  importing a save, which the game would otherwise write over.
+- A language download that stalls gives up after 30 seconds instead of waiting forever.
+- A picture, sprite or movie that won't load (a broken mod file, for example) is left out instead of stopping the
+  game.
+
 ## v0.5.1 — 2026-12-01
 
 - **Updates on Android:** the app tells you when a new version is out. **Update now** downloads it in your browser;

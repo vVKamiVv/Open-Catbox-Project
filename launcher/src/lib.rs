@@ -504,15 +504,22 @@ fn save_music_settings(settings: music::Settings) -> Result<(), String> {
 // --- The save manager (see saves.rs) ---
 
 /// The game this launcher started, while it runs: the save is not replaced under it (it would write its own back)
+#[cfg(not(target_os = "android"))]
 static GAME: Mutex<Option<Child>> = Mutex::new(None);
 
 fn game_running() -> bool {
-    let mut game = GAME.lock().unwrap();
-    let running = matches!(game.as_mut().map(|child| child.try_wait()), Some(Ok(None)));
-    if !running {
-        *game = None;
+    // Android starts the game as an activity in its own process, not as a child
+    #[cfg(target_os = "android")]
+    return android::game_running();
+    #[cfg(not(target_os = "android"))]
+    {
+        let mut game = GAME.lock().unwrap();
+        let running = matches!(game.as_mut().map(|child| child.try_wait()), Some(Ok(None)));
+        if !running {
+            *game = None;
+        }
+        running
     }
-    running
 }
 
 fn not_while_playing() -> Result<(), String> {

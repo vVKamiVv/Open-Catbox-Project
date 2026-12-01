@@ -30,9 +30,19 @@ pub fn repo(id: &str) -> Result<&'static str, String> {
         .ok_or_else(|| format!("Unknown translation '{id}'"))
 }
 
+/// Requests that give up when the connection stalls: 15 s to connect, then 30 s without data at any point (a whole
+/// download may take as long as it needs)
+fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(15))
+        .timeout_read(std::time::Duration::from_secs(30))
+        .build()
+}
+
 pub fn latest(id: &str) -> Result<Release, String> {
     let url = format!("https://api.github.com/repos/{}/releases/latest", repo(id)?);
-    let json: serde_json::Value = ureq::get(&url)
+    let json: serde_json::Value = agent()
+        .get(&url)
         .set("User-Agent", USER_AGENT)
         .set("Accept", "application/vnd.github+json")
         .call()
@@ -93,7 +103,8 @@ pub fn install(data: &Path, id: &str, progress: &dyn Fn(f64)) -> Result<String, 
 }
 
 fn download(release: &Release, to: &Path, progress: &dyn Fn(f64)) -> Result<(), String> {
-    let resp = ureq::get(&release.url)
+    let resp = agent()
+        .get(&release.url)
         .set("User-Agent", USER_AGENT)
         .call()
         .map_err(|e| format!("Download failed: {e}"))?;

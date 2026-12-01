@@ -186,7 +186,9 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   of those automatic ones are kept, the player's own (**Back up now**) until deleted. **Restore** and **Import…** (for
   example a `SAVEDATA` backed up from the Switch) first back up the current save, refuse a file shin-core cannot decode,
   and write through a temporary file renamed over the save; both are refused while the game the launcher started is
-  still running, since it would write its own save back. **Export…** copies the save or a backup to a file.
+  still running, since it would write its own save back (on Android: while the app's `:game` process is alive, in
+  front or in the background, which `android::game_running` asks Android). **Export…** copies the save or a backup
+  to a file.
 - The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
   needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its
