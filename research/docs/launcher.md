@@ -203,7 +203,9 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   device fetches it with the code. The receiver finds the sender with a UDP broadcast on port 47913
   (`OCATSAVE1? <code>`, answered with the sender's TCP port); where a network drops broadcasts, the address the
   sender shows (`192.168.1.20:52341`) can be typed in as well. Over TCP the receiver sends `OCATSAVE1 <code>` and gets
-  `OK <length> <device>` and the save, or `NO`. The received save must decode; the player sees its summary and
+  `OK <length> <device>` and the save, or `NO`. Each receiver is answered on a thread of its own, with 3 s in all to
+  send its code and at most 8 at once, so a slow or stuck one holds up neither the others nor **Stop**; the save goes
+  to one receiver only, and none after **Stop**. The received save must decode; the player sees its summary and
   confirms, and it then replaces the picked save as a restore does (backed up first, refused while the game runs).
   Devices name themselves only by kind ("Windows PC", "Android device"). On Windows the first **Send…** may make the
   firewall ask whether the launcher may use the network.
