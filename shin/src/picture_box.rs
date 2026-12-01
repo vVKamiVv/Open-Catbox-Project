@@ -113,6 +113,10 @@ struct Viewer {
     show_marks: bool,
     fit: bool,
     pan: (f32, f32),
+    /// Port-only: the scale a pinch left the picture at (1000 is 1:1), instead of 1:1, while not fit
+    zoom: Option<f32>,
+    /// Port-only: the pinch's middle and finger distance last frame
+    pinch: Option<(Vec2, f32)>,
     /// The old screen fading out over the new one (`+0xe0`)
     transition: Option<(RenderTexture, Tweener)>,
     finished: bool,
@@ -155,7 +159,7 @@ pub struct PictureBox {
     /// Port-only: the viewer's Save
     export: Exporter,
     /// Port-only: the viewer's key help labels (zoom, hide the marks, previous picture), made on the first update
-    help: Option<[UiText; 3]>,
+    help: Option<[Arc<UiText>; 3]>,
     /// Where the viewer's help entries were last drawn (empty while hidden), for the pointer
     help_hits: Cell<[[f32; 4]; 3]>,
 }
@@ -473,7 +477,13 @@ impl PictureBox {
             let font = &self.assets.system_font;
             let label = |en: &str, ja: &str| {
                 let text = if japanese { ja } else { en };
-                UiText::new(context.pre_render, font, text, export::HELP_STYLE, 30.0)
+                Arc::new(UiText::new(
+                    context.pre_render,
+                    font,
+                    text,
+                    export::HELP_STYLE,
+                    30.0,
+                ))
             };
             self.help = Some([
                 label("Zoom", "拡大"),
@@ -533,6 +543,8 @@ impl PictureBox {
                         show_marks: true,
                         fit: false,
                         pan: (0.0, 0.0),
+                        zoom: None,
+                        pinch: None,
                         transition: None,
                         finished: false,
                         gestures: GestureRecognizer::new(false),
@@ -743,16 +755,19 @@ impl PictureBox {
         viewer.finished = true;
     }
 
-    /// `Viewer::layout` (`0x710004b200`): fit to the screen, or 1:1 panned within the picture
+    /// `Viewer::layout` (`0x710004b200`): fit to the screen, or 1:1 panned within the picture (port-only: or at the
+    /// scale a pinch left it at)
     fn layout(viewer: &mut Viewer, animate: bool) {
         let (w, h) = viewer.size;
         let (scale, x, y) = if viewer.fit {
-            (1000.0 / (w / 1920.0).max(h / 1080.0), 0.0, 0.0)
+            (Self::fit_scale(viewer), 0.0, 0.0)
         } else {
+            let scale = viewer.zoom.unwrap_or(1000.0);
+            let (w, h) = (w * scale / 1000.0, h * scale / 1000.0);
             let (x_limit, y_limit) = ((w / 2.0 - 960.0).max(0.0), (h / 2.0 - 540.0).max(0.0));
             viewer.pan.0 = viewer.pan.0.clamp(-x_limit, x_limit);
             viewer.pan.1 = viewer.pan.1.clamp(-y_limit, y_limit);
-            (1000.0, viewer.pan.0, -viewer.pan.1)
+            (scale, viewer.pan.0, -viewer.pan.1)
         };
         let Some(picture) = &mut viewer.picture else {
             return;
@@ -770,6 +785,50 @@ impl PictureBox {
             } else {
                 tweener.fast_forward_to(value);
             }
+        }
+    }
+
+    fn fit_scale(viewer: &Viewer) -> f32 {
+        let (w, h) = viewer.size;
+        1000.0 / (w / 1920.0).max(h / 1080.0)
+    }
+
+    /// Port-only: two fingers zoom the picture about their middle (from fit up to twice 1:1) and pan it as they move;
+    /// let go within 5% of fit, it snaps to fit
+    fn pinch(viewer: &mut Viewer, pinch: Option<(Vec2, f32)>) {
+        let fit = Self::fit_scale(viewer);
+        let Some((middle, distance)) = pinch else {
+            if viewer.pinch.take().is_some() && viewer.zoom.is_some_and(|zoom| zoom <= fit * 1.05) {
+                viewer.zoom = None;
+                viewer.fit = true;
+                Self::layout(viewer, true);
+            }
+            return;
+        };
+        // kept while the zoom tween runs too, so the first step after it does not jump
+        let last = viewer.pinch.replace((middle, distance));
+        if viewer.picture.is_none() || viewer.is_scaling() {
+            return;
+        }
+        if let Some((last_middle, last_distance)) = last {
+            let current = if viewer.fit {
+                // fit is drawn centred whatever the pan kept for 1:1
+                viewer.pan = (0.0, 0.0);
+                fit
+            } else {
+                viewer.zoom.unwrap_or(1000.0)
+            };
+            let next = (current * distance / last_distance.max(1.0))
+                .clamp(fit.min(1000.0), fit.max(2000.0));
+            let ratio = next / current;
+            // the point under the fingers last frame goes under them now (the pan is in pixels, its y upwards)
+            let c = last_middle - Vec2::new(960.0, 540.0);
+            let moved = middle - last_middle;
+            viewer.pan.0 = c.x + (viewer.pan.0 - c.x) * ratio + moved.x;
+            viewer.pan.1 = -c.y + (viewer.pan.1 + c.y) * ratio - moved.y;
+            viewer.fit = false;
+            viewer.zoom = Some(next);
+            Self::layout(viewer, false);
         }
     }
 
@@ -837,6 +896,7 @@ impl PictureBox {
             let viewer = self.viewer.as_mut().unwrap();
             if input.x && viewer.picture.is_some() {
                 viewer.fit = !viewer.fit;
+                viewer.zoom = None;
                 Self::layout(viewer, true);
             } else {
                 if input.y {
@@ -874,6 +934,7 @@ impl PictureBox {
         pointer: Pointer,
         frames: f32,
     ) -> bool {
+        Self::pinch(self.viewer.as_mut().unwrap(), pointer.pinch);
         let gestures = self
             .viewer
             .as_mut()
@@ -892,6 +953,7 @@ impl PictureBox {
                     if inside(hits[0]) {
                         if viewer.picture.is_some() {
                             viewer.fit = !viewer.fit;
+                            viewer.zoom = None;
                             Self::layout(viewer, true);
                         }
                         return true;
@@ -1146,11 +1208,12 @@ impl PictureBox {
         let projection = ui::projection();
         let y = 1012.0;
         let v = row / 192.0;
-        let mut label = Sprite::new(
-            self.textures.get("help_cgmode"),
-            [right - width, y, right, y + 48.0],
-        )
-        .uv([0.0, v, width / 320.0, v + 0.25]);
+        let uv = [0.0, v, width / 320.0, v + 0.25];
+        let labels = self.textures.get("help_cgmode");
+        if ui::touch_bar::help_entry(keys.iter().copied(), labels, uv, width, color) {
+            return right;
+        }
+        let mut label = Sprite::new(labels, [right - width, y, right, y + 48.0]).uv(uv);
         label.color = color;
         label.draw(pass, ui::builder(), projection);
         let mut x = right - width + 2.0;

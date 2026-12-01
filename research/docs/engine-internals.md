@@ -1053,8 +1053,11 @@ it and does not tap. The dialog decays by 0.9 instead.
   flick snaps to `round(offset / 1500)`; both slide at 100 px a frame (a speed tween, flag `0x40`), sine-out.
 - **Close button** on every screen: (1764..1848, 32..116), with the decide sound.
 
-The port (`shin/src/ui/gesture.rs`) takes the mouse's left button as one finger. A mouse does not report every
-frame, so its flick speed is the last frame the pointer moved, if under two frames before the release.
+The port (`shin/src/ui/gesture.rs`) takes the mouse's left button, or the first finger down, as one finger. A mouse
+does not report every frame, so its flick speed is the last frame the pointer moved, if under two frames before the
+release. A second finger cancels the touch, as in the original (which also averages the fingers into one point; the port
+follows the first). The two make a pinch
+(`Pointer::pinch`: their middle and distance, in canvas units), which only the Picture Box viewer reads.
 
 ### 17.1 The other screens' listeners
 
@@ -1079,7 +1082,9 @@ selects nothing; list flicks store only `vy` and coast with the shared idiom.
   (`0x7100049540`). Drag clamp [0, rows height - 726], the cursor following on every drag and coasting frame.
   **Viewer:** down stops the pan; tap: decide, next picture or exit; drag (only with a picture, not fit to the
   screen): pan.x += dx, pan.y += dy * -0.5625, then the layout clamps; flick (vx, vy * 0.5625); coasting adds the
-  speed each frame without dt, decaying by 0.95^dt, until fit mode, no picture or a scale tween.
+  speed each frame without dt, decaying by 0.95^dt, until fit mode, no picture or a scale tween. Port-only: a pinch
+  zooms about the fingers' middle, from fit up to twice 1:1, and pans as they move (`PictureBox::pinch`); released
+  within 5% of fit it snaps to fit. X goes back to fit or 1:1.
 - **Music Box** (down `0x7100031d40`, hit `0x7100031bb0`): x 136..1784, y 188..918; two columns 800 wide, 20 apart,
   from the list's x; row = (y - 188 + scroll) / 92, its bottom 3 px a gap; index row * 2 + column. Press:
   highlight, cursor. Tap: cursor; a track not playing plays as A does; **the playing track stops** (30-frame fade).
@@ -1226,6 +1231,8 @@ window's title bar (BlueStacks Desktop, Chromebooks) and the status bar when sho
 does not pass the content rect on, so `shin-window` keeps the `AndroidApp` and asks it; the surface stays the
 window's size and the canvas is offset into the rect. Touch and the mouse are mapped through the same layout, and the
 canvas size is re-sent every frame, since a content rect change (the status bar turned on) comes without a resize.
+The bars around the canvas show the Music Box's background (`/bgmmode.txa`, `bg`), its matching edge darkened to
+55 %, instead of black (`App::render_margins`, `touch_bar::draw_backdrop`); elsewhere they stay black.
 
 **The game's process on Android** (`:game`, the launcher's second activity) ends with the game:
 `shin::android::main` exits once `shin::run` returns, as Android would keep the process cached and a second start
@@ -1274,6 +1281,21 @@ grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3
 with the key's short name in Gelasio, or arrow caps for the d-pad glyphs. The buttons keep mapping by
 position, so a pad plays the same whatever the prompts say (Xbox B and PlayStation ○ confirm, as the Switch's A).
 
+**Touch buttons** (`shin/src/ui/touch_bar.rs`). A finger is an input device of its own (`InputDevice::Touch`, set by
+the first finger down; the device at start-up on Android). While it is the last input, `prompts::draw` draws
+nothing, whatever the Button prompts row says, and the screens' key help entries go through
+`touch_bar::help_entry` instead: an entry with a glyph that stands for an action (`prompts::action_of`) is offered as
+a button with the entry's own label (its slice of the help art, or the port's text label for the galleries' Save),
+and entries that only name a button (move, switch pages) are dropped, as gestures do that by touch. The culprit
+game's Scroll hint is hidden too. The buttons are drawn in the empty bars around the canvas by
+`ShinApp::render_margins`, a pass over the whole drawable area whose coordinates extend the canvas's
+(`Margins`, in canvas units); `Pointer::extended` gives presses there. Wider than 16:9: a column up from the right
+bar's bottom, Back (Cancel) at the top of the left bar, when both side bars are at least 120 units wide; otherwise a
+row leftwards from the right edge, in the bar below when it is at least 56 units tall, else over the canvas's bottom
+edge (exactly 16:9). `TouchBar::filter` runs before the screens see the input: a press that begins on a button is
+the bar's (the screen sees no pointer), and lifting it on the same button presses the action for one frame. A key
+or a controller brings the prompts back. The code is not Android-only, but a PC touch screen is not yet tested.
+
 **Confirm button.** The Advanced tab's "Confirm button" row is Right (the default, as on the Switch: the right face button
 confirms) or Bottom (`bottom_confirms`: Xbox A and PlayStation ✕ confirm, as Western releases do). With Bottom the
 south and east face buttons trade places where controller input enters the game (`shin-input/src/inputs.rs`,
@@ -1302,7 +1324,9 @@ once per update were changed so 144 or 240 Hz look like 60 Hz:
 | Flick coasting of the Picture Box viewer and the Character Box camera | the speed per update | the 60 Hz sum `v (1 - 0.95^dt) / 0.05` |
 
 Measured: the title's 90-frame fade took 1489 ms over 359 updates with V-Sync off and a 240 cap, 1501 ms over 91
-updates with a 60 cap (debug log `A 90-frame scene fade took ...`).
+updates with a 60 cap (debug log `A 90-frame scene fade took ...`). A scene fade does not count its first update,
+whose time is mostly the new scene's loading (about 750 ms on a phone): counted, it ended the title's 60-frame
+curtain wipe into the scenario select in one step.
 
 ---
 

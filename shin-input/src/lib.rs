@@ -25,4 +25,22 @@ pub use raw_input_state::{RawInputAccumulator, RawInputState};
 pub struct Pointer {
     pub position: Option<glam::Vec2>,
     pub held: bool,
+    /// Port-only: the position in the same units anywhere on the screen's drawable area, the bars around the
+    /// canvas included (x below 0 or past 1920, y above 0 or past 1080 there)
+    pub extended: Option<glam::Vec2>,
+    /// Port-only: the bars around the canvas, in canvas units
+    pub margins: Margins,
+    /// Port-only: two fingers down, their middle and the distance between them, in canvas units (the middle may be
+    /// outside the canvas)
+    pub pinch: Option<(glam::Vec2, f32)>,
+}
+
+/// The empty space around the 16:9 canvas, in canvas units (1920 wide): at the sides on wider screens, above and
+/// below on taller ones
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Margins {
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
 }

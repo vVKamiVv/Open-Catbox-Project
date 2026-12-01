@@ -690,11 +690,17 @@ impl SaveMenu {
     ) -> f32 {
         let projection = ui::projection();
         let v = help.row / 240.0;
-        let mut label = Sprite::new(
-            self.textures.get("help_saveload"),
-            [x - help.width, y, x, y + 48.0],
-        )
-        .uv([0.0, v, help.width / 320.0, v + 0.2]);
+        let uv = [0.0, v, help.width / 320.0, v + 0.2];
+        let labels = self.textures.get("help_saveload");
+        let glyphs = help
+            .keys
+            .into_iter()
+            .filter(|&key| key >= 0)
+            .map(|key| key as u8);
+        if ui::touch_bar::help_entry(glyphs, labels, uv, help.width, color) {
+            return x;
+        }
+        let mut label = Sprite::new(labels, [x - help.width, y, x, y + 48.0]).uv(uv);
         label.color = color;
         label.draw(pass, ui::builder(), projection);
         x = x - help.width + 2.0;

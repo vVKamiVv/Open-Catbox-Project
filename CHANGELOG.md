@@ -8,6 +8,11 @@ What changed in each release.
   Chromebooks. Setup takes your NSP and `prod.keys` from the device. Touch, controllers and movies work.
   Pictures, music and movies saved from the galleries go to the Pictures, Music and Movies folders, under Umineko.
   On phones where Vulkan fails, the game switches to OpenGL ES on its next start.
+- **Touch buttons** (Android): when you play by touch, the button prompts make way for buttons beside the picture
+  (below it on tablets) for Save, Back, Play, Zoom and the rest. A controller or keyboard brings the prompts back.
+  The space around the picture shows the Music Box background instead of black.
+- **Pinch to zoom** in the Picture Box: two fingers zoom in up to twice full size and move the picture.
+- The curtain wipe after **Start** on the title now plays on phones too.
 - The Config screen's **PC** tab is now called **Advanced**. On Android it has Resolution, Keep screen on, Status bar
   and Sound in the background instead of the window settings.
 - Menus no longer cut off their right edge in windows wider than 16:9.

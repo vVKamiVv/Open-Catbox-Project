@@ -104,6 +104,8 @@ pub struct RawInputAccumulator {
     state: RawInputState,
     /// The finger that drives the pointer, as the left mouse button (the first one down)
     finger: Option<u64>,
+    /// A second finger while the first is down, and where it is: the two make a pinch
+    second: Option<(u64, Vec2)>,
     /// A controller as winit reports it on Android (gilrs has no backend there): buttons as keys, axes as device
     /// events (the patched winit, `third_party/winit`)
     android_pad: UnifiedGamepadState,
@@ -155,6 +157,7 @@ impl RawInputAccumulator {
             },
             state: RawInputState::new(),
             finger: None,
+            second: None,
             android_pad: UnifiedGamepadState::new(),
             android_axes: [0.0; 24],
             android_families: Default::default(),
@@ -274,10 +277,10 @@ impl RawInputAccumulator {
             WindowEvent::Touch(touch) => {
                 let position = vec2(touch.location.x as f32, touch.location.y as f32);
                 match touch.phase {
-                    // the first finger down is the pointer, as the left mouse button; the gestures do the rest.
-                    // Touch leaves the prompts as they are.
+                    // the first finger down is the pointer, as the left mouse button; the gestures do the rest
                     TouchPhase::Started if self.finger.is_none() => {
                         self.finger = Some(touch.id);
+                        state.last_device = InputDevice::Touch;
                         state.mouse.position = position;
                         state.mouse.buttons[MouseButton::Left] = true;
                     }
@@ -289,8 +292,30 @@ impl RawInputAccumulator {
                         state.mouse.position = position;
                         state.mouse.buttons[MouseButton::Left] = false;
                     }
+                    TouchPhase::Started if self.second.is_none() => {
+                        self.second = Some((touch.id, position));
+                    }
+                    TouchPhase::Moved => {
+                        if let Some((id, at)) = &mut self.second
+                            && *id == touch.id
+                        {
+                            *at = position;
+                        }
+                    }
+                    TouchPhase::Ended | TouchPhase::Cancelled
+                        if self.second.is_some_and(|(id, _)| id == touch.id) =>
+                    {
+                        self.second = None;
+                    }
                     _ => {}
                 }
+                state.pinch = match (self.finger, self.second) {
+                    (Some(_), Some((_, second))) => {
+                        let first = state.mouse.position;
+                        Some(((first + second) / 2.0, first.distance(second)))
+                    }
+                    _ => None,
+                };
             }
             WindowEvent::CursorMoved { position, .. } => {
                 state.mouse.position = vec2(position.x as f32, position.y as f32);
@@ -430,6 +455,8 @@ pub struct RawInputState {
     pub gamepads: GamepadsState,
     /// The device a button was last pressed on
     pub last_device: InputDevice,
+    /// Two fingers down: their middle and the distance between them, in window pixels
+    pub pinch: Option<(Vec2, f32)>,
 }
 
 impl RawInputState {
@@ -438,12 +465,13 @@ impl RawInputState {
             keyboard: PetitSet::new(),
             mouse: MouseState::new(),
             gamepads: GamepadsState::new(),
-            // on a phone, the Switch's own prompts until a key or a pad is pressed, as touch keeps them
+            // on a phone, touch until a key or a pad is pressed
             last_device: if cfg!(target_os = "android") {
-                InputDevice::Gamepad(GamepadFamily::Nintendo)
+                InputDevice::Touch
             } else {
                 InputDevice::default()
             },
+            pinch: None,
         }
     }
 }

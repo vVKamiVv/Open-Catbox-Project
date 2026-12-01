@@ -65,11 +65,16 @@ pub fn draw_help_entry(
     pass: &mut RenderPass,
     keys: &GpuTexture,
     glyph: u8,
-    label: &UiText,
+    label: &Arc<UiText>,
     right: f32,
     y: f32,
     color: FloatColor4,
 ) -> (f32, [f32; 4]) {
+    // with touch, a button in the bars instead
+    if ui::touch_bar::help_entry_with([glyph], || ui::touch_bar::Label::Text(label.clone()), color)
+    {
+        return (right, [0.0; 4]);
+    }
     let projection = ui::projection();
     let text_x = right - label.width();
     // the help art's capitals have their middle 20.5 px down the row
@@ -81,7 +86,7 @@ pub fn draw_help_entry(
 
 pub struct Exporter {
     font: Arc<GpuFontLazy>,
-    label: Option<UiText>,
+    label: Option<Arc<UiText>>,
     /// The notice and its frames left
     notice: Option<(TextBlock, f32)>,
     task: Option<ComputeTask<Result<PathBuf>>>,
@@ -160,7 +165,9 @@ impl Exporter {
             ..text_layout(1800.0, 30.0)
         };
         if self.label.is_none() {
-            self.label = Some(UiText::new(ctx, &self.font, "Save", HELP_STYLE, 30.0));
+            self.label = Some(Arc::new(UiText::new(
+                ctx, &self.font, "Save", HELP_STYLE, 30.0,
+            )));
         }
         if let Some((_, left)) = &mut self.notice {
             *left -= frames;

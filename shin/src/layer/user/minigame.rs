@@ -310,6 +310,7 @@ mod tests {
         Pointer {
             position: Some(vec2(x, y)),
             held,
+            ..Default::default()
         }
     }
 

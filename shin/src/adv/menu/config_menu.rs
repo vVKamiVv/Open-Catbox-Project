@@ -1474,8 +1474,18 @@ impl Task for ConfigMenu {
             HELP_SELECT,
         ] {
             let v = help.row / 240.0;
+            let uv = [0.0, v, help.width / 320.0, v + 0.2];
+            if ui::touch_bar::help_entry(
+                [help.glyph],
+                t("help_config"),
+                uv,
+                help.width,
+                FloatColor4::WHITE,
+            ) {
+                continue;
+            }
             Sprite::new(t("help_config"), [right - help.width, y, right, y + 48.0])
-                .uv([0.0, v, help.width / 320.0, v + 0.2])
+                .uv(uv)
                 .draw(pass, builder, projection);
             let x = right - help.width + 2.0 - 48.0;
             let rect = [x, y, x + 48.0, y + 48.0];
