@@ -8,7 +8,7 @@ const opener = window.__TAURI__.opener;
 const updater = window.__TAURI__.updater;
 const processApi = window.__TAURI__.process;
 
-// Android: no folders to pick or show, no window settings, no self-update (an update is a new APK); the picker gives
+// Android: no folders to pick or show, no window settings, updates are a new APK opened in the browser; the picker gives
 // content:// links, which the Rust side opens as files (picked_path)
 const ANDROID = /Android/i.test(navigator.userAgent);
 if (ANDROID) {
@@ -613,14 +613,21 @@ $("#mods-open").addEventListener("click", () =>
 
 let pendingUpdate = null;
 
+// Android: the newest GitHub release if it is newer than this app (the changelog lists this version, newest first)
+async function newerRelease() {
+  const history = await invoke("version_history", { online: true });
+  if (history.online_error) throw history.online_error;
+  const newest = history.entries[0];
+  return newest && newest.version !== history.installed ? newest : null;
+}
+
 // manual: say "up to date" or the error in `msg`; an automatic check's failure (offline, no release yet) stays silent
 let lastUpdateCheck = 0;
 async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
-  if (ANDROID) return;
   lastUpdateCheck = Date.now();
   if (manual) say(msg, "Checking…");
   try {
-    const update = await updater.check();
+    const update = ANDROID ? await newerRelease() : await updater.check();
     if (!update) {
       if (manual) say(msg, "You have the latest version.", "ok");
       return;
@@ -628,7 +635,7 @@ async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
     pendingUpdate = update;
     $("#update-title").textContent = `Open Catbox ${update.version}`;
     // one bullet per line: the notes come hard-wrapped from the changelog
-    const notes = await invoke("release_notes", { body: update.body ?? "" });
+    const notes = update.notes ?? (await invoke("release_notes", { body: update.body ?? "" }));
     $("#update-notes").textContent = notes.map((n) => `• ${plain(n)}`).join("\n");
     $("#update-banner").hidden = false;
     $("#update-now").hidden = false;
@@ -656,9 +663,16 @@ setInterval(autoCheck, 60 * 60 * 1000);
 $("#update-later").addEventListener("click", () => { $("#update-banner").hidden = true; });
 
 $("#update-now").addEventListener("click", async () => {
+  const msg = $("#update-msg");
+  if (ANDROID) {
+    // the browser may already install apps (it installed this one); the APK is signed alike, so data and saves stay
+    // shortcut: in a release's first minutes, before its workflow attaches the APK, this is a 404 page; try again later
+    opener.openUrl(`https://github.com/vVKamiVv/Open-Catbox-Project/releases/download/v${pendingUpdate.version}/OpenCatbox.apk`);
+    say(msg, "Open the APK when it has downloaded.", "ok");
+    return;
+  }
   const buttons = $$("#update-banner button");
   buttons.forEach((b) => (b.disabled = true));
-  const msg = $("#update-msg");
   $("#update-progress").hidden = false;
   say(msg, "Downloading…");
   try {
