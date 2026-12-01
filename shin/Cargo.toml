@@ -89,6 +89,14 @@ tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 # the status bar setting, a call into GameActivity (`android.rs`)
 jni = "0.21"
 
+# on iOS (`ios.rs`): the log file, the audio session, the screen staying on, the message when the data is missing
+[target.'cfg(target_os = "ios")'.dependencies]
+tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-ui-kit = "0.3"
+objc2-avf-audio = "0.3"
+
 # the game is a library (`run`), started by `shin.exe` on PC and by the `shin-android` library on Android
 [lib]
 name = "shin"

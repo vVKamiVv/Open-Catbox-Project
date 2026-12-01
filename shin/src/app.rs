@@ -649,8 +649,13 @@ impl ShinApp for App {
         if quit {
             // as closing the window: the save is written first
             self.exiting();
-            context.event_loop.exit();
-            return;
+            // an iOS app cannot quit itself (winit ignores it): back to the title instead
+            if cfg!(target_os = "ios") {
+                next = Some(Next::Title);
+            } else {
+                context.event_loop.exit();
+                return;
+            }
         }
         if let Some(next) = next {
             self.switch_scene(&mut pre_render_context, next);
@@ -810,7 +815,7 @@ impl ShinApp for App {
 
     fn render_margins(&mut self, _context: RenderContext, pass: &mut RenderPass, margins: Margins) {
         // on Android the bars show the galleries' art, darkened, as if the screen went on past the canvas
-        if cfg!(target_os = "android") {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
             let assets = &self.asset_server;
             let backdrop = self.backdrop.get_or_init(|| {
                 assets

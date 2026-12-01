@@ -31,7 +31,7 @@ cfg_if! {
         mod spawn_ffmpeg;
         mod media_foundation;
         pub use media_foundation::AutoH264Decoder as H264Decoder;
-    } else if #[cfg(target_os = "macos")] {
+    } else if #[cfg(any(target_os = "macos", target_os = "ios"))] {
         mod y4m;
         mod spawn_ffmpeg;
         mod video_toolbox;

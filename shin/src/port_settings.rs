@@ -46,10 +46,10 @@ pub const WINDOW_SIZES: [[u32; 2]; 5] = [
     [3840, 2160],
 ];
 /// The frame-rate caps offered; 0 is no cap
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const FRAME_CAPS: &[u32] = &[0, 30, 60, 120, 144, 240];
 /// On Android: 30 saves battery, 90 and 120 suit phones with such screens; Android syncs to the screen besides
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub const FRAME_CAPS: &[u32] = &[30, 60, 90, 120];
 /// The resolutions offered on Android, as the canvas's height at most; 0 is the screen's own
 pub const RESOLUTIONS: [u32; 3] = [0, 1080, 720];
@@ -89,7 +89,11 @@ impl PortSettings {
         window_mode: WindowMode::Windowed,
         window_size: [1920, 1080],
         vsync: true,
-        frame_cap: if cfg!(target_os = "android") { 60 } else { 0 },
+        frame_cap: if cfg!(any(target_os = "android", target_os = "ios")) {
+            60
+        } else {
+            0
+        },
         supersampling: 1.0,
         button_prompts: ButtonPrompts::Auto,
         bottom_confirms: false,
@@ -117,7 +121,8 @@ impl PortSettings {
             frame_cap: (self.frame_cap > 0).then_some(self.frame_cap),
             // a hand-edited file cannot ask for absurd sizes
             render_scale: self.supersampling.clamp(1.0, 2.0),
-            max_height: (cfg!(target_os = "android") && self.resolution > 0)
+            max_height: (cfg!(any(target_os = "android", target_os = "ios"))
+                && self.resolution > 0)
                 .then_some(self.resolution.max(360)),
         }
     }
@@ -165,6 +170,8 @@ pub fn load(path: Option<PathBuf>) {
     shin_input::inputs::set_bottom_confirms(settings.bottom_confirms);
     #[cfg(target_os = "android")]
     crate::android::apply_settings(&settings);
+    #[cfg(target_os = "ios")]
+    crate::ios::apply_settings(&settings);
     *SETTINGS.lock().unwrap() = settings;
     *PATH.lock().unwrap() = path;
 }
@@ -189,6 +196,10 @@ pub fn update(change: impl FnOnce(&mut PortSettings)) {
     #[cfg(target_os = "android")]
     if (settings.keep_screen_on, settings.status_bar) != (old.keep_screen_on, old.status_bar) {
         crate::android::apply_settings(&settings);
+    }
+    #[cfg(target_os = "ios")]
+    if settings.keep_screen_on != old.keep_screen_on {
+        crate::ios::apply_settings(&settings);
     }
     if let Some(path) = PATH.lock().unwrap().as_deref() {
         if let Err(e) = write(path, &settings) {

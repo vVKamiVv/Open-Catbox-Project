@@ -20,6 +20,8 @@ use tracing::error;
 mod adv;
 #[cfg(target_os = "android")]
 pub mod android;
+#[cfg(target_os = "ios")]
+pub mod ios;
 mod app;
 mod asset;
 mod audio;
@@ -33,6 +35,8 @@ mod fps_counter;
 mod layer;
 mod random;
 mod movie_box;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+mod phone;
 mod picture_box;
 mod music_box;
 mod port_settings;

@@ -1,0 +1,44 @@
+# The iOS app, first milestone (research/docs/ios-port.md): on a push to the ios branch this builds the game for
+# iPhones and iPads (aarch64-apple-ios) and keeps an unsigned OpenCatbox.ipa as the run's artifact, to install with
+# AltStore or SideStore, which sign it with the player's own Apple ID. Nothing is uploaded to a release yet.
+
+name: iOS
+
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+
+env:
+  CARGO_PROFILE_RELEASE_DEBUG: "false"
+  CARGO_PROFILE_RELEASE_LTO: thin
+  # as Info.plist's MinimumOSVersion
+  IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust target
+        run: rustup target add aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the game
+        run: cargo build --release --locked --target aarch64-apple-ios -p shin --bin shin
+      - name: Make the IPA
+        run: |
+          app=Payload/OpenCatbox.app
+          mkdir -p "$app"
+          cp target/aarch64-apple-ios/release/shin "$app/OpenCatbox"
+          cp ios/Info.plist "$app/"
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "shin") | .version')
+          plutil -replace CFBundleShortVersionString -string "$version" "$app/Info.plist"
+          plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$app/Info.plist"
+          sips -z 120 120 launcher/icons/icon.png --out "$app/AppIcon60x60@2x.png"
+          sips -z 180 180 launcher/icons/icon.png --out "$app/AppIcon60x60@3x.png"
+          plutil -lint "$app/Info.plist"
+          zip -qr OpenCatbox.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenCatbox-ios
+          path: OpenCatbox.ipa
