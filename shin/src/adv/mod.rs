@@ -951,9 +951,11 @@ impl Adv {
         }
 
         if self.is_fast_forwarding(fast_forward_button_held) {
-            // the original skips once a frame at 60 Hz: the player's skip moves on once a 60 Hz frame (on average,
-            // the remainder carrying over) at any frame rate; debug seeking (`--fast-forward-to`, captures) every
-            // update
+            // the original skips once a frame at 60 Hz: above 60 fps the player's skip moves on once a 60 Hz frame
+            // on average (a step's surplus carries over as a negative remainder); debug seeking
+            // (`--fast-forward-to`, captures) every update.
+            // shortcut: below 60 fps it moves on once a frame (30 steps a second at 30 fps), as the script runs once
+            // an update; matching 60 steps there would need the script stepped several times in one update
             self.skip_ticks += context.delta_ticks.as_f32();
             let seeking = self.fast_forward_to_bp.is_some()
                 || self

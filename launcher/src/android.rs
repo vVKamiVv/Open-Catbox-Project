@@ -8,7 +8,7 @@ use std::os::fd::{FromRawFd, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use jni::objects::{JObject, JValue};
+use jni::objects::{JObject, JString, JValue};
 use jni::{JNIEnv, JavaVM};
 
 /// Runs `f` with the app's Context on this thread
@@ -26,6 +26,55 @@ fn with_context<R>(
         let _ = env.exception_clear();
     }
     result.map_err(|e| e.to_string())
+}
+
+/// The game's process (`:game`, see `AndroidManifest.xml`) is alive, in front or in the background: it would write
+/// its own save back over a restored or imported one. It ends with the game (Exit, or Android closing it).
+pub fn game_running() -> bool {
+    with_context(|env, context| {
+        let service = env.new_string("activity")?;
+        let manager = env
+            .call_method(
+                context,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[JValue::Object(&service)],
+            )?
+            .l()?;
+        // only this app's own processes are listed
+        let processes = env
+            .call_method(
+                &manager,
+                "getRunningAppProcesses",
+                "()Ljava/util/List;",
+                &[],
+            )?
+            .l()?;
+        if processes.is_null() {
+            return Ok(false);
+        }
+        let count = env.call_method(&processes, "size", "()I", &[])?.i()?;
+        for i in 0..count {
+            let info = env
+                .call_method(
+                    &processes,
+                    "get",
+                    "(I)Ljava/lang/Object;",
+                    &[JValue::Int(i)],
+                )?
+                .l()?;
+            let name = JString::from(
+                env.get_field(&info, "processName", "Ljava/lang/String;")?
+                    .l()?,
+            );
+            let name: String = env.get_string(&name)?.into();
+            if name.ends_with(":game") {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    })
+    .unwrap_or(false)
 }
 
 /// `getExternalFilesDir(null)`: `/sdcard/Android/data/<package>/files` (for the phone's main user)
