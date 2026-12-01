@@ -109,12 +109,13 @@ impl Manual {
                     minigame::flash(&mut self.close_flash);
                     self.state = State::Closing;
                 }
-                Gesture::Drag(from, to) => {
+                // only a touch that went down in the band moves the pages (one on the close button does not)
+                Gesture::Drag(from, to) if self.drag_page.is_some() => {
                     let max = PAGE_STEP * last as f32;
                     let scroll = (self.scroll.value() - (to.x - from.x)).clamp(0.0, max);
                     self.scroll = Tweener::new(scroll);
                 }
-                Gesture::Flick(v) if flat(v) => {
+                Gesture::Flick(v) if flat(v) && self.drag_page.is_some() => {
                     // leftward turns forward, rightward back, from the page the drag started on
                     let from = self.drag_page.take().unwrap_or(self.page);
                     let to = if v.x < 0.0 {
@@ -154,12 +155,8 @@ impl Manual {
         };
         if to != self.page {
             cx.sound("move");
-            self.page = to;
-            // 100 px per frame, sine-out: 15 frames a page
-            let target = PAGE_STEP * to as f32;
-            let frames = (target - self.scroll.value()).abs() / 100.0;
-            self.scroll = Tweener::new(self.scroll.value());
-            ui::tween(&mut self.scroll, target, frames, Easing::SineOut);
+            // 15 frames a page
+            self.slide_to(to);
         } else if input.cancel {
             // `0x7100086470`
             cx.sound("cancel");

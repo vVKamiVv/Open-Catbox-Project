@@ -194,7 +194,6 @@ impl ChapterList {
         ListEvent::Select(self.entries[to].line)
     }
 
-    /// `0x71000a8e90`; `flash_done` is whether the backlog's close button has stopped flashing
     /// Scrolls to `scroll` (clamped) at once; the cursor follows onto the nearest row fully in view (`0x71000a9590`)
     fn scroll_by_pointer(&mut self, scroll: f32) -> Option<ListEvent> {
         let scroll = scroll.clamp(0.0, self.max_scroll());
@@ -211,6 +210,7 @@ impl ChapterList {
         })
     }
 
+    /// `0x71000a8e90`; `flash_done` is whether the backlog's close button has stopped flashing
     pub fn update(&mut self, cx: &mut TaskCx, assets: &MenuAssets, flash_done: bool) -> ListEvent {
         let mut event = ListEvent::None;
         let mut stick = false;

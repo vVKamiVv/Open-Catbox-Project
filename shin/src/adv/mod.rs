@@ -940,6 +940,8 @@ impl Adv {
         if task_has_input {
             // a touch that began over a menu stays the menu's
             self.gestures.cancel();
+        } else if self.load.is_some() {
+            // port: no input while a load rebuilds the scene, or a menu's pause would drop the result it resumes with
         } else if !self.handle_mode_buttons(&input_state, context.asset_server) {
             self.handle_input(context, input_state, pointer, &gestures);
         }

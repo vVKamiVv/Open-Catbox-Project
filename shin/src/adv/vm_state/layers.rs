@@ -200,6 +200,8 @@ impl LayerbankAllocator {
             };
             let layer_id = self.layerbank_id_to_layer_id[layerbank_id].unwrap().layer;
             f(layer_id, layerbank_id);
+            // `0x7100020270` returns here: the range below would visit the layer a second time
+            return;
         }
 
         if !self.range_cache.is_hit(plane, from, to) {
@@ -424,5 +426,24 @@ impl LayersState {
             layer_load_counter: 0,
             layerbanks: EnumMap::from_fn(|_| LayerbankState::new()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_single_layer_is_visited_once() {
+        let mut allocator = LayerbankAllocator::new();
+        let (plane, layer) = (PlaneId::new(0), LayerId::new(5));
+        allocator.alloc_layerbank(plane, layer).unwrap();
+        assert_eq!(allocator.layers_in_range(plane, layer, layer).len(), 1);
+        assert_eq!(
+            allocator
+                .layers_in_range(plane, LayerId::new(0), layer)
+                .len(),
+            1
+        );
     }
 }

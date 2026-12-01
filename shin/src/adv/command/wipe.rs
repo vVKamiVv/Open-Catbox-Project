@@ -137,10 +137,6 @@ impl UpdatableCommand for WIPE {
 
                             WipeState::WaitingForWipe
                         }
-                        load_task @ Some(_) => {
-                            break_the_loop = true;
-                            WipeState::WaitingForWipeLoader { load_task }
-                        }
                     },
                     WipeState::WaitingForWipe => {
                         if self.flags.contains(WipeFlags::DONT_WAIT)
