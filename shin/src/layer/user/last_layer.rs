@@ -258,6 +258,23 @@ impl Minigame for LastLayerImpl {
     fn take_sounds(&mut self) -> Vec<&'static str> {
         std::mem::take(&mut self.sounds)
     }
+
+    /// `0x710006f890`: done, panned to the door picked (0 the left, `0x7100165dd0`) with both views faded out
+    fn restore(&mut self, answer: i32) {
+        self.state = State::Done;
+        self.pan.fast_forward_to(if answer == 0 { PAN } else { -PAN });
+        for tweener in [
+            &mut self.front_alpha,
+            &mut self.door_alpha,
+            &mut self.back_flash,
+            &mut self.plate_flash,
+        ]
+        .into_iter()
+        .chain(&mut self.select_flash)
+        {
+            tweener.fast_forward_to(0.0);
+        }
+    }
 }
 
 pub type LastLayer = NewDrawableLayerWrapper<LastLayerImpl>;

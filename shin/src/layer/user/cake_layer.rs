@@ -327,6 +327,18 @@ impl Minigame for CakeLayerImpl {
     fn take_sounds(&mut self) -> Vec<&'static str> {
         std::mem::take(&mut self.sounds)
     }
+
+    /// `0x7100045290`: done, the answer's slice lit and the rest dark, the finger and banner gone
+    fn restore(&mut self, answer: i32) {
+        self.state = State::Done;
+        for (i, slice) in self.slices.iter_mut().enumerate() {
+            slice
+                .hover
+                .fast_forward_to(if i as i32 == answer { 1.0 } else { 0.0 });
+            slice.flash.fast_forward_to(0.0);
+        }
+        self.pointer_alpha.fast_forward_to(0.0);
+    }
 }
 
 pub type CakeLayer = NewDrawableLayerWrapper<CakeLayerImpl>;

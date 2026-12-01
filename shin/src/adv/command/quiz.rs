@@ -2,7 +2,7 @@ use std::fmt::{Debug, Formatter};
 
 use shin_core::{
     format::save::RouteData,
-    vm::command::types::{LayerId, Volume},
+    vm::command::types::{LayerId, LayerbankId, Volume},
 };
 use shin_input::Pointer;
 use tracing::{debug, info};
@@ -87,10 +87,11 @@ impl UpdatableCommand for QUIZ {
     ) -> Option<CommandResult> {
         let plane = vm_state.layers.current_plane;
         let auto_choose = adv_state.auto_choose;
-        let minigame = vm_state
+        let layerbank = vm_state
             .layers
             .layerbank_allocator
-            .get_layerbank_id(plane, self.layer_id)
+            .get_layerbank_id(plane, self.layer_id);
+        let minigame = layerbank
             .and_then(|layerbank| {
                 adv_state
                     .plane_layer_group_mut(plane)
@@ -98,12 +99,12 @@ impl UpdatableCommand for QUIZ {
             })
             .and_then(|layer| layer.as_minigame_mut());
         let Some(quiz) = minigame else {
-            // the original finishes with 0 when there is no minigame there
+            // the original answers 0 when there is no minigame there
             warn!(
                 "QUIZ: no minigame at {:?} on plane {:?}",
                 self.layer_id, plane
             );
-            return Some(self.token.take().unwrap().finish(0));
+            return Some(self.answer(vm_state, layerbank, 0));
         };
 
         if let Some(mut input) = self.pending_input.take() {
@@ -136,11 +137,25 @@ impl UpdatableCommand for QUIZ {
             );
         }
         let answer = answer?;
-        // `0x710000e020`: the answer is a save point in the route
-        // TODO: the original also keeps it in the layer bank, for a loaded scene to restore the minigame's state
+        Some(self.answer(vm_state, layerbank, answer))
+    }
+}
+
+impl QUIZ {
+    /// `0x710000e020`: the answer is a save point in the route, and the layer bank keeps it for a loaded scene to
+    /// show on the restored minigame
+    fn answer(
+        &mut self,
+        vm_state: &mut VmState,
+        layerbank: Option<LayerbankId>,
+        answer: i32,
+    ) -> CommandResult {
         vm_state.save.record_answer(RouteData::QUIZ_BITS, answer);
         vm_state.save.snapshot(&mut vm_state.global);
-        Some(self.token.take().unwrap().finish(answer))
+        if let Some(layerbank) = layerbank {
+            vm_state.layers.layerbanks[layerbank].quiz_answer = Some(answer);
+        }
+        self.token.take().unwrap().finish(answer)
     }
 }
 

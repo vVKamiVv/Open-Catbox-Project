@@ -173,7 +173,7 @@ pub enum ReplayStep {
 /// SGET, SELECT and QUIZ take their results from the route, and the save-point commands stop once the counter
 /// reaches the save point
 pub fn replay_command(command: RuntimeCommand, state: &mut VmState) -> ReplayStep {
-    use shin_core::format::save::RouteData;
+    use shin_core::{format::save::RouteData, vm::command::types::LayerId};
 
     let save = &state.save;
     // the counter after a save-point command that would start now
@@ -197,6 +197,15 @@ pub fn replay_command(command: RuntimeCommand, state: &mut VmState) -> ReplaySte
         RuntimeCommand::QUIZ(v) => {
             v.apply_state(state);
             let answer = state.save.replay_answer(RouteData::QUIZ_BITS);
+            // `0x710000df50`: kept in the layer bank, as when played, for the restored minigame to show
+            let layers = &mut state.layers;
+            let layer = LayerId::new(v.arg as u16);
+            if let Some(layerbank) = layers
+                .layerbank_allocator
+                .get_layerbank_id(layers.current_plane, layer)
+            {
+                layers.layerbanks[layerbank].quiz_answer = Some(answer);
+            }
             answered(state, v.token.finish(answer))
         }
         RuntimeCommand::SGET(v) => ReplayStep::Continue(v.token.finish(state.save.replay_sget())),

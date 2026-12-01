@@ -708,7 +708,24 @@ between questions anyway.
   a value). Once done it writes the value to `dest`, records it in the save's command history (`+0x2da0`, 6-bit
   entries), stores it with a completed flag in the layerbank (`+0x3f84`/`+0x3f88`) and sets the ADV flag again.
 - Replay: when a save made before the quiz is loaded, the command reads the recorded answer from the history
-  instead of asking (`0x710000df50`, until the command counter `+0x2db0` catches up with the save's).
+  instead of asking (`0x710000df50`, until the command counter `+0x2db0` catches up with the save's), and stores it
+  in the layerbank as execute does.
+- With no minigame at the layer, the answer is 0, recorded like any other.
+- **After loading:** the scene rebuild (`0x7100019ea0`) calls slot 17 (`0x88`) of a restored quiz-type layer whose
+  bank has the completed flag, with the answer. Each minigame then shows it at once, without animating, and marks
+  itself done:
+  - the quiz (`0x71000c8600`) moves the cursor's glow to the answer's button; the button it leaves keeps 0.5;
+  - the cake (`0x7100045290`) lights the answer's slice, darkens the others and hides the finger and banner;
+  - the last choice (`0x710006f890`) pans to the door picked (+960 for the left, −960 for the right,
+    `0x7100165dd0`) with every view and flash faded out;
+  - the culprit game (`0x710009b700`) opens the screen the answer came from: 0–5 the episode zoomed in
+    (`0x710008eb80`), 6–26 the hint lit and scrolled to `max(0, min(index × 90 − 315, height − 720))` rounded down
+    to a whole row (`0x7100092310`), 27–48 the family tree with the cursor on Confirm and, for 27, the culprits
+    marked and Battler pointing, otherwise nobody marked and Battler troubled (`0x7100099790`).
+
+  Save thumbnails (`ThumbMaker`, `0x7100103a70`) build their layers from records of their own and never call it,
+  so a thumbnail shows the minigame unanswered. The port: `LayerbankState::quiz_answer`, `Minigame::restore`,
+  `adv/restore.rs` (`for_scene`).
 
 ### The quiz (`shin::QuizLayer`, kind 0)
 
