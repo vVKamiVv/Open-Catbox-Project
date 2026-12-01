@@ -137,7 +137,7 @@ impl WgpuInitResult<'static> {
                 queue: self.queue,
             },
             RenderResources {
-                surface: self.surface,
+                surface: Some(self.surface),
                 surface_depth_stencil_buffer,
                 canvas_depth_stencil_buffer,
                 sampler_store,
@@ -269,7 +269,8 @@ pub struct WgpuResources {
 
 pub struct RenderResources {
     // render-related resources
-    pub surface: ResizeableSurface<'static>,
+    /// None while the window has no surface to draw on (Android, in the background)
+    pub surface: Option<ResizeableSurface<'static>>,
     // keeping two depth stencil buffers because surface and canvas can potentially be of different sizes
     // needed to initiate render passes
     // might want to move it to a separate struct

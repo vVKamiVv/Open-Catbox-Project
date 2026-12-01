@@ -886,6 +886,14 @@ impl App {
         }
     }
 
+    /// Port-only: a screen that won't open (a file missing or broken) leads back to the title, the cursor on the item
+    /// that opened it, with the error sound, instead of leaving the old screen stopped
+    fn open_failed(&mut self, ctx: &mut PreRenderContext, what: &str, cursor: i32, e: anyhow::Error) {
+        error!("Could not open {what}: {e:?}");
+        crate::audio::play_sys_se(&self.audio_manager, &self.asset_server, "error", Default::default());
+        self.switch_scene(ctx, Next::TitleAt(cursor));
+    }
+
     /// Replaces the scene; the title fades in over the old screen (`Title::First`: 90 frames, as after the boot,
     /// or 60 when coming back), the scenario select over 60 frames
     fn switch_scene(&mut self, ctx: &mut PreRenderContext, next: Next) {
@@ -935,7 +943,7 @@ impl App {
                         self.scene = Scene::CharacterBox(characters);
                         self.fade = Some(SceneFade::new(Some(old), 60.0));
                     }
-                    Err(e) => error!("Could not open the Character Box: {e:?}"),
+                    Err(e) => self.open_failed(ctx, "the Character Box", 10, e),
                 }
                 return;
             }
@@ -954,7 +962,7 @@ impl App {
                         self.scene = Scene::PictureBox(pictures);
                         self.fade = Some(SceneFade::new(Some(old), 60.0));
                     }
-                    Err(e) => error!("Could not open the Picture Box: {e:?}"),
+                    Err(e) => self.open_failed(ctx, "the Picture Box", 6, e),
                 }
                 return;
             }
@@ -973,7 +981,7 @@ impl App {
                         self.idle_bgm = bgm.take();
                         self.fade = Some(SceneFade::new(Some(old), 60.0));
                     }
-                    Err(e) => error!("Could not open the Movie Box: {e:?}"),
+                    Err(e) => self.open_failed(ctx, "the Movie Box", 8, e),
                 }
                 return;
             }
@@ -992,7 +1000,7 @@ impl App {
                         self.scene = Scene::MusicBox(music);
                         self.fade = Some(SceneFade::new(Some(old), 60.0));
                     }
-                    Err(e) => error!("Could not open the Music Box: {e:?}"),
+                    Err(e) => self.open_failed(ctx, "the Music Box", 7, e),
                 }
                 return;
             }
@@ -1020,7 +1028,7 @@ impl App {
                         }
                         self.fade = Some(fade);
                     }
-                    Err(e) => error!("Could not open the scenario select: {e:?}"),
+                    Err(e) => self.open_failed(ctx, "the scenario select", 0, e),
                 }
                 return;
             }

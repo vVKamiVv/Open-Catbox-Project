@@ -46,7 +46,9 @@ The app holds one scene at a time (`app.rs`, `enum Scene`): `TitleDemo` (the ope
 `Bridge` (the doors into a new game), `Adv` (the story), and the galleries `PictureBox`, `MusicBox`, `MovieBox`,
 `CharacterBox`. A scene reports where to go (`take_exit`, `is_done`, a load request); `App::switch_scene` builds the
 next one and crossfades from a snapshot of the old screen (or wipes through a mask). One BGM player is handed from
-scene to scene. Characters, Tips, the manual, Config, the save/load screens, the backlog and the dialogs are not
+scene to scene. Port-only: a gallery or the scenario select that fails to build (a missing or broken file, or an empty
+list) goes back to the title with the cursor on its item and the error sound (`App::open_failed`), as the old scene
+has already shut down. Characters, Tips, the manual, Config, the save/load screens, the backlog and the dialogs are not
 scenes but tasks: windows in a scene's task pool, the top one taking the input (engine-internals §15).
 
 ## One frame

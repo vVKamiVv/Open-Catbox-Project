@@ -469,8 +469,10 @@ fn finish_wgpu_init<A: ShinApp>(
     winit
         .resize_source
         .resize(winit.viewport::<A>(winit.window.inner_size()));
-    if !winit.display.vsync {
-        render.surface.set_vsync(false);
+    if !winit.display.vsync
+        && let Some(surface) = &mut render.surface
+    {
+        surface.set_vsync(false);
     }
 
     let shin_proxy = ShinEventLoopProxy {
@@ -697,17 +699,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 mut context,
                 mut app,
             } => {
-                context.render.surface = shin_render::init::surface_reinit(
-                    &context.wgpu.instance,
-                    context.wgpu.device.clone(),
-                    context.winit.window.clone(),
-                    context.winit.resize_source.handle::<SurfaceSize>(),
-                    context.render.surface_texture_format,
-                )
-                .expect("surface reinit failed");
-                if !context.winit.display.vsync {
-                    context.render.surface.set_vsync(false);
-                }
+                recreate_surface(&context.wgpu, &context.winit, &mut context.render);
 
                 // the time away does not count as game time
                 app.resumed();
@@ -730,8 +722,16 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
     /// The app went to the background (Android): the window's surface is about to go, so drawing stops until
     /// `resumed` makes a new one
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
-        if let WinitAppState::Operational { suspended, app, .. } = self {
+        if let WinitAppState::Operational {
+            suspended,
+            app,
+            context,
+            ..
+        } = self
+        {
             *suspended = true;
+            // the window's surface is going: let go of it now, while it is still valid
+            context.render.surface = None;
             app.suspended();
         }
     }
@@ -980,8 +980,10 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
                 raw_input_state.finish_frame();
 
                 if let Some(display) = app.display().filter(|display| *display != winit.display) {
-                    if display.vsync != winit.display.vsync {
-                        render.surface.set_vsync(display.vsync);
+                    if display.vsync != winit.display.vsync
+                        && let Some(surface) = &mut render.surface
+                    {
+                        surface.set_vsync(display.vsync);
                     }
                     winit.apply_display::<A>(display);
                 }
@@ -1009,12 +1011,17 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
 
                 // the frame's updates are still submitted when the surface has no texture to draw on (it is being
                 // resized or switched in or out of fullscreen); the next frame draws
-                let surface = match render.surface.get_current_texture() {
-                    Ok(surface) => Some(surface),
-                    Err(e) => {
+                // (or there is no surface yet: one that could not be made on return from the background is retried)
+                if render.surface.is_none() {
+                    recreate_surface(wgpu, winit, render);
+                }
+                let surface = match render.surface.as_mut().map(|surface| surface.get_current_texture()) {
+                    Some(Ok(surface)) => Some(surface),
+                    Some(Err(e)) => {
                         warn!("Skipping a frame's drawing: {e}");
                         None
                     }
+                    None => None,
                 };
 
                 info_span!("render").in_scope(|| {
@@ -1255,4 +1262,24 @@ pub fn run_window<A: ShinApp>(
     event_loop
         .run_app(&mut WinitAppState::<A>::new(proxy, parameters))
         .unwrap();
+}
+
+/// A new surface for the window, as it comes back from the background (Android); when that fails, the next frame
+/// tries again and draws nothing meanwhile
+fn recreate_surface(wgpu: &WgpuResources, winit: &WindowState, render: &mut RenderResources) {
+    match shin_render::init::surface_reinit(
+        &wgpu.instance,
+        wgpu.device.clone(),
+        winit.window.clone(),
+        winit.resize_source.handle::<SurfaceSize>(),
+        render.surface_texture_format,
+    ) {
+        Ok(mut surface) => {
+            if !winit.display.vsync {
+                surface.set_vsync(false);
+            }
+            render.surface = Some(surface);
+        }
+        Err(e) => warn!("Could not make the window's surface; trying again next frame: {e:?}"),
+    }
 }
