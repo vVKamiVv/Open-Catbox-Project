@@ -2,12 +2,12 @@
 
 What changed in each release.
 
-## Unreleased
+## v0.5.0 — 2026-11-30
 
-- **Android** (in testing): one app with the launcher and the game, for Android 9 or later on phones, tablets and
-  Chromebooks. Setup takes your NSP and `prod.keys` from the device. Touch, controllers and movies work.
-  Pictures, music and movies saved from the galleries go to the Pictures, Music and Movies folders, under Umineko.
-  On phones where Vulkan fails, the game switches to OpenGL ES on its next start.
+- **Android:** one app with the launcher and the game, for Android 9 or later on phones, tablets and Chromebooks.
+  Setup takes your NSP and `prod.keys` from the device. Touch, controllers and movies work. Pictures, music and
+  movies saved from the galleries go to the Pictures, Music and Movies folders, under Umineko. On phones where Vulkan
+  fails, the game switches to OpenGL ES on its next start.
 - **Touch buttons** (Android): when you play by touch, the button prompts make way for buttons beside the picture
   (below it on tablets) for Save, Back, Play, Zoom and the rest. A controller or keyboard brings the prompts back.
   The space around the picture shows the Music Box background instead of black.
