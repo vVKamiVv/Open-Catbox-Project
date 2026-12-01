@@ -31,7 +31,7 @@ jobs:
     # the oldest supported Ubuntu, so the AppImage runs on older systems too
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
       - name: Packages
@@ -77,7 +77,7 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
       - uses: Swatinem/rust-cache@v2

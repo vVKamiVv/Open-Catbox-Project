@@ -4,30 +4,23 @@ What changed in each release.
 
 ## Unreleased
 
-- **Android:** while the game still runs in the background, the launcher asks you to close it before restoring or
-  importing a save, which the game would otherwise write over.
-- A language download that stalls gives up after 30 seconds instead of waiting forever.
-- A picture, sprite or movie that won't load (a broken mod file, for example) is left out instead of stopping the
-  game.
-- **Message box:** a line of text that runs to four rows no longer makes the box taller; it stays its usual size, as
-  on the Switch.
+## v0.6.0 — 2026-12-01
+
 - **Quick save and quick load:** in the story, F5, P or ZR saves to the bookmark the save menu last used, with the
-  game's "Writing save data" notice; the new Quick load (F9, L or ZL) asks, then continues from that bookmark. Both
-  work wherever the system menu would open, and on Android they are buttons beside the picture.
+  game's "Writing save data" notice; Quick load (F9, L or ZL) asks, then continues from that bookmark. Both work
+  wherever the system menu would open, and on Android they are buttons beside the picture.
 - **Skip** runs at the Switch's speed at any frame rate; at 30 fps it used to move at half speed.
 - **Character Box:** pinch to zoom in up to twice on touch; closing the viewer zooms back out.
-- A minigame whose files won't load is left out instead of stopping the game.
-- A gallery or the scenario select that won't open (a broken or missing file) brings you back to the title with an
-  error sound, instead of leaving the title frozen.
-- **Android:** the game lets go of its screen when you leave the app and makes a new one when you come back, retrying
-  instead of crashing if the phone isn't ready yet.
-- **Android:** tapping the app's icon while the game is in the background brings the game back, instead of closing
-  it and showing the launcher.
-- A save made just after answering a quiz or minigame shows the answer given when loaded, as on the Switch, instead
-  of a fresh question.
-- **Launcher:** the animated sky takes about a quarter of the work it did and draws at most 60 times a second. On
-  phones it also draws at a lower sharpness and the panels skip their blur, so the launcher runs smoother there. The
-  launcher's and website's fonts are a fifth of the size.
+- **As on the Switch:** a line that runs to four rows keeps the message box at its usual size, and a save made just
+  after answering a quiz or minigame shows the answer given instead of a fresh question.
+- **Fewer crashes:** a picture, sprite, movie or minigame that won't load (a broken mod file, for example) is left
+  out, and a gallery or the scenario select that won't open brings you back to the title with an error sound, instead
+  of stopping the game or freezing the title.
+- **Android:** leaving the app and coming back no longer risks a crash, and tapping the app's icon while the game is
+  in the background brings the game back instead of closing it. While the game still runs, the launcher asks you to
+  close it before restoring or importing a save.
+- **Launcher:** the animated sky takes about a quarter of the work, so the launcher runs smoother, above all on
+  phones. A language download that stalls gives up after 30 seconds instead of waiting forever.
 
 ## v0.5.1 — 2026-12-01
 
