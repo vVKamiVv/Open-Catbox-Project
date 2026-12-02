@@ -83,9 +83,12 @@ the launcher's Rust commands run without Tauri.
 
 ### 3. Controllers
 
-Through the GameController framework (`GCController`): gilrs has no iOS backend, so the pads' buttons and sticks are
-read there and fed into `shin-input` as Android's are. The button prompts follow the pad's maker
-(`GCController.productCategory`).
+Through the GameController framework (`shin-input/src/ios.rs`): gilrs has no iOS backend, so every connected pad's
+extended gamepad profile is read once a frame and fused into the same pad state Android's controller fills. Apple
+names the face buttons by position as gilrs does, so they map through `GamepadButton::from_gilrs` and the "confirm
+with the bottom button" setting applies as on other platforms. A pad pressed or pushed past halfway becomes the device
+the button prompts follow, its maker from `vendorName` and `productCategory`. Written and built by CI, not yet tried
+with a controller on a phone.
 
 ### 4. Releases
 

@@ -18,6 +18,11 @@ indexmap = { workspace = true }
 jni = "0.21"
 ndk-context = "0.1"
 
+# iOS controllers, from Apple's GameController (src/ios.rs)
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-game-controller = "0.3"
+
 [dev-dependencies]
 shin-primitives = { path = "../shin-primitives" }
 shin-render = { path = "../shin-render" }
