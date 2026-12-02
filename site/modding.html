@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modding · Open Catbox Project</title>
   <meta name="description" content="How to make mods for Open Catbox: pictures, sprites, music, text and story changes.">
+  <meta property="og:title" content="Modding · Open Catbox Project">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/modding.html">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -30,11 +37,32 @@
 
     <main class="wrap hero guide">
       <p class="kicker">Make your own</p>
-      <h1 class="display" style="font-size: clamp(36px, 7vw, 56px)">Modding</h1>
+      <h1 class="display page-title">Modding</h1>
       <p class="dim">A mod changes what the game shows or plays: pictures, sprites, music, voices, movies, text, even
         the story. Mods work in Open Catbox only, not in the original game.</p>
+      <nav class="chips" aria-label="On this page">
+        <a href="#folder">A mod is a folder</a>
+        <a href="#files">Game files</a>
+        <a href="#pictures">Pictures and sounds</a>
+        <a href="#text">Text</a>
+        <a href="#story">Story</a>
+        <a href="#sharing">Sharing</a>
+      </nav>
 
-      <section class="panel">
+      <h2 class="display section-title">Try one in a minute</h2>
+      <div class="trio">
+        <div class="panel"><p class="num">1</p><h3>Download</h3><p>The example mod puts an Open Catbox logo on the
+          title screen and changes the second line of Episode 1.</p>
+          <div class="buttons tight"><a class="btn play" href="example-mod.zip">example-mod.zip</a></div></div>
+        <div class="panel"><p class="num">2</p><h3>Add it</h3><p>In the launcher, open <strong>Mods</strong> and press
+          <strong>Add .zip…</strong>.</p></div>
+        <div class="panel"><p class="num">3</p><h3>Play</h3><p>Look at the title screen. Its files are a good start
+          for your own (<a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/examples">source</a>).</p></div>
+      </div>
+
+      <h2 class="display section-title">Making a mod</h2>
+      <div class="stack">
+      <section class="panel" id="folder">
         <h3>A mod is a folder</h3>
         <p>It holds only the files it changes, at the same paths as in the game's data, plus a <code>mod.json</code>:</p>
 <pre>my-mod/
@@ -55,21 +83,15 @@
           installed.</p>
       </section>
 
-      <section class="panel">
-        <h3>Try the example</h3>
-        <p><a href="example-mod.zip">example-mod.zip</a> puts an Open Catbox logo on the title screen and changes the
-          second line of Episode 1. Add it in the Mods tab, press Play, and look. Its files are a good start for your
-          own (<a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/examples">source</a>).</p>
-      </section>
-
-      <section class="panel">
+      <section class="panel" id="files">
         <h3>Getting the game's files</h3>
-        <p>The tool is <code>sdu</code>. Download it for
-          <a href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows</a>,
-          <a href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS</a> or
-          <a href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux</a>,
-          unpack it, and run it from a terminal in that folder (<code>sdu --help</code> lists what it does; on
+        <p>The tool is <code>sdu</code>. Download it, unpack it, and run it from a terminal in that folder (<code>sdu --help</code> lists what it does; on
           macOS and Linux, type <code>./sdu</code>).</p>
+        <div class="buttons tight">
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux</a>
+        </div>
         <p>The game's data is in the launcher's data folder, one level above <code>mods</code>:
           <code>data.rom</code>, and each language's own versions of some files in
           <code>languages/&lt;language&gt;/patch.rom</code>. Extract both; a file in the language's folder is the one
@@ -78,7 +100,7 @@
 sdu rom extract data/languages/en/patch.rom game-en</pre>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="pictures">
         <h3>Pictures, sprites, sounds</h3>
         <p>Turn a game file into a common one with <code>sdu</code>, edit it, and put it in your mod at the same path.
           The game reads these forms directly.</p>
@@ -101,7 +123,7 @@ sdu rom extract data/languages/en/patch.rom game-en</pre>
           when it loops.</p>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="text">
         <h3>Text</h3>
         <p>A <code>text.tsv</code> at the top of your mod changes lines, choices, chapter titles, tips, character
           descriptions, music titles and menu texts, without touching the story. Write out every text of a language's
@@ -116,7 +138,7 @@ music:3	A new title</pre>
           shows English text in Japanese too.</p>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="story">
         <h3>Story</h3>
         <p>A <code>script.patch</code> adds, replaces or removes parts of the story. Write out the script as text, one
           instruction per line with its address:</p>
@@ -137,11 +159,12 @@ Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))</pr
           without it may load at another place, so the launcher asks before playing a save with other story mods.</p>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="sharing">
         <h3>Sharing</h3>
         <p>Zip your mod folder and share the zip. Put in only what you made or changed: never the game's own files.</p>
         <p class="dim">More detail: <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/research/docs/modkit.md">modkit.md</a>.</p>
       </section>
+      </div>
     </main>
 
     <footer class="wrap">

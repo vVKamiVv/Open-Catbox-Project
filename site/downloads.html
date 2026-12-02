@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Downloads · Open Catbox Project</title>
   <meta name="description" content="Open Catbox for Windows, macOS, Linux (AppImage, .deb, .rpm), Android and iOS, and every earlier version.">
+  <meta property="og:title" content="Downloads · Open Catbox Project">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/downloads.html">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -31,16 +38,33 @@
     <main>
       <section class="wrap hero short">
         <p class="kicker">Downloads</p>
-        <h1 class="display" style="font-size: clamp(36px, 7vw, 56px)">Get Open Catbox</h1>
+        <h1 class="display page-title">Get Open Catbox</h1>
         <p class="release" id="latest">The latest version. Free and open source.</p>
         <p class="dim">No game data is included: you need your own Switch copy of the game.</p>
+        <nav class="chips" aria-label="Systems">
+          <a href="#windows">Windows</a>
+          <a href="#mac">macOS</a>
+          <a href="#linux">Linux</a>
+          <a href="#android">Android</a>
+          <a href="#ios">iPhone and iPad</a>
+        </nav>
+      </section>
+
+      <section class="wrap block">
+        <div class="trio">
+          <div class="panel"><p class="num">1</p><h3>Download</h3><p>The launcher for your system, below.</p></div>
+          <div class="panel"><p class="num">2</p><h3>Set it up</h3><p>Pick your game dump, your <code>prod.keys</code>
+            for an NSP or XCI, and a language.</p></div>
+          <div class="panel"><p class="num">3</p><h3>Play</h3><p>The launcher keeps itself, the translations and your
+            save backups up to date.</p></div>
+        </div>
       </section>
 
       <!-- Links use the release's stable file names, so they work even when GitHub's API cannot be reached; the
            script only adds the version, sizes and the earlier versions. -->
       <section class="wrap block">
         <div class="systems">
-          <div class="panel system" data-os="windows">
+          <div class="panel system" data-os="windows" id="windows">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">Windows</h2>
             <p class="dim">Windows 10 or 11, 64-bit.</p>
@@ -55,7 +79,7 @@
             </ol>
           </div>
 
-          <div class="panel system" data-os="mac">
+          <div class="panel system" data-os="mac" id="mac">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">macOS</h2>
             <p class="dim">macOS 11 or later, Apple Silicon or Intel.</p>
@@ -72,7 +96,7 @@
             </ol>
           </div>
 
-          <div class="panel system" data-os="linux">
+          <div class="panel system" data-os="linux" id="linux">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">Linux</h2>
             <p class="dim">64-bit (x86_64).</p>
@@ -93,7 +117,7 @@
               install <code>gstreamer1.0-libav</code> or <code>gstreamer1-plugin-openh264</code>.</p>
           </div>
 
-          <div class="panel system" data-os="android">
+          <div class="panel system" data-os="android" id="android">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">Android</h2>
             <p class="dim">Android 9 or later: phones, tablets and Chromebooks. The game data takes about 11 GB.</p>
@@ -135,40 +159,44 @@
       </section>
 
       <section class="wrap block">
-        <h2 class="display">You also need</h2>
-        <div class="panel">
-          <ul class="plain">
-            <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
-            <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
-            <li>For Japanese, also the 1.0.3 update, if your dump doesn't hold it</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="wrap block">
-        <h2 class="display">For modders</h2>
-        <div class="panel">
-          <p><code>sdu</code> turns the game's files into pictures, sounds and text you can edit. See the
-            <a href="modding.html">modding guide</a>.</p>
-          <div class="actions">
-            <a class="btn" data-file="sdu-extractor-windows-x64.zip"
-              href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows<span class="size"></span></a>
-            <a class="btn" data-file="sdu-extractor-macos-universal.tar.gz"
-              href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS<span class="size"></span></a>
-            <a class="btn" data-file="sdu-extractor-linux-x86_64.tar.gz"
-              href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux<span class="size"></span></a>
+        <div class="grid">
+          <div class="panel">
+            <h3>You also need</h3>
+            <ul class="plain">
+              <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
+              <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
+              <li>For Japanese, also the 1.0.3 update, if your dump doesn't hold it</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>RecompLauncher</h3>
+            <p>Once <a href="https://recomplauncher.com">RecompLauncher</a> lists Open Catbox, it can install, set up
+              and update it for you, with the PS4 version's trophies as achievements.</p>
+          </div>
+          <div class="panel">
+            <h3>For modders</h3>
+            <p><code>sdu</code> turns the game's files into pictures, sounds and text you can edit. See the
+              <a href="modding.html">modding guide</a>.</p>
+            <div class="buttons tight">
+              <a class="btn" data-file="sdu-extractor-windows-x64.zip"
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows<span class="size"></span></a>
+              <a class="btn" data-file="sdu-extractor-macos-universal.tar.gz"
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS<span class="size"></span></a>
+              <a class="btn" data-file="sdu-extractor-linux-x86_64.tar.gz"
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux<span class="size"></span></a>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="wrap block">
-        <h2 class="display">Earlier versions</h2>
-        <div class="panel">
+        <details class="panel fold">
+          <summary>Earlier versions</summary>
           <p class="dim">The launcher updates itself, so you rarely need these.</p>
           <ul class="versions" id="versions">
             <li><a href="https://github.com/vVKamiVv/Open-Catbox-Project/releases">All releases on GitHub</a></li>
           </ul>
-        </div>
+        </details>
       </section>
     </main>
 
@@ -188,6 +216,8 @@
     const panel = document.querySelector(`.system[data-os="${os}"]`);
     panel.classList.add("mine");
     panel.querySelector(".yours").hidden = false;
+    // this visitor's system comes first
+    panel.parentElement.prepend(panel);
 
     const mb = (bytes) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
     const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
