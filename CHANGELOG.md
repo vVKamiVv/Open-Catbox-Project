@@ -4,8 +4,18 @@ What changed in each release.
 
 ## Unreleased
 
+## v1.0.1 — 2026-12-02
+
 - **Launcher:** the music player plays on phones, where it stayed silent: it now starts the sound with the tap itself.
-- **iPhone and iPad:** AltStore installs the app again; its source now lists every permission the app asks for.
+- **iPhone and iPad:**
+  - AltStore installs the app again; its source now lists every permission the app asks for.
+  - The launcher's music, and the game's sound with **Sound in the background** on, keep playing when the phone is
+    locked or another app is in front. The lock screen and Control Center show the track, with play and pause.
+  - **Open in Open Catbox** from Files, Messages, Mail or AirDrop: a mod's `.zip` is added, and a `SAVEDATA` is
+    imported once you say yes.
+  - Low Power Mode holds the game to 30 frames a second.
+  - A new icon (with iOS 18's dark and tinted ones) and a launch screen.
+  - Controllers rumble for choosing and errors (under **Vibration**), and their light bar glows gold.
 
 ## v1.0.0 — 2026-12-02
 
