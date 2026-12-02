@@ -22,6 +22,25 @@ mod adv;
 pub mod android;
 #[cfg(target_os = "ios")]
 pub mod ios;
+// iOS sets the game up itself (`ios.rs`), with the launcher's own files.
+// shortcut: compiled in by path, not shared as a crate; goes when the launcher itself comes to iOS (ios-port.md)
+#[cfg(target_os = "ios")]
+#[path = "../../launcher/src/langs.rs"]
+#[allow(dead_code)]
+mod langs;
+#[cfg(target_os = "ios")]
+#[path = "../../launcher/src/nx/mod.rs"]
+#[allow(dead_code)]
+mod nx;
+#[cfg(target_os = "ios")]
+#[path = "../../launcher/src/setup.rs"]
+#[allow(dead_code)]
+mod setup;
+/// The launcher's way to open a file the player chose (`nx`, `setup`); on iOS a plain path
+#[cfg(target_os = "ios")]
+fn open_picked(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
+}
 mod app;
 mod asset;
 mod audio;

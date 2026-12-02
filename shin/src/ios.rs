@@ -1,14 +1,20 @@
-//! iOS (`research/docs/ios-port.md`): the game alone, its folder laid out as on Android (`android.rs`) in the app's
-//! Documents, which the Files app shows (`UIFileSharingEnabled`), so a data folder and save set up on a PC can be
-//! copied in. The launcher is a later step.
+//! iOS (`research/docs/ios-port.md`): the game, its folder laid out as on Android (`android.rs`) in the app's
+//! Documents, which the Files app shows (`UIFileSharingEnabled`). Without game data there, the app sets the game up
+//! from the player's NSPs and keys put in the same folder, with the launcher's setup and English patch download
+//! (`launcher/src/setup.rs`, `langs.rs`), or a data folder set up on a PC can be copied in instead. The launcher
+//! itself is a later step.
 
-use std::path::PathBuf;
+use std::{
+    cell::Cell,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use clap::Parser as _;
-use objc2::MainThreadMarker;
+use objc2::{MainThreadMarker, rc::Retained};
 use objc2_foundation::NSString;
 use objc2_ui_kit::{NSTextAlignment, UIApplication, UIColor, UILabel, UIView, UIViewAutoresizing};
-use tracing::{error, warn};
+use tracing::{error, info, warn};
 use winit::{
     application::ApplicationHandler,
     event::WindowEvent,
@@ -17,10 +23,10 @@ use winit::{
     window::{Window, WindowId},
 };
 
-use crate::cli::Cli;
+use crate::{cli::Cli, setup};
 
-const NO_DATA: &str = "No game data found.\n\nIn the Files app, copy the data folder from your PC into \
-On My iPhone > Open Catbox, then open the app again.";
+const NO_DATA: &str = "No game found.\n\nIn the Files app, put the game's .nsp files (the base game and its 1.0.3 \
+update), prod.keys and title.keys in On My iPhone > Open Catbox, then open the app again.";
 
 pub fn main() {
     // the app's sandbox; Documents is the folder the Files app shows
@@ -31,16 +37,103 @@ pub fn main() {
     crate::phone::init_logging(&files.join("logs"));
     start_audio_session();
 
-    if !files.join("data").join("data.rom").is_file() {
-        error!("No data.rom in {}", files.join("data").display());
+    let data = files.join("data");
+    if !data.join("data.rom").is_file() {
+        let event_loop = EventLoop::<String>::with_user_event().build().unwrap();
+        let text = match dump(&files) {
+            Some(input) => {
+                let proxy = event_loop.create_proxy();
+                std::thread::spawn(move || {
+                    set_up(&data, &input, &|text| {
+                        let _ = proxy.send_event(text);
+                    })
+                });
+                "Setting up the game…".to_string()
+            }
+            None => {
+                error!(
+                    "No data.rom in {}, and no NSP and prod.keys",
+                    data.display()
+                );
+                NO_DATA.to_string()
+            }
+        };
         // never returns: iOS ends the app itself
-        let _ = EventLoop::new().unwrap().run_app(&mut Message(None));
+        let _ = event_loop.run_app(&mut Message {
+            text,
+            window: None,
+            label: None,
+        });
         return;
     }
     match Cli::try_parse_from(crate::phone::args(&files)) {
         Ok(cli) => crate::run(cli),
         Err(e) => error!("{e}"),
     }
+}
+
+/// The player's dump in `files`: the largest NSP is the base game, the next the update; prod.keys is required
+fn dump(files: &Path) -> Option<setup::Input> {
+    let mut nsps: Vec<(u64, PathBuf)> = fs::read_dir(files)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("nsp"))
+        })
+        .map(|path| (path.metadata().map_or(0, |m| m.len()), path))
+        .collect();
+    nsps.sort();
+    let (_, base) = nsps.pop()?;
+    let prod_keys = files.join("prod.keys");
+    let title_keys = files.join("title.keys");
+    prod_keys.is_file().then(|| setup::Input {
+        base,
+        update: nsps.pop().map(|(_, path)| path),
+        prod_keys,
+        title_keys: title_keys.is_file().then_some(title_keys),
+    })
+}
+
+/// The launcher's setup, then its English patch, telling the screen how far it got
+fn set_up(data: &Path, input: &setup::Input, show: &dyn Fn(String)) {
+    let _ = fs::create_dir_all(data);
+    let last = Cell::new(String::new());
+    let step = |label: &str, done: f64| {
+        let text = format!(
+            "Setting up the game. Keep the app open.\n\n{label}: {}%",
+            (done * 100.0) as u32
+        );
+        // the setup reports every few MB; the screen only needs a new percent
+        if last.replace(text.clone()) != text {
+            show(text);
+        }
+    };
+    match setup::run(data, input, &step) {
+        Ok(warnings) => warnings.iter().for_each(|w| warn!("{w}")),
+        Err(e) => {
+            error!("Setup failed: {e}");
+            return show(format!("Setup failed.\n\n{e}"));
+        }
+    }
+    let english = crate::langs::install(data, "en", &|done| {
+        step("Downloading the English patch", done)
+    });
+    let english = match english {
+        Ok(tag) => {
+            info!("The English patch {tag} is installed");
+            ""
+        }
+        Err(e) => {
+            warn!("The English patch: {e}");
+            "\n\nThe English patch could not be downloaded, so the game is in Japanese."
+        }
+    };
+    show(format!(
+        "The game is set up.{english}\n\nClose the app (swipe it away) and open it again. The .nsp files can be \
+         deleted now."
+    ));
 }
 
 /// Playback: the sound plays with the ring switch on silent, as in a video player
@@ -67,23 +160,29 @@ pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
     }
 }
 
-/// A window with [`NO_DATA`] in it
-struct Message(Option<Window>);
+/// A window with a message in it: no game, or the setup's progress (sent as user events from its thread)
+struct Message {
+    text: String,
+    window: Option<Window>,
+    label: Option<Retained<UILabel>>,
+}
 
-impl ApplicationHandler for Message {
+impl ApplicationHandler<String> for Message {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.0.is_some() {
+        if self.window.is_some() {
             return;
         }
         let window = event_loop
             .create_window(Window::default_attributes())
             .unwrap();
         if let (Ok(handle), Some(mtm)) = (window.window_handle(), MainThreadMarker::new()) {
+            // the screen stays on through a setup of several minutes
+            UIApplication::sharedApplication(mtm).setIdleTimerDisabled(true);
             if let RawWindowHandle::UiKit(handle) = handle.as_raw() {
                 // SAFETY: winit's view, alive as long as the window
                 let view: &UIView = unsafe { handle.ui_view.cast().as_ref() };
                 let label = UILabel::new(mtm);
-                label.setText(Some(&NSString::from_str(NO_DATA)));
+                label.setText(Some(&NSString::from_str(&self.text)));
                 label.setNumberOfLines(0);
                 label.setTextAlignment(NSTextAlignment::Center);
                 // SAFETY: a plain colour
@@ -94,9 +193,17 @@ impl ApplicationHandler for Message {
                     UIViewAutoresizing::FlexibleWidth | UIViewAutoresizing::FlexibleHeight,
                 );
                 view.addSubview(&label);
+                self.label = Some(label);
             }
         }
-        self.0 = Some(window);
+        self.window = Some(window);
+    }
+
+    fn user_event(&mut self, _: &ActiveEventLoop, text: String) {
+        if let Some(label) = &self.label {
+            label.setText(Some(&NSString::from_str(&text)));
+        }
+        self.text = text;
     }
 
     fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, _: WindowEvent) {}

@@ -30,7 +30,12 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
   (`android.rs`; the shared part is `phone.rs`): `data/` (as the PC launcher sets it up), `saves/SAVEDATA` and
   `settings.json`, `language.txt`, `logs/shin.log`. `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`
   (`ios/Info.plist`) show Documents in the Files app, so a data folder and a save set up on a PC are copied in by hand.
-  Without `data/data.rom` the app shows a short message saying so, instead of starting the game.
+  Without `data/data.rom`, the app sets the game up itself from the player's dump put in the same folder: the
+  largest `.nsp` as the base game, the next as the 1.0.3 update, `prod.keys` and `title.keys`. It runs the launcher's
+  own setup (`launcher/src/setup.rs` and `nx/`) and English patch download (`langs.rs`), compiled into the game by
+  path (`shin/src/lib.rs`) until the launcher itself comes, showing the progress, then asks to reopen the app (one
+  event loop per app: the game cannot start in it after). Without a dump either, it shows a short message saying what
+  to put there. If the English patch cannot be downloaded the game is in Japanese, and there is no retry yet.
 - The audio session's category is Playback, so the sound plays with the ring switch on silent.
 - The phone behaviour Android has applies to iOS too: the Switch's button prompts until a controller is used, the
   phone frame-rate caps (60 by default), the Resolution and "Keep screen on" settings, the art in the bars beside the
@@ -77,11 +82,18 @@ You need the IPA and a sideloading tool on a Windows PC or Mac. A free Apple ID 
    Privacy & Security) when it asks.
 3. **Install:** in AltStore on the phone, My Apps > **+**, and choose `OpenCatbox.ipa` (sent to the phone through
    iCloud Drive, AirDrop or the Files app).
-4. **Open it once.** Without data it shows a message; that creates its folder in the Files app.
-5. **The data:** on the PC, the launcher's game folder holds `data` (with `data.rom` and `languages`) once set up.
-   Copy that whole `data` folder to the phone's **Files > On My iPhone > Open Catbox** (through iCloud Drive, a USB
-   drive, or the file sharing of iTunes / Apple Devices on Windows). For an existing save, copy `SAVEDATA` (and
-   `settings.json`, if wanted) into a `saves` folder there.
+4. **Open it once.** Without the game it shows a message; that creates its folder in the Files app.
+5. **The game,** either way:
+   - **Set up on the phone:** in the Files app, move the base game's and the 1.0.3 update's `.nsp` files,
+     `prod.keys` and `title.keys` into **On My iPhone > Open Catbox**, and open the app. It unpacks the game (about
+     11 GB, so the phone needs that much free beside the `.nsp`), downloads the English patch, and asks to be
+     reopened. The `.nsp` files can then be deleted.
+   - **Or copy a set-up game:** on the PC, the launcher's game folder holds `data` (with `data.rom` and `languages`)
+     once set up.
+     Copy that whole `data` folder to the phone's **Files > On My iPhone > Open Catbox**, best over the cable with
+     the file sharing of iTunes or Apple Devices on Windows.
+
+   For an existing save, copy `SAVEDATA` (and `settings.json`, if wanted) into a `saves` folder there.
 6. Open the app again.
 
 The log of the last run is `logs/shin.log` in the same folder.

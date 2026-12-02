@@ -96,6 +96,14 @@ objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-ui-kit = "0.3"
 objc2-avf-audio = "0.3"
+# the launcher's setup from the player's NSPs and its English patch download, built into the game (`ios.rs`)
+sha2 = "0.10"
+aes = "0.8"
+ctr = "0.9"
+xts-mode = "0.5"
+fs4 = "0.13"
+ureq = { version = "2", features = ["json"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # the game is a library (`run`), started by `shin.exe` on PC and by the `shin-android` library on Android
 [lib]
