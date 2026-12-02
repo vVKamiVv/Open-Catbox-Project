@@ -13,6 +13,7 @@ const processApi = window.__TAURI__.process;
 // iOS: the launcher in the game's app (ios-bridge.js), laid out and limited as on Android
 const IOS = Boolean(window.__catbox?.ios);
 const ANDROID = /Android/i.test(navigator.userAgent) || IOS;
+if (IOS) document.documentElement.classList.add("ios");
 if (ANDROID) {
   document.documentElement.classList.add("android");
   // an app, not a page: no long-press menu (text fields keep theirs)

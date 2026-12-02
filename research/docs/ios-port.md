@@ -72,7 +72,8 @@ the launcher's Rust commands run without Tauri.
   puts the file in it under its suggested name. Without game data the launcher shows its setup, so the NSPs and keys
   can be picked from anywhere; ones already put in Documents are still set up at once. A screenshot is shared with the
   system's share sheet (`shin/src/ios/share.rs`); its Save Image needs `NSPhotoLibraryAddUsageDescription`, which the
-  AltStore source declares too. Not there yet: revealing a file.
+  AltStore source declares too. The Show folder buttons open the folder in the Files app (`shareddocuments://` and its
+  path; a file shows the folder it is in).
 - **Phase B (done):** the title's Exit (after writing the save) calls `shin_window::end_game`, and the host drops the
   game, its window and its GPU device and shows the launcher's page again; Play can start the game again, with
   another language or mods. What the game kept once per process is now per game: the executable, the mods' script

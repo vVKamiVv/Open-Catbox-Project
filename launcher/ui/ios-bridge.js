@@ -58,7 +58,6 @@
     document.body.append(shade);
   });
 
-  const notHere = () => Promise.reject("Not on iPhone yet. The Files app shows the app's folder: On My iPhone > Open Catbox.");
   const pick = (folder) => invoke("pick", { folder });
 
   window.__TAURI__ = {
@@ -82,7 +81,14 @@
         return folder && `${folder}/${(options.defaultPath ?? "file").split("/").pop()}`;
       },
     },
-    opener: { openUrl: (url) => invoke("open_url", { url }), revealItemInDir: notHere },
+    opener: {
+      openUrl: (url) => invoke("open_url", { url }),
+      // the Files app, at the folder (for a file, the one it is in: the Files app cannot point at a file)
+      revealItemInDir: (path) => {
+        const folder = /\.[a-z0-9]+$/i.test(path) ? path.replace(/\/[^/]*$/, "") : path;
+        return invoke("open_url", { url: `shareddocuments://${encodeURI(folder)}` });
+      },
+    },
     // AltStore or SideStore update the app
     updater: { check: async () => null },
     process: { exit: async () => {}, relaunch: async () => {} },
