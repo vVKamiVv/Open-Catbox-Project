@@ -542,6 +542,13 @@ inside:
   out, as none has been verified.
 - The Mac zip's app is ad hoc signed only, like the `.dmg`'s.
 - Linux and macOS are not yet tested under RecompLauncher itself.
+- The key inputs are `.keys` file inputs of role `key`, RecompLauncher's rule since 2026-12-02. RecompLauncher 0.90
+  Beta 70 and older want the old form (`"shared": "switch.prod-keys"`, no formats, and `requires` naming only keys)
+  and reject this file, so it needs a later release.
+- Tried on Windows in RecompLauncher 0.90 Beta 70 with a copy of the file in the old form: setup from the NSP and the
+  update (English downloaded, Japanese built), settings written to `settings.json`, Play with each language, and
+  Stop closing the game within a second. Achievements were not: RecompLauncher opens `RL_SESSION` only for a listed
+  game with an achievement list.
 
 ## Design
 
