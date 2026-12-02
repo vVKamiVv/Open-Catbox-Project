@@ -503,7 +503,8 @@ for (const [id, key, replan] of [
 }
 $("#playlist-hide").addEventListener("click", () => showPlaylist(false));
 $("#playlist-show").addEventListener("click", () => showPlaylist(true));
-showPlaylist(remembered.get("playlist", "open") === "open");
+// on a phone the player is a tab of its own (app.js), always open
+showPlaylist(ANDROID || remembered.get("playlist", "open") === "open");
 // the settings, then the shown list (dropped if no playlist has that name)
 invoke("music_settings")
   .then((saved) => Object.assign(musicSettings, saved))

@@ -16,6 +16,8 @@ const ANDROID = /Android/i.test(navigator.userAgent) || IOS;
 if (IOS) document.documentElement.classList.add("ios");
 if (ANDROID) {
   document.documentElement.classList.add("android");
+  // a phone's screen is too small for the music player beside Play: it gets a tab of its own
+  document.getElementById("view-music").append(document.getElementById("playlist"));
   // an app, not a page: no long-press menu (text fields keep theirs)
   document.addEventListener("contextmenu", (e) => {
     if (!e.target.closest("input, textarea")) e.preventDefault();
