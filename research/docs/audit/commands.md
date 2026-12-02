@@ -102,7 +102,7 @@ Status: M matches, D diverges, S stub, X missing, T structural. Impact: H/M/L/no
 | EVBEGIN / EVEND `0x71000027e0` / `0x7100002960` | `evbegin.rs`, `evend.rs` | M | Model matches; executes return 1. Event semantics live in MSGSET flags, isSkipping and event skip | none | – |
 | RESUMESET / RESUME `0x7100007b00` / `0x7100007b40` | – (finish at once with a warning; RESUME stops a replay) | X | Unused | none | – |
 | **SYSCALL** listener `0x7100002ce0`, exec `0x7100007c10` | `syscall.rs` | M | Id 0: `apply_state` sets system enabled `+0x913c = (argument != 0)`; start slides the touch buttons out and turns skip and auto off. One use (`0xa1456`) | none | – |
-| TROPHY `0x7100007c80` | `trophy.rs` | M | Switch build does nothing (`0x71001171f0` locks/unlocks a mutex); a no-op here too | none | - |
+| TROPHY `0x7100007c80` | `trophy.rs` | M | Switch build does nothing (`0x71001171f0` locks/unlocks a mutex); nothing visible here either. Port-only: started by RecompLauncher, it reports the trophy as an achievement ([achievements.md](../achievements.md)) | none | - |
 | **UNLOCK** `0x7100007cd0` | `unlock.rs`, `unlocks.rs` | M | Type 0/1/2 add each index to the CG / BGM / movie sets (38 uses) | none | – |
 | LAYERINIT `0x7100008120` (ctor `0x7100007dd0`) | `layerinit.rs` | M | Model shape matches | none | – |
 | LAYERLOAD / LAYERUNLOAD / LAYERCTRL / LAYERWAIT | `layerload.rs` ... | M | Layer agent's area; LAYERLOAD and LAYERWAIT executes use `isSkipping` (shin relies on the per-frame root fast-forward) | L | – |

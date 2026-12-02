@@ -470,6 +470,9 @@ line opens the window as before.
     message for it says to set the game up again. Any other error starting the game (`shin` missing, it cannot
     start) exits with 1, with the reason on stderr.
 
+**Achievements.** The launcher starts the game with its own environment, so the game sees RecompLauncher's
+`RL_SESSION` and reports the PS4 version's trophies to it as achievements: see [achievements.md](achievements.md).
+
 **Where the data lives.** In `RECOMPLAUNCHER_DATA` (`{data}` in `recomplauncher.json`): the game data in
 `{data}/data` (`data.rom`, `languages/`, `logs/`), the saves and the game's `settings.json` in `{data}/saves`, the
 screenshots in `{data}/screenshots`.

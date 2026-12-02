@@ -136,6 +136,10 @@ impl MusicBox {
 
         // "Unlocked:12.3％": the English patch's label loses its space and a stray byte (`0x710015e9cf`)
         let unlocked = items.iter().filter(|item| item.unlocked).count();
+        // the PS4's trophy 31 (`0x71000300ac`; port-only, see `crate::achievements`)
+        if unlocked >= n {
+            crate::achievements::trophy(31);
+        }
         let rate = unlocked * 1000 / n.max(1);
         let rate = if rate < 1000 {
             format!("{}.{}", rate / 10, rate % 10)

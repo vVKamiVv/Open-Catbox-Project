@@ -17,6 +17,8 @@ What changed in each release.
   survives starting again.
 - **From RecompLauncher:** stopping the game there closes it too, and button prompts start in the style of the
   controller RecompLauncher reports.
+- **RecompLauncher achievements:** started from RecompLauncher, the game reports the PS4 version's trophies, such as
+  finishing an episode or completing a gallery, as achievements.
 
 ## v1.0.2 — 2026-12-02
 

@@ -32,6 +32,17 @@ pub struct Activity {
     pub state: String,
 }
 
+impl Activity {
+    /// Both lines as one (RecompLauncher's "now playing")
+    pub fn text(&self) -> String {
+        if self.state.is_empty() {
+            self.details.clone()
+        } else {
+            format!("{} - {}", self.details, self.state)
+        }
+    }
+}
+
 /// The game's side: hands changes to the thread
 pub struct Presence {
     tx: Option<mpsc::Sender<Option<Activity>>>,
@@ -62,10 +73,9 @@ impl Presence {
 
     /// Asks `activity` for what to show at most once a second, as it is called every frame
     pub fn update(&mut self, activity: impl FnOnce() -> Option<Activity>) {
-        if self.tx.is_none()
-            || self
-                .checked
-                .is_some_and(|t| t.elapsed() < Duration::from_secs(1))
+        if self
+            .checked
+            .is_some_and(|t| t.elapsed() < Duration::from_secs(1))
         {
             return;
         }
