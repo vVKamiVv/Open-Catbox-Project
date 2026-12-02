@@ -46,7 +46,7 @@ command, effect and transition the game uses is implemented.
 ### Extras over the Switch version
 
 - **Advanced settings**: window mode and size, V-Sync, frame-rate cap, supersampling; on Android, resolution, keeping
-  the screen on, the status bar and sound in the background.
+  the screen on, the status bar, sound in the background, black borders and hiding the quick buttons.
 - **Discord status**: your Discord profile shows the episode and chapter you are reading, with a link to
   this project. Turn it off in
   **Config → Advanced**.
