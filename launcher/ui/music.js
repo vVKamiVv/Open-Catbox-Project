@@ -199,6 +199,11 @@ function showNowPlaying() {
   const key = track ? [track.file, music.paused, music.startedAt, music.offset].join() : "";
   if (key === nowPlaying) return;
   nowPlaying = key;
+  // the web view's own lock-screen player, should it show the <audio> element there instead of the app
+  if (window.MediaMetadata) {
+    navigator.mediaSession.metadata = track && new MediaMetadata({ title: track.title, album: "Umineko no Naku Koro ni Saku" });
+    navigator.mediaSession.playbackState = !track ? "none" : music.paused ? "paused" : "playing";
+  }
   invoke("now_playing", {
     track: track && {
       title: track.title,
@@ -216,6 +221,11 @@ if (IOS) {
     const playing = Boolean(music.source) && !music.paused;
     if (command === "toggle" || (command === "play") !== playing) $("#music-toggle").click();
   };
+  if (window.MediaMetadata) {
+    for (const [action, command] of [["play", "play"], ["pause", "pause"], ["nexttrack", "next"], ["previoustrack", "previous"]]) {
+      navigator.mediaSession.setActionHandler(action, () => window.__catboxMedia(command));
+    }
+  }
 }
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

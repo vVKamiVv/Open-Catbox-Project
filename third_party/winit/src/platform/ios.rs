@@ -420,3 +420,9 @@ pub enum StatusBarStyle {
     LightContent,
     DarkContent,
 }
+
+/// Open Catbox patch: the files opened in the app from another since the last call (Files, Messages, Mail, AirDrop:
+/// "Open in" the app, for the document types its `Info.plist` declares), each readable where it is
+pub fn take_opened_files() -> Vec<std::path::PathBuf> {
+    std::mem::take(&mut crate::platform_impl::OPENED_FILES.lock().unwrap())
+}

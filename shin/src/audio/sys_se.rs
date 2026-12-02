@@ -40,10 +40,14 @@ pub fn movie_setting_gain(source: shin_core::format::scenario::info::MovieVolume
 
 /// Plays a built-in system sound from `/sysse.bin` once, as the original's `SysSePlayer::play` (`0x71000272b0`)
 pub fn play_sys_se(audio: &AudioManager, assets: &AssetServer, name: &str, volume: Volume) {
-    // iOS: felt too, while playing by touch
+    // iOS: felt too, on the phone while playing by touch, else from the controller
     #[cfg(target_os = "ios")]
-    if crate::port_settings::get().haptics && crate::ui::prompts::touch() {
-        crate::ios::haptics::for_sound(name);
+    if crate::port_settings::get().haptics {
+        if crate::ui::prompts::touch() {
+            crate::ios::haptics::for_sound(name);
+        } else {
+            crate::ios::haptics::rumble_for_sound(name);
+        }
     }
     let volume = Volume(volume.0 * SETTING_VOLUME.load(Ordering::Relaxed) as f32 / 100.0);
     let sys_se = match assets.load_sync::<SysSe>("/sysse.bin") {
