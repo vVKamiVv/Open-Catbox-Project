@@ -67,21 +67,24 @@ read there and fed into `shin-input` as Android's are. The button prompts follow
 
 ### 4. Releases
 
-The IPA attached to each release, as the Android APK is, and a SideStore source (a JSON file listing the versions),
-so installed copies see updates.
+The IPA attached to each release, as the Android APK is, and a stable AltStore/SideStore source (a JSON file listing
+the versions), so installed copies see updates. Test builds already have one: each push to `ios` replaces the IPA and
+`altstore.json` on the `ios-beta` pre-release (`.github/workflows/ios.yml`). The launchers' update check and the
+website use `releases/latest`, which skips pre-releases.
 
 ## Installing a test build
 
 You need the IPA and a sideloading tool on a Windows PC or Mac. A free Apple ID works; its apps must be refreshed every
 7 days (AltStore and SideStore do it over Wi-Fi), and it allows 3 sideloaded apps at once.
 
-1. **The IPA:** open the repository's Actions tab, the latest **iOS** run on the `ios` branch, and download
-   **OpenCatbox-ios** from its Artifacts. Unzip it to get `OpenCatbox.ipa`.
-2. **AltStore** (or SideStore): install AltServer on the PC and AltStore on the phone, as
+1. **AltStore** (or SideStore): install AltServer on the PC and AltStore on the phone, as
    [altstore.io](https://altstore.io) explains. With iOS 16 or later, turn on Developer Mode on the phone (Settings >
    Privacy & Security) when it asks.
-3. **Install:** in AltStore on the phone, My Apps > **+**, and choose `OpenCatbox.ipa` (sent to the phone through
-   iCloud Drive, AirDrop or the Files app).
+2. **The test builds' source:** in AltStore, Sources > **+**, and add
+   `https://github.com/vVKamiVv/Open-Catbox-Project/releases/download/ios-beta/altstore.json`.
+3. **Install:** Browse > Open Catbox > **Free** (or Get). Each later build shows in My Apps as an update; updating
+   keeps the app's files. (Without the source: download **OpenCatbox-ios** from the latest **iOS** run's Artifacts on
+   the Actions tab, unzip it, and choose `OpenCatbox.ipa` in My Apps > **+**.)
 4. **Open it once.** Without the game it shows a message; that creates its folder in the Files app.
 5. **The game,** either way:
    - **Set up on the phone:** in the Files app, move the base game's and the 1.0.3 update's `.nsp` files,
