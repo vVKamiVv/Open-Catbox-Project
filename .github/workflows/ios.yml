@@ -1,20 +1,31 @@
-# The iOS app, first milestone (research/docs/ios-port.md): on a push to the ios branch this builds the game for
-# iPhones and iPads (aarch64-apple-ios) and keeps an unsigned OpenCatbox.ipa as the run's artifact, to install with
-# AltStore or SideStore, which sign it with the player's own Apple ID.
+# The iOS app (research/docs/ios-port.md): builds the game with the launcher's page for iPhones and iPads
+# (aarch64-apple-ios) as an unsigned OpenCatbox.ipa, to install with AltStore or SideStore, which sign it with the
+# player's own Apple ID. Every run keeps the IPA as its artifact.
 #
-# It also replaces the IPA and an AltStore source (altstore.json, which SideStore reads too) on the ios-beta
-# pre-release, so a phone with the source added sees each build as an update. A pre-release is skipped by the
-# launchers' update check and the website (both use releases/latest), and a release made with the workflow's own token
-# starts no other workflow.
+# Two AltStore sources (altstore.json, which SideStore reads too), each listing one build:
+# - Test builds: on a push to the ios branch, the IPA and its source replace those on the ios-beta pre-release.
+# - Releases: once a release is published (or by hand, for a tag), the IPA of that tag and its source are uploaded to
+#   the release. The stable source's address is releases/latest/download/altstore.json, which GitHub points at the
+#   newest release (pre-releases are skipped, as by the launchers' update check and the website).
+# Both channels use the launcher's version (the release tags' and what the launcher shows) and this workflow's run
+# number as the build, so a newer build is always the higher one, whichever source it came from. A release made with
+# the workflow's own token starts no other workflow.
 
 name: iOS
 
 on:
   push:
     branches: [ios]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build for and upload to (e.g. v0.7.0); empty builds the branch as an artifact only
+        required: false
 
 env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
   CARGO_PROFILE_RELEASE_DEBUG: "false"
   CARGO_PROFILE_RELEASE_LTO: thin
   # as Info.plist's MinimumOSVersion
@@ -25,8 +36,14 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ICON: https://raw.githubusercontent.com/${{ github.repository }}/master/launcher/icons/128x128@2x.png
+      RELEASES: https://github.com/${{ github.repository }}/releases
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
       - name: Rust target
         run: rustup target add aarch64-apple-ios
       - uses: Swatinem/rust-cache@v2
@@ -40,7 +57,12 @@ jobs:
           cp ios/Info.plist "$app/"
           # the launcher's page (shin/src/ios.rs serves it from here)
           cp -R launcher/ui "$app/ui"
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "shin") | .version')
+          if [ -n "$TAG" ]; then
+            version=${TAG#v}
+          else
+            version=$(cargo metadata --no-deps --format-version 1 |
+              jq -r '.packages[] | select(.name == "open-catbox-launcher") | .version')
+          fi
           plutil -replace CFBundleShortVersionString -string "$version" "$app/Info.plist"
           plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$app/Info.plist"
           sips -z 120 120 launcher/icons/icon.png --out "$app/AppIcon60x60@2x.png"
@@ -51,38 +73,51 @@ jobs:
         with:
           name: OpenCatbox-ios
           path: OpenCatbox.ipa
-      - name: Publish to the ios-beta pre-release and its AltStore source
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE: https://github.com/${{ github.repository }}/releases/download/ios-beta
-          ICON: https://raw.githubusercontent.com/${{ github.repository }}/master/launcher/icons/128x128@2x.png
+      - name: Publish the IPA and its AltStore source
+        if: github.event_name == 'push' || env.TAG != ''
         run: |
           # AltStore checks the IPA's versions against the source's: the same two values as Info.plist's
           version=$(plutil -extract CFBundleShortVersionString raw Payload/OpenCatbox.app/Info.plist)
+          build="${{ github.run_number }}"
+          if [ -n "$TAG" ]; then
+            release="$TAG"
+            source_name="Open Catbox"
+            identifier="io.github.vvkamivv.opencatbox.source"
+            source_url="$RELEASES/latest/download/altstore.json"
+            about="The Open Catbox port of Umineko no Naku Koro ni Saku."
+            notes="Open Catbox $TAG. What changed: $RELEASES/tag/$TAG"
+          else
+            release=ios-beta
+            source_name="Open Catbox (iOS test builds)"
+            identifier="io.github.vvkamivv.opencatbox.ios-beta"
+            source_url="$RELEASES/download/ios-beta/altstore.json"
+            about="The Open Catbox port of Umineko no Naku Koro ni Saku. Test builds of the iOS port: they may be broken."
+            notes="Test build $build of the ios branch."
+          fi
           jq -n \
-            --arg version "$version" --arg build "${{ github.run_number }}" \
+            --arg name "$source_name" --arg identifier "$identifier" --arg source "$source_url" \
+            --arg about "$about" --arg notes "$notes" --arg version "$version" --arg build "$build" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson size "$(stat -f%z OpenCatbox.ipa)" \
-            --arg base "$BASE" --arg icon "$ICON" '{
-              name: "Open Catbox (iOS test builds)",
-              identifier: "io.github.vvkamivv.opencatbox.ios-beta",
-              sourceURL: "\($base)/altstore.json",
+            --arg ipa "$RELEASES/download/$release/OpenCatbox.ipa" --arg icon "$ICON" '{
+              name: $name,
+              identifier: $identifier,
+              sourceURL: $source,
               iconURL: $icon,
               apps: [{
                 name: "Open Catbox",
                 bundleIdentifier: "io.github.vvkamivv.opencatbox",
                 developerName: "Open Catbox Project",
                 subtitle: "Umineko no Naku Koro ni Saku, from your own Switch dump",
-                localizedDescription: "The Open Catbox port of Umineko no Naku Koro ni Saku. Test builds of the iOS port: they may be broken.",
+                localizedDescription: $about,
                 iconURL: $icon,
                 versions: [{
                   version: $version,
                   buildVersion: $build,
                   date: $date,
-                  downloadURL: "\($base)/OpenCatbox.ipa",
+                  downloadURL: $ipa,
                   size: $size,
                   minOSVersion: "15.0",
-                  localizedDescription: "Test build \($build) of the ios branch."
+                  localizedDescription: $notes
                 }],
                 appPermissions: {entitlements: [], privacy: {
                   NSPhotoLibraryAddUsageDescription: "To save the screenshots you share to Photos."
@@ -90,9 +125,11 @@ jobs:
               }],
               news: []
             }' > altstore.json
-          gh release view ios-beta > /dev/null 2>&1 ||
-            gh release create ios-beta --prerelease --target "$GITHUB_SHA" --title "iOS test build" \
-              --notes "The latest test build of the iOS port. Add this AltStore or SideStore source to get each build as an update: $BASE/altstore.json"
+          if [ "$release" = ios-beta ]; then
+            gh release view ios-beta > /dev/null 2>&1 ||
+              gh release create ios-beta --prerelease --target "$GITHUB_SHA" --title "iOS test build" \
+                --notes "The latest test build of the iOS port. Add this AltStore or SideStore source to get each build as an update: $source_url"
+          fi
           # the IPA first, so the source never names a build that is not there yet
-          gh release upload ios-beta OpenCatbox.ipa --clobber
-          gh release upload ios-beta altstore.json --clobber
+          gh release upload "$release" OpenCatbox.ipa --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$release" altstore.json --clobber --repo "$GITHUB_REPOSITORY"

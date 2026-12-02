@@ -93,10 +93,20 @@ with a controller on a phone.
 
 ### 4. Releases
 
-The IPA attached to each release, as the Android APK is, and a stable AltStore/SideStore source (a JSON file listing
-the versions), so installed copies see updates. Test builds already have one: each push to `ios` replaces the IPA and
-`altstore.json` on the `ios-beta` pre-release (`.github/workflows/ios.yml`). The launchers' update check and the
-website use `releases/latest`, which skips pre-releases.
+`.github/workflows/ios.yml` keeps two AltStore/SideStore sources, each a JSON file listing one build:
+
+- **Releases:** once a release is published (or by hand for a tag), the IPA of that tag and an `altstore.json` are
+  attached to the release, as the Android APK is. The stable source's address is
+  `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`: GitHub points
+  `releases/latest` at the newest release, so the address never changes and each new release shows as an update.
+  The first release with the iOS code in it is the first with an IPA (tags before it cannot build one).
+- **Test builds:** each push to `ios` replaces the IPA and `altstore.json` on the `ios-beta` pre-release. Pre-releases
+  are skipped by `releases/latest`, the launchers' update check and the website.
+
+Both use the launcher's version (the release tags', and what the launcher shows) and the workflow's run number as the
+build, so the higher build is always the newer one, from either source. Test builds before this used the game's
+version (0.8.1): AltStore may count one of those as newer than a release with a lower version, so a copy installed
+from one is best replaced by hand once.
 
 ## Installing a test build
 
