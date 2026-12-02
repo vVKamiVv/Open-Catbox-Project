@@ -181,6 +181,13 @@ const ANDROID_ONLY: usize = if cfg!(target_os = "android") {
     HIDDEN
 };
 
+/// The Advanced tab on iOS only (vibration: Android has no haptics yet)
+const IOS_ONLY: usize = if cfg!(target_os = "ios") {
+    ADVANCED_PAGE
+} else {
+    HIDDEN
+};
+
 /// The left edge of tab `page`: 300 wide, centred on the screen together (the original's three start at 510)
 fn tab_x(page: usize) -> f32 {
     960.0 - 150.0 * PAGES as f32 + 300.0 * page as f32
@@ -419,6 +426,13 @@ const ITEMS: &[ItemDef] = &[
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().background_sound as u8,
         set: |_, v| port_settings::update(|s| s.background_sound = v != 0),
+    },
+    ItemDef {
+        page: IOS_ONLY,
+        label: Label::Text(Text("Vibration", "振動")),
+        kind: Kind::Buttons(OFF_ON),
+        get: |_| port_settings::get().haptics as u8,
+        set: |_, v| port_settings::update(|s| s.haptics = v != 0),
     },
     ItemDef {
         page: PHONE_ONLY,
