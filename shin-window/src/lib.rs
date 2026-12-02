@@ -1261,6 +1261,89 @@ fn margins(
     }
 }
 
+/// iOS: what runs in the game's event loop before the game, the launcher (`shin/src/ios.rs`). iOS gives an app one
+/// event loop, so the game cannot start one of its own after it.
+#[cfg(target_os = "ios")]
+pub trait Prelude<A: ShinApp> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop);
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent);
+    /// After each round of events: the game's parameters, once it is to start in place of the prelude
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) -> Option<A::Parameters>;
+}
+
+#[cfg(target_os = "ios")]
+enum Hosted<A: ShinApp, P> {
+    Prelude(P, EventLoopProxy<ShinAppEventImpl<A::EventType>>),
+    Game(WinitAppState<A>),
+}
+
+#[cfg(target_os = "ios")]
+impl<A: ShinApp, P: Prelude<A>> ApplicationHandler<ShinAppEventImpl<A::EventType>> for Hosted<A, P> {
+    fn exiting(&mut self, event_loop: &ActiveEventLoop) {
+        if let Self::Game(game) = self {
+            game.exiting(event_loop);
+        }
+    }
+
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        match self {
+            Self::Prelude(prelude, _) => prelude.resumed(event_loop),
+            Self::Game(game) => game.resumed(event_loop),
+        }
+    }
+
+    fn suspended(&mut self, event_loop: &ActiveEventLoop) {
+        if let Self::Game(game) = self {
+            game.suspended(event_loop);
+        }
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: ShinAppEventImpl<A::EventType>) {
+        if let Self::Game(game) = self {
+            game.user_event(event_loop, event);
+        }
+    }
+
+    fn device_event(&mut self, event_loop: &ActiveEventLoop, device_id: DeviceId, event: DeviceEvent) {
+        if let Self::Game(game) = self {
+            game.device_event(event_loop, device_id, event);
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, window_id: WindowId, event: WindowEvent) {
+        match self {
+            Self::Prelude(prelude, _) => prelude.window_event(event_loop, event),
+            Self::Game(game) => game.window_event(event_loop, window_id, event),
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        match self {
+            Self::Game(game) => game.about_to_wait(event_loop),
+            Self::Prelude(prelude, proxy) => {
+                if let Some(params) = prelude.about_to_wait(event_loop) {
+                    let game = WinitAppState::new(proxy.clone(), params);
+                    // the prelude (and its window) goes first
+                    *self = Self::Game(game);
+                    self.resumed(event_loop);
+                }
+            }
+        }
+    }
+}
+
+/// iOS: runs `prelude` until it gives the game's parameters, then the game, in the one event loop
+#[cfg(target_os = "ios")]
+pub fn run_window_after<A: ShinApp, P: Prelude<A>>(prelude: P) {
+    let event_loop = EventLoop::<ShinAppEventImpl<A::EventType>>::with_user_event()
+        .build()
+        .unwrap();
+    let proxy = event_loop.create_proxy();
+    event_loop
+        .run_app(&mut Hosted::<A, P>::Prelude(prelude, proxy))
+        .unwrap();
+}
+
 pub fn run_window<A: ShinApp>(
     parameters: A::Parameters,
     #[cfg(target_os = "android")] android_app: winit::platform::android::activity::AndroidApp,

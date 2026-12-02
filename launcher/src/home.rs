@@ -84,6 +84,16 @@ pub fn get() -> &'static Home {
                 appdata: dir,
             };
         }
+        // iOS: the app's Documents, which the Files app shows, laid out the same way
+        #[cfg(target_os = "ios")]
+        {
+            let dir = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Documents");
+            return Home {
+                dir: dir.clone(),
+                portable: true,
+                appdata: dir,
+            };
+        }
         #[allow(unreachable_code)]
         let appdata = std::env::var_os("OPEN_CATBOX_APPDATA")
             .map(PathBuf::from)

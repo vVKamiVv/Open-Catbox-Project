@@ -1,7 +1,7 @@
-//! What Android and iOS share: the game's command line made from the app's own folder, and the log file in it. The
-//! folder's layout is in `android.rs`; iOS uses the same one in the app's Documents.
+//! What Android and iOS share: the app's folder, laid out as in `android.rs` (on iOS in the app's Documents), and the
+//! log file in it. On Android the game's command line is made from that folder; on iOS the launcher gives it.
 
-use std::{ffi::OsString, fs, path::Path, sync::Mutex};
+use std::{fs, path::Path, sync::Mutex};
 
 use tracing::error;
 use tracing_subscriber::{
@@ -9,7 +9,8 @@ use tracing_subscriber::{
 };
 
 /// The command line the PC launcher would give the game, for the app folder `files`
-pub fn args(files: &Path) -> Vec<OsString> {
+#[cfg(target_os = "android")]
+pub fn args(files: &Path) -> Vec<std::ffi::OsString> {
     let data = files.join("data");
     let saves = files.join("saves");
     let _ = fs::create_dir_all(&saves);
@@ -24,7 +25,7 @@ pub fn args(files: &Path) -> Vec<OsString> {
         .map(|lang| data.join("languages").join(lang))
         .find(|dir| dir.is_dir());
 
-    let mut args: Vec<OsString> = vec!["shin".into()];
+    let mut args: Vec<std::ffi::OsString> = vec!["shin".into()];
     // the launcher's command line, one argument a line
     if let Ok(launch) = fs::read_to_string(files.join("launch.txt")) {
         args.extend(launch.lines().filter(|l| !l.is_empty()).map(Into::into));

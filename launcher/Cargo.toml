@@ -16,12 +16,15 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
 
-[dependencies]
+# iOS has no Tauri: the game's app shows the launcher's page itself and calls its commands (src/ios.rs)
+[target.'cfg(not(target_os = "ios"))'.dependencies]
 tauri = { version = "2.12", features = [] }
 tauri-plugin-dialog = "2.8"
 tauri-plugin-opener = "2.7"
 tauri-plugin-updater = "2.14"
 tauri-plugin-process = "2.4"
+
+[dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
@@ -35,6 +38,10 @@ xts-mode = "0.5"
 shin-core = { path = "../shin-core" }
 # the save manager's backup names and dates
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# iOS: the page's binary replies (screenshots, music), as text for its web view (src/ios.rs)
+[target.'cfg(target_os = "ios")'.dependencies]
+base64 = "0.22"
 
 [target.'cfg(target_os = "android")'.dependencies]
 # the app's files folder and starting the game's activity (src/android.rs), as Tauri does it

@@ -5,7 +5,10 @@ mod android;
 mod history;
 mod home;
 mod install;
-mod langs;
+#[cfg(target_os = "ios")]
+pub mod ios;
+// the game's app on iOS also sets the game up itself, before the launcher (shin/src/ios.rs)
+pub mod langs;
 mod mods;
 mod music;
 mod nx;
@@ -13,7 +16,11 @@ mod progress;
 mod saves;
 mod screenshots;
 mod transfer;
-mod setup;
+pub mod setup;
+/// iOS: the few pieces of Tauri the commands use, without Tauri (see `ios.rs`)
+#[cfg(target_os = "ios")]
+#[path = "ios_tauri.rs"]
+mod tauri;
 
 use std::ffi::OsString;
 use std::fs;
@@ -143,7 +150,7 @@ fn emit(app: &AppHandle, task: &str, label: &str, fraction: f64) {
     );
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn get_state() -> State {
     let settings = load_settings();
     let data = data_dir(&settings);
@@ -182,7 +189,7 @@ fn get_state() -> State {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn save_settings(mut settings: Settings) -> Result<(), String> {
     // the page's copy of these may be older than what other commands (mods, moving the data) stored since
     let stored = load_settings();
@@ -193,7 +200,7 @@ fn save_settings(mut settings: Settings) -> Result<(), String> {
 }
 
 /// Brings settings, data and saves in from `%APPDATA%` (see `home::plan`); returns what to tell the player.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn migrate(app: AppHandle) -> Result<Vec<String>, String> {
     let home = home::get();
     let Some(plan) = home::plan(home) else {
@@ -207,7 +214,7 @@ async fn migrate(app: AppHandle) -> Result<Vec<String>, String> {
 }
 
 /// Checks a game folder chosen on the setup screen: true if its data.rom is the known dump.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn check_game_folder(app: AppHandle, folder: PathBuf) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         home::check_game_folder(&folder, &|label, f| emit(&app, "setup", label, f))
@@ -217,7 +224,7 @@ async fn check_game_folder(app: AppHandle, folder: PathBuf) -> Result<bool, Stri
 }
 
 /// Uses a checked game folder: copied into `<home>\data`, or as the data folder where it is.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<(), String> {
     not_while_playing()?;
     let mut settings = load_settings();
@@ -242,12 +249,12 @@ async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<
 }
 
 /// A release's notes (markdown) as one string per bullet, hard-wrapped lines joined.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn release_notes(body: String) -> Vec<String> {
     history::notes(&body)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn run_setup(
     app: AppHandle,
     base: PathBuf,
@@ -272,7 +279,7 @@ async fn run_setup(
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn install_language(app: AppHandle, id: String) -> Result<String, String> {
     // the old files are deleted first, which fails half way on those the game has open
     not_while_playing()?;
@@ -285,7 +292,7 @@ async fn install_language(app: AppHandle, id: String) -> Result<String, String> 
 }
 
 /// Latest release of each translation; errors are reported per language.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn check_updates() -> Vec<Result<langs::Release, String>> {
     tauri::async_runtime::spawn_blocking(|| {
         langs::PATCHES
@@ -298,14 +305,14 @@ async fn check_updates() -> Vec<Result<langs::Release, String>> {
 }
 
 /// This project's releases, from the embedded CHANGELOG.md and, if `online`, GitHub.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn version_history(online: bool) -> history::History {
     tauri::async_runtime::spawn_blocking(move || history::history(online))
         .await
         .unwrap_or_else(|_| history::history(false))
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn launch(lang: String) -> Result<u32, String> {
     let mut settings = load_settings();
     let data = data_dir(&settings);
@@ -365,7 +372,7 @@ fn launch(lang: String) -> Result<u32, String> {
 }
 
 /// Starts shin with `args`. It is a console app: it runs hidden, so its output goes to a log for diagnosing problems.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32, String> {
     let shin = find_shin().ok_or("The game (shin) was not found next to the launcher.")?;
     let logs = data.join("logs");
@@ -415,6 +422,13 @@ fn start_game(_data: &Path, args: &[OsString], debug_logging: bool) -> Result<u3
     Ok(0)
 }
 
+/// iOS: the game runs in this same app; the app starts it with `args` once the command returns (see `ios.rs`)
+#[cfg(target_os = "ios")]
+fn start_game(_data: &Path, args: &[OsString], _debug_logging: bool) -> Result<u32, String> {
+    ios::start_game(args.to_vec());
+    Ok(0)
+}
+
 /// Opens a file to read: one the player picked on Android through its descriptor (see `android::content_path`),
 /// else from its path
 pub fn open_picked(path: &Path) -> std::io::Result<std::fs::File> {
@@ -437,7 +451,7 @@ pub fn create_picked(path: &Path) -> std::io::Result<std::fs::File> {
 
 /// A file the player picked, as a path the other commands can open: on Android the picker gives `content://` links
 /// (see `android::content_path`); elsewhere it already is a path.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn picked_path(picked: String, write: bool) -> Result<PathBuf, String> {
     #[cfg(target_os = "android")]
     if picked.starts_with("content://") {
@@ -448,7 +462,7 @@ fn picked_path(picked: String, write: bool) -> Result<PathBuf, String> {
 }
 
 /// Moves the data folder (rename, or copy + check + delete across drives) and remembers the new place.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
     let mut settings = load_settings();
     let old = data_dir(&settings);
@@ -477,7 +491,7 @@ async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
 }
 
 /// The Music Box's tracks in `lang`, from the game data.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn music_tracks(lang: String) -> Result<Vec<music::Track>, String> {
     let data = data_dir(&load_settings());
     tauri::async_runtime::spawn_blocking(move || music::tracks(&data, &lang))
@@ -486,7 +500,7 @@ async fn music_tracks(lang: String) -> Result<Vec<music::Track>, String> {
 }
 
 /// One track's loop points and Ogg Opus stream, as raw bytes (see `music::track`).
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn music_track(lang: String, file: String) -> Result<tauri::ipc::Response, String> {
     let data = data_dir(&load_settings());
     let bytes = tauri::async_runtime::spawn_blocking(move || music::track(&data, &lang, &file))
@@ -496,12 +510,12 @@ async fn music_track(lang: String, file: String) -> Result<tauri::ipc::Response,
 }
 
 /// The music player's own settings (`music.json`).
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn music_settings() -> music::Settings {
     music::Settings::load(&home::get().settings())
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn save_music_settings(settings: music::Settings) -> Result<(), String> {
     settings.store(&home::get().settings())
 }
@@ -539,7 +553,7 @@ fn save_of(profile: Option<String>) -> Result<PathBuf, String> {
     saves::profile_save(&home::get().savedata(), profile.as_deref())
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn saves_state(profile: Option<String>) -> Result<saves::State, String> {
     Ok(saves::state(&save_of(profile)?))
 }
@@ -547,24 +561,24 @@ fn saves_state(profile: Option<String>) -> Result<saves::State, String> {
 // --- Moving a save to another device (see transfer.rs) ---
 
 /// Offers the picked save to another device on this network, with a code
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn send_save(profile: Option<String>) -> Result<transfer::Offer, String> {
     let save = fs::read(save_of(profile)?).map_err(|_| "There is no save to send yet.".to_string())?;
     transfer::send(save)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn send_status() -> Option<transfer::SendState> {
     transfer::state()
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn stop_send() {
     transfer::stop();
 }
 
 /// Fetches a save another device offers with `code` (from `address` when broadcasts do not get through)
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn receive_save(code: String, address: Option<String>) -> Result<transfer::Received, String> {
     tauri::async_runtime::spawn_blocking(move || transfer::receive(&code, address.as_deref()))
         .await
@@ -572,7 +586,7 @@ async fn receive_save(code: String, address: Option<String>) -> Result<transfer:
 }
 
 /// Puts the save just received in place of the picked one, backing that up first
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn accept_received(profile: Option<String>) -> Result<(), String> {
     not_while_playing()?;
     let save = transfer::take_received().ok_or("Receive the save again.")?;
@@ -586,14 +600,14 @@ fn screenshots_dir() -> PathBuf {
 }
 
 /// The screenshots, newest first, and their folder
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn screenshots_list() -> (PathBuf, Vec<String>) {
     let dir = screenshots_dir();
     let names = screenshots::list(&dir);
     (dir, names)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn screenshot_thumb(name: String) -> Result<tauri::ipc::Response, String> {
     let bytes = tauri::async_runtime::spawn_blocking(move || screenshots::read_thumb(&screenshots_dir(), &name))
         .await
@@ -601,7 +615,7 @@ async fn screenshot_thumb(name: String) -> Result<tauri::ipc::Response, String> 
     Ok(tauri::ipc::Response::new(bytes))
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn screenshot_image(name: String) -> Result<tauri::ipc::Response, String> {
     let bytes = tauri::async_runtime::spawn_blocking(move || screenshots::read(&screenshots_dir(), &name))
         .await
@@ -609,13 +623,13 @@ async fn screenshot_image(name: String) -> Result<tauri::ipc::Response, String> 
     Ok(tauri::ipc::Response::new(bytes))
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn delete_screenshot(name: String) -> Result<(), String> {
     screenshots::delete(&screenshots_dir(), &name)
 }
 
 /// Android: the share sheet for a screenshot
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn share_screenshot(name: String) -> Result<(), String> {
     let path = screenshots::path(&screenshots_dir(), &name)?;
     #[cfg(target_os = "android")]
@@ -628,7 +642,7 @@ fn share_screenshot(name: String) -> Result<(), String> {
 }
 
 /// How far a save has got in `lang` (see progress.rs); `None` when there is no save yet
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn save_progress(profile: Option<String>, lang: String) -> Result<Option<progress::Progress>, String> {
     let data = data_dir(&load_settings());
     let save = save_of(profile)?;
@@ -638,47 +652,47 @@ async fn save_progress(profile: Option<String>, lang: String) -> Result<Option<p
 }
 
 /// `None` when there was nothing new to back up
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn back_up_save(profile: Option<String>) -> Result<Option<String>, String> {
     saves::back_up(&save_of(profile)?, false)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn restore_save(profile: Option<String>, name: String) -> Result<(), String> {
     not_while_playing()?;
     saves::restore(&save_of(profile)?, &name)
 }
 
 /// Replaces a save with a file the player picked (a Switch SAVEDATA), backing up the current one.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn import_save(profile: Option<String>, file: PathBuf) -> Result<(), String> {
     not_while_playing()?;
     saves::import(&save_of(profile)?, &file)
 }
 
 /// A save (`name: None`) or one of its backups, to a file the player picked
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn export_save(profile: Option<String>, name: Option<String>, to: PathBuf) -> Result<(), String> {
     saves::export(&save_of(profile)?, name.as_deref(), &to)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn delete_backup(profile: Option<String>, name: String) -> Result<(), String> {
     saves::delete(&save_of(profile)?, &name)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn save_profiles() -> Vec<saves::Profile> {
     saves::profiles(&home::get().savedata())
 }
 
 /// Each returns the profile's name as stored (trimmed); the picked save in launcher.json follows a rename or delete
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn create_profile(name: String) -> Result<String, String> {
     saves::create(&home::get().savedata(), &name)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn rename_profile(name: String, to: String) -> Result<String, String> {
     not_while_playing()?;
     let new = saves::rename(&home::get().savedata(), &name, &to)?;
@@ -690,7 +704,7 @@ fn rename_profile(name: String, to: String) -> Result<String, String> {
     Ok(new)
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn delete_profile(name: String) -> Result<(), String> {
     not_while_playing()?;
     saves::remove(&home::get().savedata(), &name)?;
@@ -703,7 +717,7 @@ fn delete_profile(name: String) -> Result<(), String> {
 }
 
 /// The mods, each story patch with the installed languages it was made for
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn mods_list() -> Vec<mods::Mod> {
     tauri::async_runtime::spawn_blocking(|| {
         let settings = load_settings();
@@ -729,7 +743,7 @@ fn script_hash(data: &Path, lang: &str) -> Option<String> {
 }
 
 /// A warning when the picked save was last played with other story mods than the ones now on for `lang`
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn story_check(lang: String) -> Option<String> {
     tauri::async_runtime::spawn_blocking(move || {
         let settings = load_settings();
@@ -746,7 +760,7 @@ async fn story_check(lang: String) -> Option<String> {
 }
 
 /// The order and on/off of every mod, top first, as the Mods tab shows them
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn save_mods(order: Vec<mods::Entry>) -> Result<(), String> {
     let mut settings = load_settings();
     settings.mods = order;
@@ -754,7 +768,7 @@ fn save_mods(order: Vec<mods::Entry>) -> Result<(), String> {
 }
 
 /// Copies a mod from a folder or a `.zip` and puts it on top, turned on; returns its name
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn add_mod(from: PathBuf) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut settings = load_settings();
@@ -776,7 +790,7 @@ async fn add_mod(from: PathBuf) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn remove_mod(id: String) -> Result<(), String> {
     // the game may have its files open
     not_while_playing()?;
@@ -787,15 +801,16 @@ fn remove_mod(id: String) -> Result<(), String> {
 }
 
 /// The mods folder, made if missing, for "Show folder"
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn mods_folder() -> Result<PathBuf, String> {
     let dir = mods::folder(&data_dir(&load_settings()));
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
 }
 
+#[cfg(not(target_os = "ios"))]
 /// Installs the launcher (this program) and starts the installed copy, which takes over from here.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn install_program(
     app: AppHandle,
     folder: PathBuf,
@@ -818,8 +833,9 @@ async fn install_program(
     Ok(())
 }
 
+#[cfg(not(target_os = "ios"))]
 /// Removes the installed launcher (once it has exited) and, if asked, the game data, languages, saves and settings.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn uninstall_program(app: AppHandle, delete_data: bool) -> Result<(), String> {
     if !install::is_installed() {
         return Err("Only the installed Open Catbox can uninstall itself.".into());
@@ -840,10 +856,11 @@ async fn uninstall_program(app: AppHandle, delete_data: bool) -> Result<(), Stri
         .map_err(|e| e.to_string())?
 }
 
+#[cfg(not(target_os = "ios"))]
 /// Downloads the new version through the updater, which checks its signature, and puts it in place. On Windows the
 /// download is the new Setup, run with `--update <folder>`, which waits for this launcher to exit; on Linux and macOS
 /// the updater replaces the AppImage, package or app itself, and the launcher restarts.
-#[tauri::command]
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn install_update(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_updater::UpdaterExt;
     let update = app
@@ -898,6 +915,7 @@ fn run_setup_update(app: &AppHandle, version: &str, bytes: Vec<u8>) -> Result<()
     Ok(())
 }
 
+#[cfg(not(target_os = "ios"))]
 /// The launcher: `main.rs` on PC, and the Android app's entry point (Tauri's mobile entry)
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

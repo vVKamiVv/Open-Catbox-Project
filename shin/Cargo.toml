@@ -89,21 +89,16 @@ tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 # the status bar setting, a call into GameActivity (`android.rs`)
 jni = "0.21"
 
-# on iOS (`ios.rs`): the log file, the audio session, the screen staying on, the message when the data is missing
+# on iOS (`ios.rs`): the log file, the audio session, the screen staying on, the messages before the game
 [target.'cfg(target_os = "ios")'.dependencies]
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-ui-kit = "0.3"
 objc2-avf-audio = "0.3"
-# the launcher's setup from the player's NSPs and its English patch download, built into the game (`ios.rs`)
-sha2 = "0.10"
-aes = "0.8"
-ctr = "0.9"
-xts-mode = "0.5"
-fs4 = "0.13"
-ureq = { version = "2", features = ["json"] }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+# the launcher in the same app: its commands and setup, and its page in a web view
+open-catbox-launcher = { path = "../launcher" }
+wry = { version = "0.57", default-features = false }
 
 # the game is a library (`run`), started by `shin.exe` on PC and by the `shin-android` library on Android
 [lib]
