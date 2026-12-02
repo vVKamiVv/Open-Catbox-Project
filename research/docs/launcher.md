@@ -80,7 +80,8 @@ The formats follow switchbrew.org (NCA, PFS0, RomFS, Ticket).
 ## Data layout
 
 Everything lives in the launcher's own folder, the **home**: the install folder when it is writable, otherwise (and
-for builds from source) `%APPDATA%\OpenCatbox`.
+for builds from source) `%APPDATA%\OpenCatbox`. Under RecompLauncher it is the data folder RecompLauncher gives the
+game ([RecompLauncher](#recomplauncher) below).
 
 ```
 <home>/
@@ -307,7 +308,8 @@ Before v0.2.1 everything lived in `%APPDATA%`. The first time an installed launc
 
 ## Installing, updating, uninstalling
 
-A release is one file, `OpenCatbox-Setup.exe`: the launcher itself, with `shin.exe` inside. It installs for the
+On Windows a release is one file, `OpenCatbox-Setup.exe` (the zip beside it is for RecompLauncher, below): the
+launcher itself, with `shin.exe` inside. It installs for the
 current Windows user only, so it never asks for administrator rights, and it never opens a console window
 (the launcher is a GUI program; every helper it starts runs with `CREATE_NO_WINDOW`).
 
@@ -360,7 +362,8 @@ the Windows installer).
   shin).
 - **Home:** never portable (an AppImage is read-only, and writing into a signed app breaks its signature): the
   user's data folder, `~/.local/share/OpenCatbox` (`$XDG_DATA_HOME`) or `~/Library/Application Support/OpenCatbox`.
-  The game's saves are under `shin` next to it, where the game looks by default.
+  The game's saves are under `shin` next to it, where the game looks by default. Under RecompLauncher the home is
+  its data folder instead (below).
 - **No installer screen and no Uninstall button:** the package installs and removes the app.
 - **Updates:** the updater plugin downloads and puts the new AppImage, package or app in place itself, then the
   launcher restarts. `latest.json` has entries for `linux-x86_64` (and `-appimage`, `-deb`, `-rpm`) and
@@ -412,6 +415,97 @@ page in a web view and runs its commands, the same ones as elsewhere, through `l
 - **Updates:** AltStore or SideStore update the app from the release's `altstore.json`, so the launcher's own update
   check is off.
 - **Packages:** `OpenCatbox.ipa`, unsigned, built by `.github/workflows/ios.yml` once a release is published.
+
+## RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) installs and updates ports from their GitHub releases and sets them up
+from the player's own copy. It reads `recomplauncher.json` from the release download (source:
+`launcher/recomplauncher.json`). The launcher's side is `launcher/src/recomp.rs`, on Windows, Linux and macOS. Started
+any other way, nothing changes.
+
+**How it starts the launcher.** With `RECOMPLAUNCHER=1` and `RECOMPLAUNCHER_DATA`, a data folder of the game's own
+(`<install>/recompdata`). Then (`home.rs`, `Home.managed`):
+
+- the home is that folder, on every system, laid out as a portable home: `launcher.json`, `data/`, `saves/`
+  (`SAVEDATA`, `settings.json`), `screenshots/`, `webview/`;
+- nothing is brought in from `%APPDATA%`: the data and saves there belong to the player's own Open Catbox;
+- the updater, installing and uninstalling are off (`lib.rs`: the commands refuse). If the window opens, Check for
+  updates is hidden and Settings says "RecompLauncher keeps Open Catbox up to date.";
+- the data folder stays where RecompLauncher put it, as its `done` check and folders point into
+  `RECOMPLAUNCHER_DATA`: moving it (`move_data_dir`) and using an existing game folder where it is
+  (`use_game_folder` without copying) are refused with "RecompLauncher keeps the game data in its own folder.", and
+  **Move…** and **Use it where it is** are hidden. **Copy it here** still works: it copies into the data folder.
+
+With `RECOMPLAUNCHER=1` but no `RECOMPLAUNCHER_DATA`, the home stays the usual one; the rest is still off.
+
+**Two command lines, without a window.** `recomp::run` reads them first thing in `lib.rs` `run`; any other command
+line opens the window as before.
+
+- `--prepare --game=<base NSP> [--update=<1.0.3 NSP>] --prod-keys=<file> [--title-keys=<file>]
+  [--translation=en|enx]...`: RecompLauncher's setup step.
+  - It first removes what a stopped run left: `<data>/.setup`, `languages/<id>.zip.part` and `languages/<id>.new`
+    (RecompLauncher ends the whole process tree when the player cancels).
+  - It runs the setup screen's setup (`setup.rs`) when `data.rom` is missing, or when the update is given and
+    Japanese is not set up yet. Once the game is unpacked, it needs no copy, except to add Japanese later: that is
+    unpacked from both NSPs together, so the update without the game prints `wrong-input game` and "Choose your copy
+    of the game again to add Japanese."
+  - Then it downloads each translation ticked, or updates it when a newer release is out (offline, the installed one
+    stays).
+  - It prints `progress <0 to 1> <text>` lines, and `wrong-input <input> <reason>` when one of the player's files is
+    wrong (`game`, `update`, `prod` or `title`).
+  - It ends with `progress 1 Ready`, or `progress 1 Already built` when nothing changed. On failure (also when no
+    language is set up) it prints the reason last and exits with 1.
+- `--play [--lang=<id>] [--fullscreen]`: starts the game the way the Play button does (`launch_with`, with
+  `launcher.json`'s save, mods and Debug logging), waits for it and exits with its code.
+  - The language is the first of these that is set up: `--lang`, the last one played, then `en`, `enx`, `ja`.
+  - It runs full screen with `--fullscreen`, or in RecompLauncher's Big Picture mode
+    (`RECOMPLAUNCHER_MODE=bigpicture`).
+  - Exit code 2: the game or a language isn't set up (no `data.rom`, or no language installed); RecompLauncher's
+    message for it says to set the game up again. Any other error starting the game (`shin` missing, it cannot
+    start) exits with 1, with the reason on stderr.
+
+**Where the data lives.** In `RECOMPLAUNCHER_DATA` (`{data}` in `recomplauncher.json`): the game data in
+`{data}/data` (`data.rom`, `languages/`, `logs/`), the saves and the game's `settings.json` in `{data}/saves`, the
+screenshots in `{data}/screenshots`.
+
+**What `recomplauncher.json` declares** (format 1;
+[schema](https://recomplauncher.com/schema/recomplauncher.json)):
+
+- `inputs`: the base game NSP (`game`), the 1.0.3 update NSP (`update`, optional, needed only for Japanese) and the
+  player's `prod.keys` (`prod`) and `title.keys` (`title`, optional: needed only for an NSP with a personalised
+  ticket, which setup's error says).
+- `prepare`: the setup step above. It is done when `{data}/data/data.rom` is there, and `keeps_copy` says it can run
+  again without the player's copy. Its two ticks are the translations: Catbox English (on by default) and Catbox X
+  (off), which add `--translation=en` and `--translation=enx`.
+- `start`: the same program with `--play`. Both try `Open Catbox.exe`, `Open Catbox.app`,
+  `OpenCatbox-x86_64.AppImage`, then `AppRun`.
+- `settings`, on the game's page: a Language choice (Last played, with no argument, so `--play` picks as above; or
+  `--lang=en`, `enx` or `ja`) and the game's own `settings.json` options (`port_settings.rs`): window mode, V-Sync,
+  frame cap, supersampling, button prompts, confirm button and Discord status, with the game's defaults.
+- `saves`: `{data}/saves`, which RecompLauncher backs up.
+- `folders` (game data, logs, saves, screenshots), an "Open screenshots" action, the message for exit code 2, and the
+  oldest systems: Windows 10, glibc 2.35, macOS 11.
+
+**Release files.** RecompLauncher runs no installers, so each release also has downloads with `recomplauncher.json`
+inside:
+
+- `OpenCatbox-<version>-windows-x64.zip`, from `launcher/scripts/release.ps1` (listed in `SHA256SUMS.txt`):
+  `Open Catbox.exe`, `shin.exe` and `recomplauncher.json`. Unzipped by hand, it is a portable copy: its home is its own
+  folder, as an installed copy's.
+- `OpenCatbox-<version>-linux-x86_64.tar.gz`, from `.github/workflows/release-unix.yml`: the AppImage unpacked, with
+  `AppRun` and `recomplauncher.json` at the top.
+- `OpenCatbox-<version>-macos-arm64.zip`, from the same workflow: `Open Catbox.app` with `recomplauncher.json` beside
+  it. The app is universal; the name says Apple Silicon, the Macs RecompLauncher runs on.
+- The AppImage itself has `recomplauncher.json` at its root: the workflow unpacks it, adds the file, packs it again
+  with appimagetool 1.9.1 (checksum pinned) and the image's own runtime, and signs it again for the updater.
+
+**Known limits.**
+
+- No XCI or `.nup` input yet: the setup reads NSPs only.
+- No verified-dump checksums: `dumps` (the CRC32s of known good copies, for RecompLauncher's verified badge) is left
+  out, as none has been verified.
+- The Mac zip's app is ad hoc signed only, like the `.dmg`'s.
+- Linux and macOS are not yet tested under RecompLauncher itself.
 
 ## Design
 

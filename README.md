@@ -109,6 +109,9 @@ sign it with your own Apple ID (a free one works; the app is then refreshed ever
 install Open Catbox from **Browse**; new versions show there as updates. Copy your NSP and `prod.keys` to the Files
 app, then pick them in the app's setup. The game data takes about 11 GB. Not yet tested on an iPad.
 
+**RecompLauncher:** install Open Catbox from [RecompLauncher](https://recomplauncher.com), pick your NSP and keys
+there, and it sets the game up and keeps it up to date. Not yet tested on Linux and macOS.
+
 How the launcher works: [`launcher.md`](research/docs/launcher.md).
 
 ### By hand
