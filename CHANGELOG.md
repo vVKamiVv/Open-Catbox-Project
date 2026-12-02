@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## v1.1.0 — 2026-12-02
 
 - **RecompLauncher:** Open Catbox can be installed, set up and played from
   [RecompLauncher](https://recomplauncher.com). It sets the game up from your own dump, keeps Open Catbox up
