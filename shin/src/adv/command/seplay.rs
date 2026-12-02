@@ -38,11 +38,15 @@ impl StartableCommand for command::runtime::SEPLAY {
 
         let se_info = scenario.info_tables().se_info(self.se_data_id);
 
-        let audio = context
-            .asset_server
-            // loaded at once; the original streams it in the background (status bit 1 while loading), which only saves a hitch
-            .load_sync(se_info.path())
-            .expect("Failed to load SE");
+        // loaded at once; the original streams it in the background (status bit 1 while loading), which only saves a hitch
+        let audio = match context.asset_server.load_sync(se_info.path()) {
+            Ok(audio) => audio,
+            // a sound that won't load (a broken mod's) plays nothing, as a picture that won't load is left out
+            Err(e) => {
+                warn!("SEPLAY: {:?} won't load: {e:?}", se_info.path());
+                return self.token.finish().into();
+            }
+        };
 
         adv_state.se_player.play(
             self.se_slot,

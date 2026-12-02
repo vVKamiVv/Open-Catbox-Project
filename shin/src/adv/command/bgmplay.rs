@@ -28,11 +28,15 @@ impl StartableCommand for command::runtime::BGMPLAY {
             linked_bgm_id: _,
         } = scenario.info_tables().bgm_info(self.bgm_data_id);
 
-        let audio = context
-            .asset_server
-            // loaded at once; the original streams it in the background (status bit 1 while loading), which only saves a hitch
-            .load_sync(bgm_info.path())
-            .expect("Failed to load BGM track");
+        // loaded at once; the original streams it in the background (status bit 1 while loading), which only saves a hitch
+        let audio = match context.asset_server.load_sync(bgm_info.path()) {
+            Ok(audio) => audio,
+            // a track that won't load (a broken mod's) plays nothing, as a picture that won't load is left out
+            Err(e) => {
+                warn!("BGMPLAY: {:?} won't load: {e:?}", bgm_info.path());
+                return self.token.finish().into();
+            }
+        };
 
         let started = adv_state.bgm_player.play(
             self.bgm_data_id,
