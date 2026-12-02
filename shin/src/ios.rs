@@ -3,9 +3,11 @@
 //! ([`Launcher`]); its Play starts the game in its place, and the title's Exit brings the launcher back
 //! (`shin_window::end_game`). Without game data, the launcher shows its setup, whose files are picked with the
 //! system's document picker ([`picker`]); NSPs and keys already put in Documents are set up at once instead, with the
-//! launcher's setup and English patch download (`launcher/src/setup.rs`, `langs.rs`).
+//! launcher's setup and English patch download (`launcher/src/setup.rs`, `langs.rs`). A screenshot is shared with the
+//! system's share sheet ([`share`]).
 
 mod picker;
+mod share;
 
 use std::{
     borrow::Cow,
@@ -240,23 +242,25 @@ impl Launcher {
         }
     }
 
+    /// The view controller of the launcher's window, to show the system's sheets over
+    fn controller(&self) -> Option<(MainThreadMarker, &UIViewController)> {
+        let handle = self.window.as_ref()?.window_handle().ok()?;
+        let RawWindowHandle::UiKit(handle) = handle.as_raw() else {
+            return None;
+        };
+        // SAFETY: winit's view controller, alive as long as the window
+        let controller: &UIViewController = unsafe { handle.ui_view_controller?.cast().as_ref() };
+        Some((MainThreadMarker::new()?, controller))
+    }
+
     /// The document picker over the launcher's page; `None` goes back at once without a window to show it over
     fn pick(&mut self, folder: bool, answer: picker::Answer) {
-        let controller = self
-            .window
-            .as_ref()
-            .and_then(|window| window.window_handle().ok())
-            .and_then(|handle| match handle.as_raw() {
-                RawWindowHandle::UiKit(handle) => handle.ui_view_controller,
-                _ => None,
-            });
-        match (MainThreadMarker::new(), controller) {
-            (Some(mtm), Some(controller)) => {
-                // SAFETY: winit's view controller, alive as long as the window
-                let controller: &UIViewController = unsafe { controller.cast().as_ref() };
-                self.picker = Some(picker::show(mtm, controller, folder, answer));
+        match self.controller() {
+            Some((mtm, controller)) => {
+                let delegate = picker::show(mtm, controller, folder, answer);
+                self.picker = Some(delegate);
             }
-            _ => {
+            None => {
                 let _ = answer.send(None);
             }
         }
@@ -323,6 +327,11 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
             match request {
                 launcher::Request::Open(url) => open_url(&url),
                 launcher::Request::Pick { folder, answer } => self.pick(folder, answer),
+                launcher::Request::Share(picture) => {
+                    if let Some((mtm, controller)) = self.controller() {
+                        share::image(mtm, controller, &picture.to_string_lossy());
+                    }
+                }
                 launcher::Request::Play(args) => {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {

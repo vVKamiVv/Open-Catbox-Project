@@ -3,11 +3,12 @@
 //! [`call`] on a thread of its own. The commands are `lib.rs`'s own, built without Tauri through `ios_tauri.rs`;
 //! installing and updating the launcher are not among them (AltStore or SideStore install the app).
 //!
-//! What only the app can do on its main thread, starting the game, opening a link and showing the document picker,
-//! waits in [`take_requests`].
+//! What only the app can do on its main thread, starting the game, opening a link and showing the document picker or
+//! the share sheet, waits in [`take_requests`].
 
 use std::ffi::OsString;
 use std::future::Future;
+use std::path::PathBuf;
 use std::sync::{mpsc, Mutex, OnceLock};
 
 use base64::Engine as _;
@@ -33,6 +34,8 @@ pub enum Request {
         folder: bool,
         answer: mpsc::Sender<Option<String>>,
     },
+    /// Show the share sheet for this picture
+    Share(PathBuf),
 }
 
 static REQUESTS: Mutex<Vec<Request>> = Mutex::new(Vec::new());
@@ -46,6 +49,10 @@ pub fn set_page(page: impl Fn(String) + Send + Sync + 'static) {
 
 pub fn take_requests() -> Vec<Request> {
     std::mem::take(&mut *REQUESTS.lock().unwrap())
+}
+
+pub(crate) fn share(picture: PathBuf) {
+    REQUESTS.lock().unwrap().push(Request::Share(picture));
 }
 
 pub(crate) fn start_game(args: Vec<OsString>) {

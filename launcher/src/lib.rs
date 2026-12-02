@@ -634,10 +634,15 @@ fn share_screenshot(name: String) -> Result<(), String> {
     let path = screenshots::path(&screenshots_dir(), &name)?;
     #[cfg(target_os = "android")]
     return android::share_image(&path);
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    {
+        ios::share(path);
+        Ok(())
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let _ = path;
-        Err("Sharing is only on Android.".into())
+        Err("Sharing is only on phones.".into())
     }
 }
 
