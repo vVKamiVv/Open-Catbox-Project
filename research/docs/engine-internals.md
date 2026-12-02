@@ -1328,8 +1328,9 @@ goes back. Every change is written to `settings.json` at once.
 through `prompts::draw`: the Switch glyph stands for an action (A confirm, B cancel, X backlog, Y system menu, L/R
 auto/skip, + −, ZR the galleries' Save), and the button or key bound to it now is drawn in the active style. The
 style is the Advanced tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
-family from gilrs, or on Android from its `InputDevice` (`shin-input/src/android.rs`): vendor 0x057E Nintendo,
-0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as Xbox; on iOS, where gilrs has no backend, from
+family from SDL's gamepad type (`shin-input/src/sdl.rs`), or where SDL doesn't know it and on Android from the
+pad's ids (Android's `InputDevice`, `shin-input/src/android.rs`): vendor 0x057E Nintendo, 0x054C Sony, 0x045E
+Microsoft, else the name; unknown pads count as Xbox; on iOS from
 GameController's `vendorName` and `productCategory`, `shin-input/src/ios.rs`, which reads every pad once a frame). Switch pads use the game's own glyphs;
 Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
 grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3/R3) are painted at startup into a
@@ -1357,7 +1358,7 @@ or a controller brings the prompts back. The code is not Android-only, but a PC 
 **Confirm button.** The Advanced tab's "Confirm button" row is Right (the default, as on the Switch: the right face button
 confirms) or Bottom (`bottom_confirms`: Xbox A and PlayStation ✕ confirm, as Western releases do). With Bottom the
 south and east face buttons trade places where controller input enters the game (`shin-input/src/inputs.rs`,
-`GamepadButton::from_gilrs`), before the bindings see them, and `prompts.rs` swaps the same two glyphs back, so every
+`GamepadButton::from_position`), before the bindings see them, and `prompts.rs` swaps the same two glyphs back, so every
 prompt style shows the button to press. The swap happens before the bindings, whose pad names keep meaning the
 Switch role (`PadSouth` is B), so with Bottom an input stored as `PadSouth` is pressed with the right button. Connected
 controllers are logged with their vendor and product ids and the prompt style chosen for them.

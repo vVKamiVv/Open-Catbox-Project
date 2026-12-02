@@ -87,9 +87,9 @@ the launcher's Rust commands run without Tauri.
 
 ### 3. Controllers
 
-Through the GameController framework (`shin-input/src/ios.rs`): gilrs has no iOS backend, so every connected pad's
-extended gamepad profile is read once a frame and fused into the same pad state Android's controller fills. Apple
-names the face buttons by position as gilrs does, so they map through `GamepadButton::from_gilrs` and the "confirm
+Through the GameController framework (`shin-input/src/ios.rs`; the desktop's SDL is not built for iOS): every
+connected pad's extended gamepad profile is read once a frame and fused into the same pad state Android's controller
+fills. Apple names the face buttons by position as SDL does, so they map through `GamepadButton::from_position` and the "confirm
 with the bottom button" setting applies as on other platforms. A pad pressed or pushed past halfway becomes the device
 the button prompts follow, its maker from `vendorName` and `productCategory`. A controller's light bar (DualSense,
 DualShock 4) is set to the launcher's gold.

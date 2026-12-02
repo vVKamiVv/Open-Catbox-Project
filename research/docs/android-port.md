@@ -40,7 +40,7 @@ Status says what was done.
   These come from the app's own storage (`AndroidApp::internal_data_path` / `external_data_path`) instead.
 - **Movies.** In `shin-video/src/h264_decoder/mod.rs`, Android falls into the last branch, which starts an ffmpeg
   program; that cannot work there. It needs its own decoder: see below.
-- **Controllers.** gilrs 0.11 has no Android backend. Android reports controller buttons and sticks to the app as key
+- **Controllers.** gilrs 0.11, the desktop's controller library then (SDL3 now), had no Android backend. Android reports controller buttons and sticks to the app as key
   and motion events, which shin-input would map instead.
 - **PC-only settings.** Window mode, window size, V-Sync, F11, and the keyboard bindings and their prompts have no
   meaning on a phone. The PC tab of the config menu needs a reduced version (done in the fixes: the Advanced tab).
@@ -156,11 +156,12 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
     an input device of its own (`InputDevice::Touch`, the start-up device on Android): while it is the last input,
     the button prompts are hidden and the screens' key help becomes touch buttons around the picture
     (`shin/src/ui/touch_bar.rs`, see `android-fixes.md` §2). A key or a controller brings the prompts back.
-  - **Controllers:** gilrs has no Android backend. The buttons (`KEYCODE_BUTTON_A` and the rest) come from winit as
-    keys with only Android's key code, which are mapped to the gilrs names, so the "confirm with the bottom button"
+  - **Controllers:** the desktop's controller library is not used on Android. The buttons (`KEYCODE_BUTTON_A` and the
+    rest) come from winit as keys with only Android's key code, which are mapped to button positions (`PadButton`),
+    so the "confirm with the bottom button"
     setting applies as on PC. In step 3 the left stick came as touch moves with no finger down, and the rest of a
     controller's axes did not reach the app; step 5 patched winit for them (see there). Both feed one more pad next
-    to gilrs's. A D-pad sent as keys arrives as the arrow keys, which Android also uses for a keyboard's arrows; on
+    to the desktop's. A D-pad sent as keys arrives as the arrow keys, which Android also uses for a keyboard's arrows; on
     Android they leave the prompts as they are.
   - **A fix for every system:** clipped drawing (the menus' scroll areas and frames) used the window's pixels while
     the picture sits in a centred 16:9 viewport, so on a window wider than 16:9 the clip stayed at the left edge and
@@ -230,7 +231,7 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
     `shin-input` reads the sticks (`X`/`Y`, `Z`/`RZ`), the triggers (`LTRIGGER`/`RTRIGGER` or `BRAKE`/`GAS`,
     whichever the pad reports) and a D-pad reported as the hat axes (`HAT_X`/`HAT_Y`). The patch also passes on
     Android's device id, so the prompts follow the controller's maker: `shin-input/src/android.rs` asks Android's
-    `InputDevice` for its name, vendor and product once per device (`GamepadFamily::detect`, as with gilrs).
+    `InputDevice` for its name, vendor and product once per device (`GamepadFamily::detect`, as on desktop).
     Checked in the emulator with injected joystick motion: the left stick moves the title menu, and the injected
     device ("Virtual") gets the generic prompts. The right stick, triggers and hat need a real controller.
 
