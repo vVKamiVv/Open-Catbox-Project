@@ -83,6 +83,8 @@ jobs:
           # AltStore checks the IPA's versions against the source's: the same two values as Info.plist's
           version=$(plutil -extract CFBundleShortVersionString raw Payload/OpenCatbox.app/Info.plist)
           build="${{ github.run_number }}"
+          # AltStore refuses an app asking for a permission its source does not list: every usage description in the IPA
+          privacy=$(plutil -convert json -o - Payload/OpenCatbox.app/Info.plist | jq -c 'with_entries(select(.key | test("^NS.*UsageDescription$")))')
           if [ -n "$TAG" ]; then
             release="$TAG"
             source_name="Open Catbox"
@@ -102,7 +104,7 @@ jobs:
             --arg name "$source_name" --arg identifier "$identifier" --arg source "$source_url" \
             --arg about "$about" --arg notes "$notes" --arg version "$version" --arg build "$build" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson size "$(stat -f%z OpenCatbox.ipa)" \
-            --arg ipa "$RELEASES/download/$release/OpenCatbox.ipa" --arg icon "$ICON" '{
+            --arg ipa "$RELEASES/download/$release/OpenCatbox.ipa" --arg icon "$ICON" --argjson privacy "$privacy" '{
               name: $name,
               identifier: $identifier,
               sourceURL: $source,
@@ -123,9 +125,7 @@ jobs:
                   minOSVersion: "15.0",
                   localizedDescription: $notes
                 }],
-                appPermissions: {entitlements: [], privacy: {
-                  NSPhotoLibraryAddUsageDescription: "To save the screenshots you share to Photos."
-                }}
+                appPermissions: {entitlements: [], privacy: $privacy}
               }],
               news: []
             }' > altstore.json
