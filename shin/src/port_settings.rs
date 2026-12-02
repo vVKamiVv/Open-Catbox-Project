@@ -48,10 +48,10 @@ pub const WINDOW_SIZES: [[u32; 2]; 5] = [
 /// The frame-rate caps offered; 0 is no cap
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const FRAME_CAPS: &[u32] = &[0, 30, 60, 120, 144, 240];
-/// On Android: 30 saves battery, 90 and 120 suit phones with such screens; Android syncs to the screen besides
+/// On phones: 30 saves battery, 90 and 120 suit phones with such screens; Android syncs to the screen besides
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub const FRAME_CAPS: &[u32] = &[30, 60, 90, 120];
-/// The resolutions offered on Android, as the canvas's height at most; 0 is the screen's own
+/// The resolutions offered on phones, as the canvas's height at most; 0 is the screen's own
 pub const RESOLUTIONS: [u32; 3] = [0, 1080, 720];
 /// The supersampling factors offered
 pub const SUPERSAMPLING: [f32; 3] = [1.0, 1.5, 2.0];
@@ -74,17 +74,17 @@ pub struct PortSettings {
     pub bindings: BTreeMap<String, Vec<String>>,
     /// Discord shows the episode and chapter being played (see [`crate::discord`])
     pub discord: bool,
-    /// Android: the screen stays on while the game is open
+    /// Phones: the screen stays on while the game is open
     pub keep_screen_on: bool,
     /// Android: the status bar (clock, battery) is shown while playing
     pub status_bar: bool,
     /// Phones: music and voices keep playing while another app is in front or the phone is locked
     pub background_sound: bool,
-    /// Android: the canvas's height at most (one of [`RESOLUTIONS`]); 0 for the screen's own
+    /// Phones: the canvas's height at most (one of [`RESOLUTIONS`]); 0 for the screen's own
     pub resolution: u32,
-    /// Android: the bars beside the canvas are plain black instead of the galleries' art
+    /// Phones: the bars beside the canvas are plain black instead of the galleries' art
     pub black_bars: bool,
-    /// Android: quick save, quick load and screenshot are offered in the bars while playing
+    /// Phones: quick save, quick load and screenshot are offered in the bars while playing
     pub quick_buttons: bool,
     /// iOS: a tap felt with each menu sound while playing by touch (`ios/haptics.rs`)
     pub haptics: bool,
@@ -146,13 +146,16 @@ impl Default for PortSettings {
 static SETTINGS: Mutex<PortSettings> = Mutex::new(PortSettings::DEFAULT);
 /// Where changes are written; `None` before `load` or without a data directory
 static PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
+/// The window mode the file keeps while `--fullscreen` overrides it for this run; `None` once the player picks one
+static FILE_WINDOW_MODE: Mutex<Option<WindowMode>> = Mutex::new(None);
 
 /// `settings.json` next to the save file `savedata`
 pub fn path_next_to(savedata: &Path) -> PathBuf {
     savedata.with_file_name("settings.json")
 }
 
-/// Reads the settings from `path` (defaults when there is no file or it does not parse) and writes later changes there
+/// Reads the settings from `path` (defaults when there is no file, or when it does not parse, the file then moved to
+/// `settings.unreadable`) and writes later changes there
 pub fn load(path: Option<PathBuf>) {
     let settings = match path.as_deref().map(std::fs::read_to_string) {
         Some(Ok(text)) => match serde_json::from_str(&text) {
@@ -164,7 +167,16 @@ pub fn load(path: Option<PathBuf>) {
                 settings
             }
             Err(e) => {
-                warn!("The PC settings file does not parse ({e}); using the defaults");
+                // moved aside, as an unreadable save is: the next change would write the defaults over it
+                let path = path.as_deref().unwrap();
+                let aside = path.with_extension("unreadable");
+                warn!(
+                    "The PC settings file does not parse ({e}); moving it to {} and using the defaults",
+                    aside.display()
+                );
+                if let Err(e) = std::fs::rename(path, &aside) {
+                    warn!("Moving the PC settings file aside failed: {e}");
+                }
                 PortSettings::default()
             }
         },
@@ -183,6 +195,7 @@ pub fn load(path: Option<PathBuf>) {
     crate::ios::apply_settings(&settings);
     *SETTINGS.lock().unwrap() = settings;
     *PATH.lock().unwrap() = path;
+    *FILE_WINDOW_MODE.lock().unwrap() = None;
 }
 
 /// The settings now
@@ -210,16 +223,26 @@ pub fn update(change: impl FnOnce(&mut PortSettings)) {
     if settings.keep_screen_on != old.keep_screen_on {
         crate::ios::apply_settings(&settings);
     }
+    // `--fullscreen` is this run's: the file keeps its own window mode until the player picks one
+    let mut file = settings.clone();
+    let mut kept = FILE_WINDOW_MODE.lock().unwrap();
+    if settings.window_mode != old.window_mode {
+        *kept = None;
+    } else if let Some(mode) = *kept {
+        file.window_mode = mode;
+    }
     if let Some(path) = PATH.lock().unwrap().as_deref() {
-        if let Err(e) = write(path, &settings) {
+        if let Err(e) = write(path, &file) {
             warn!("Saving the PC settings failed: {e:?}");
         }
     }
 }
 
-/// Changes the settings for this run only (command-line overrides), without writing the file
-pub fn override_for_run(change: impl FnOnce(&mut PortSettings)) {
-    change(&mut SETTINGS.lock().unwrap());
+/// Borderless fullscreen for this run only (`--fullscreen`), whatever the file says; the file is not changed
+pub fn fullscreen_for_run() {
+    let mut settings = SETTINGS.lock().unwrap();
+    *FILE_WINDOW_MODE.lock().unwrap() = Some(settings.window_mode);
+    settings.window_mode = WindowMode::Borderless;
 }
 
 /// Writes through a temporary file, so a failed write leaves the old file whole
@@ -228,7 +251,13 @@ fn write(path: &Path, settings: &PortSettings) -> Result<()> {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
     let temporary = path.with_extension("tmp");
-    std::fs::write(&temporary, serde_json::to_string_pretty(settings)?)
+    // flushed before the rename, as the save file is, so a power loss cannot leave an empty file in its place
+    let text = serde_json::to_string_pretty(settings)?;
+    std::fs::File::create(&temporary)
+        .and_then(|mut file| {
+            std::io::Write::write_all(&mut file, text.as_bytes())?;
+            file.sync_all()
+        })
         .with_context(|| format!("writing {}", temporary.display()))?;
     std::fs::rename(&temporary, path).with_context(|| format!("replacing {}", path.display()))?;
     info!("Wrote the PC settings {}", path.display());
@@ -264,6 +293,40 @@ mod tests {
             }
         );
         assert_eq!(partial.display().frame_cap, None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn fullscreen_for_run_stays_out_of_the_file_and_a_broken_file_is_kept() {
+        let dir =
+            std::env::temp_dir().join(format!("shin-port-settings-run-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        let read = || -> PortSettings {
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
+        };
+
+        std::fs::write(&path, r#"{"window_mode": "windowed", "vsync": true}"#).unwrap();
+        load(Some(path.clone()));
+        fullscreen_for_run();
+        assert_eq!(get().window_mode, WindowMode::Borderless);
+        update(|s| s.vsync = false);
+        assert_eq!(
+            (read().window_mode, read().vsync),
+            (WindowMode::Windowed, false)
+        );
+        // a mode the player picks is written
+        update(|s| s.window_mode = WindowMode::Exclusive);
+        assert_eq!(read().window_mode, WindowMode::Exclusive);
+
+        // a file that does not parse is moved aside, not overwritten by the next change
+        std::fs::write(&path, r#"{"window_mode": "nonsense"}"#).unwrap();
+        load(Some(path.clone()));
+        update(|s| s.vsync = false);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("settings.unreadable")).unwrap(),
+            r#"{"window_mode": "nonsense"}"#
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

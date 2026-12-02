@@ -14,10 +14,10 @@ use shin_audio::AudioManager;
 use shin_core::{
     format::scenario::Scenario,
     time::{Ticks, Tween},
-    vm::command::types::{LayerId, LayerType, LayerbankId, MaskFlags, PlaneId},
+    vm::command::types::{AudioWaitStatus, LayerId, LayerType, LayerbankId, MaskFlags, PlaneId},
 };
 use shin_tasks::AsyncTask;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 use crate::{
     adv::{AdvState, VmState, vm_state::layers::LayersState},
@@ -216,26 +216,38 @@ fn restore_audio(
     let audio = &vm_state.audio;
     if let Some(bgm) = audio.bgm {
         let info = scenario.info_tables().bgm_info(bgm.bgm_id);
-        let track = context
-            .asset_server
-            .load_sync(info.path())
-            .expect("Failed to load BGM track");
-        adv_state.bgm_player.play(
-            bgm.bgm_id,
-            track,
-            info.display_name.as_str(),
-            true,
-            bgm.volume,
-            Tween::linear(Ticks::ZERO),
-        );
+        // a track that won't load (a broken mod's) plays nothing, as BGMPLAY does
+        match context.asset_server.load_sync(info.path()) {
+            Ok(track) => {
+                adv_state.bgm_player.play(
+                    bgm.bgm_id,
+                    track,
+                    info.display_name.as_str(),
+                    true,
+                    bgm.volume,
+                    Tween::linear(Ticks::ZERO),
+                );
+            }
+            Err(e) => warn!("Restoring the BGM: {:?} won't load: {e:?}", info.path()),
+        }
+    } else if adv_state
+        .bgm_player
+        .get_wait_status()
+        .contains(AudioWaitStatus::PLAYING)
+    {
+        // `0x7100019ea0` (`0x7100033c20`): a scene without music stops the music the previous screen left playing
+        adv_state.bgm_player.stop(Tween::linear(Ticks::ZERO));
     }
     for (slot, se) in audio.se.iter().enumerate() {
         let Some(se) = se else { continue };
         let info = scenario.info_tables().se_info(se.se_id);
-        let sound = context
-            .asset_server
-            .load_sync(info.path())
-            .expect("Failed to load sound effect");
+        let sound = match context.asset_server.load_sync(info.path()) {
+            Ok(sound) => sound,
+            Err(e) => {
+                warn!("Restoring a sound: {:?} won't load: {e:?}", info.path());
+                continue;
+            }
+        };
         adv_state.se_player.play(
             slot as i32,
             se.se_id,

@@ -406,9 +406,7 @@ impl ShinApp for App {
         });
         port_settings::load(settings);
         if cli.fullscreen {
-            port_settings::override_for_run(|s| {
-                s.window_mode = port_settings::WindowMode::Borderless
-            });
+            port_settings::fullscreen_for_run();
         }
         port_settings::get().display()
     }
