@@ -4,6 +4,9 @@ What changed in each release.
 
 ## Unreleased
 
+- **Launcher:** the music player plays on phones, where it stayed silent: it now starts the sound with the tap itself.
+- **iPhone and iPad:** AltStore installs the app again; its source now lists every permission the app asks for.
+
 ## v1.0.0 — 2026-12-02
 
 **Known issue:** music in the launcher's music player doesn't play. This will be fixed in the next release.
