@@ -122,6 +122,7 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             REQUESTS.lock().unwrap().push(Request::Open(arg(a, "url")?));
             json(())
         }
+        "app_version" => json(env!("CARGO_PKG_VERSION")),
         "get_state" => json(get_state()),
         "save_settings" => json(save_settings(arg(a, "settings")?)?),
         "migrate" => json(now(migrate(app))?),
