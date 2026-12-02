@@ -125,6 +125,10 @@ pub fn send(save: Vec<u8>) -> Result<Offer, String> {
     let code = sending.code.clone();
     std::thread::spawn(move || {
         let end = serve(&sending, port, &listener, discovery.as_ref());
+        // a receiver still giving its code after an expiry or refusal gets nothing (one already sending finishes)
+        sending.stop.store(true, Ordering::Relaxed);
+        // the ports are let go before the end shows, so a new offer waiting on it can take the discovery port
+        drop((listener, discovery));
         *sending.state.lock().unwrap_or_else(|e| e.into_inner()) = end;
     });
     Ok(Offer {
