@@ -2,6 +2,11 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Launcher look:** pages are only as tall as what they hold, the glass behind the text is darker, and each page's
+  title and sections are ruled off in gold. On a phone, headings and button rows no longer run off the side.
+
 ## v1.1.0 — 2026-12-02
 
 - **RecompLauncher:** Open Catbox is ready to be installed, set up and played from
