@@ -12,8 +12,8 @@ RecompLauncher's developer hub once the game is listed there; the proposal below
 ## The channel
 
 RecompLauncher starts our launcher with `RL_SESSION` set, and the launcher starts `shin` with its own environment, so
-the game sees it too. `RL_SESSION` names a named pipe on Windows (`\\.\pipe\RecompLauncher-<session>`, or just the
-session, which gets that prefix) and a Unix socket path on Linux and macOS. Without it every call is a no-op.
+the game sees it too. `RL_SESSION` names a named pipe on Windows (`\\.\pipe\RecompLauncher-<session>`; a name
+without `\\.\pipe\` gets it in front, as in the SDK) and a Unix socket path on Linux and macOS. Without it every call is a no-op.
 
 A thread of its own connects and writes, so a frame never waits: the game hands it lines through a queue. A failed
 connection (or a lost one) turns achievements off for the run; on Windows a busy pipe is tried again four times, a

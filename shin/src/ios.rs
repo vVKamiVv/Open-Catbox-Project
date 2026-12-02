@@ -91,7 +91,7 @@ fn dump(files: &Path) -> Option<setup::Input> {
     prod_keys.is_file().then(|| setup::Input {
         base,
         update: nsps.pop().map(|(_, path)| path),
-        prod_keys,
+        prod_keys: Some(prod_keys),
         title_keys: title_keys.is_file().then_some(title_keys),
     })
 }
