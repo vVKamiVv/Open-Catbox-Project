@@ -1,29 +1,35 @@
 //! iOS (`research/docs/ios-port.md`): the game, its folder laid out as on Android (`android.rs`) in the app's
 //! Documents, which the Files app shows (`UIFileSharingEnabled`). Without game data there, the app sets the game up
 //! from the player's NSPs and keys put in the same folder, with the launcher's setup and English patch download
-//! (`launcher/src/setup.rs`, `langs.rs`), or a data folder set up on a PC can be copied in instead. The launcher
-//! itself is a later step.
+//! (`launcher/src/setup.rs`, `langs.rs`), or a data folder set up on a PC can be copied in instead. With the data
+//! there, the app opens on the launcher's page in a web view ([`Launcher`]); its Play starts the game in its place.
 
 use std::{
+    borrow::Cow,
     cell::Cell,
+    ffi::OsString,
     fs,
     path::{Path, PathBuf},
+    sync::mpsc,
+    time::{Duration, Instant},
 };
 
 use clap::Parser as _;
 use objc2::{MainThreadMarker, rc::Retained};
-use objc2_foundation::NSString;
+use objc2_foundation::{NSDictionary, NSString, NSURL};
 use objc2_ui_kit::{NSTextAlignment, UIApplication, UIColor, UILabel, UIView, UIViewAutoresizing};
 use tracing::{error, info, warn};
 use winit::{
     application::ApplicationHandler,
     event::WindowEvent,
-    event_loop::{ActiveEventLoop, EventLoop},
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     raw_window_handle::{HasWindowHandle as _, RawWindowHandle},
     window::{Window, WindowId},
 };
 
-use crate::{cli::Cli, setup};
+use open_catbox_launcher_lib::{ios as launcher, langs, setup};
+
+use crate::cli::Cli;
 
 const NO_DATA: &str = "No game found.\n\nIn the Files app, put the game's .nsp files (the base game and its 1.0.3 \
 update), prod.keys and title.keys in On My iPhone > Open Catbox, then open the app again.";
@@ -66,10 +72,7 @@ pub fn main() {
         });
         return;
     }
-    match Cli::try_parse_from(crate::phone::args(&files)) {
-        Ok(cli) => crate::run(cli),
-        Err(e) => error!("{e}"),
-    }
+    shin_window::run_window_after::<crate::app::App, _>(Launcher::default());
 }
 
 /// The player's dump in `files`: the largest NSP is the base game, the next the update; prod.keys is required
@@ -122,7 +125,7 @@ fn set_up(data: &Path, input: &setup::Input, show: &dyn Fn(String)) {
         }
     }
     let started = std::time::Instant::now();
-    let english = crate::langs::install(data, "en", &|done| {
+    let english = langs::install(data, "en", &|done| {
         step("Downloading the English patch", done)
     });
     let english = match english {
@@ -215,4 +218,134 @@ impl ApplicationHandler<String> for Message {
     }
 
     fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, _: WindowEvent) {}
+}
+
+/// The launcher's page (`launcher/ui`, copied next to the app's binary) in a web view, until its Play starts the game
+#[derive(Default)]
+struct Launcher {
+    window: Option<Window>,
+    view: Option<wry::WebView>,
+    /// Scripts for the page, from the threads that answer its calls; only the main thread may run them
+    scripts: Option<mpsc::Receiver<String>>,
+}
+
+impl shin_window::Prelude<crate::app::App> for Launcher {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let window = event_loop
+            .create_window(Window::default_attributes())
+            .unwrap();
+        let ui = std::env::current_exe()
+            .ok()
+            .and_then(|exe| Some(exe.parent()?.join("ui")))
+            .unwrap_or_default();
+        let (send, scripts) = mpsc::channel();
+        let page = send.clone();
+        launcher::set_page(move |script| {
+            let _ = page.send(script);
+        });
+        let view = wry::WebViewBuilder::new()
+            .with_url("catbox://localhost/index.html")
+            .with_initialization_script(launcher::BRIDGE)
+            .with_custom_protocol("catbox".into(), move |_, request| {
+                serve(&ui, request.uri().path())
+            })
+            .with_ipc_handler(move |request| {
+                // commands take seconds (a download, the setup): never on the main thread
+                let send = send.clone();
+                std::thread::spawn(move || {
+                    let _ = send.send(launcher::call(request.body()));
+                });
+            })
+            .build(&window);
+        match view {
+            Ok(view) => self.view = Some(view),
+            Err(e) => error!("The launcher's page: {e}"),
+        }
+        self.scripts = Some(scripts);
+        self.window = Some(window);
+    }
+
+    fn window_event(&mut self, _: &ActiveEventLoop, _: WindowEvent) {}
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) -> Option<Cli> {
+        // shortcut: the answers are looked for every 30 ms; an event loop proxy would wake it only when one comes
+        event_loop.set_control_flow(ControlFlow::WaitUntil(
+            Instant::now() + Duration::from_millis(30),
+        ));
+        if let (Some(view), Some(scripts)) = (&self.view, &self.scripts) {
+            for script in scripts.try_iter() {
+                if let Err(e) = view.evaluate_script(&script) {
+                    warn!("A script for the launcher's page: {e}");
+                }
+            }
+        }
+        for request in launcher::take_requests() {
+            match request {
+                launcher::Request::Open(url) => open_url(&url),
+                launcher::Request::Play(args) => {
+                    let args = std::iter::once(OsString::from("shin")).chain(args);
+                    match Cli::try_parse_from(args) {
+                        Ok(cli) => {
+                            // the page and its window go before the game's
+                            self.view = None;
+                            self.window = None;
+                            event_loop.set_control_flow(ControlFlow::Wait);
+                            crate::prepare();
+                            return Some(cli);
+                        }
+                        Err(e) => error!("{e}"),
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+/// A file of the launcher's page
+fn serve(ui: &Path, path: &str) -> wry::http::Response<Cow<'static, [u8]>> {
+    let path = path.trim_start_matches('/');
+    let mime = match path.rsplit('.').next() {
+        Some("html") => "text/html",
+        Some("js") => "text/javascript",
+        Some("css") => "text/css",
+        Some("woff2") => "font/woff2",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        _ => "text/plain",
+    };
+    // the page's own files only
+    let file = (!path.split('/').any(|part| part == ".."))
+        .then(|| fs::read(ui.join(path)).ok())
+        .flatten();
+    let (status, body) = match file {
+        Some(body) => (200, body),
+        None => (404, Vec::new()),
+    };
+    wry::http::Response::builder()
+        .status(status)
+        .header("Content-Type", mime)
+        .body(Cow::Owned(body))
+        .unwrap()
+}
+
+/// A link from the launcher, in the browser
+fn open_url(url: &str) {
+    let (Some(mtm), Some(url)) = (
+        MainThreadMarker::new(),
+        NSURL::URLWithString(&NSString::from_str(url)),
+    ) else {
+        return;
+    };
+    // SAFETY: no options and no completion handler, as Apple's documentation allows
+    unsafe {
+        UIApplication::sharedApplication(mtm).openURL_options_completionHandler(
+            &url,
+            &NSDictionary::new(),
+            None,
+        );
+    }
 }

@@ -38,6 +38,8 @@ jobs:
           mkdir -p "$app"
           cp target/aarch64-apple-ios/release/shin "$app/OpenCatbox"
           cp ios/Info.plist "$app/"
+          # the launcher's page (shin/src/ios.rs serves it from here)
+          cp -R launcher/ui "$app/ui"
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "shin") | .version')
           plutil -replace CFBundleShortVersionString -string "$version" "$app/Info.plist"
           plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$app/Info.plist"

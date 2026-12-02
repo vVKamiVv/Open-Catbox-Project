@@ -10,7 +10,9 @@ const processApi = window.__TAURI__.process;
 
 // Android: no folders to pick or show, no window settings, updates are a new APK opened in the browser; the picker gives
 // content:// links, which the Rust side opens as files (content_path)
-const ANDROID = /Android/i.test(navigator.userAgent);
+// iOS: the launcher in the game's app (ios-bridge.js), laid out and limited as on Android
+const IOS = Boolean(window.__catbox?.ios);
+const ANDROID = /Android/i.test(navigator.userAgent) || IOS;
 if (ANDROID) {
   document.documentElement.classList.add("android");
   // an app, not a page: no long-press menu (text fields keep theirs)
@@ -727,7 +729,8 @@ async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
   lastUpdateCheck = Date.now();
   if (manual) say(msg, "Checking…");
   try {
-    const update = ANDROID ? await newerRelease() : await updater.check();
+    // iOS: AltStore or SideStore update the app
+    const update = IOS ? null : ANDROID ? await newerRelease() : await updater.check();
     if (!update) {
       if (manual) say(msg, "You have the latest version.", "ok");
       return;

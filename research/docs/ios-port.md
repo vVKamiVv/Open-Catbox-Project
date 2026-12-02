@@ -32,9 +32,8 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
   (`ios/Info.plist`) show Documents in the Files app, so a data folder and a save set up on a PC are copied in by hand.
   Without `data/data.rom`, the app sets the game up itself from the player's dump put in the same folder: the
   largest `.nsp` as the base game, the next as the 1.0.3 update, `prod.keys` and `title.keys`. It runs the launcher's
-  own setup (`launcher/src/setup.rs` and `nx/`) and English patch download (`langs.rs`), compiled into the game by
-  path (`shin/src/lib.rs`) until the launcher itself comes, showing the progress, then asks to reopen the app (one
-  event loop per app: the game cannot start in it after). Without a dump either, it shows a short message saying what
+  own setup (`launcher/src/setup.rs` and `nx/`) and English patch download (`langs.rs`), from the launcher crate the
+  game depends on on iOS, showing the progress, then asks to reopen the app. Without a dump either, it shows a short message saying what
   to put there. If the English patch cannot be downloaded the game is in Japanese, and there is no retry yet.
 - The audio session's category is Playback, so the sound plays with the ring switch on silent.
 - The phone behaviour Android has applies to iOS too: the Switch's button prompts until a controller is used, the
@@ -53,11 +52,26 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
 
 ### 2. The launcher in the same app
 
-iOS gives an app one process, so the launcher (Tauri) and the game must share it. On Android the game runs in a
-process of its own and ends with `process::exit`; on iOS the launcher has to hand its window over to the game and get
-it back when the game ends, in one event loop (UIKit allows only one `UIApplicationMain`). This is the big job: Tauri
-on iOS owns the event loop (through `tao`, not winit), so either the game runs inside Tauri's loop or the launcher's
-screens are drawn by the game. To be decided once the game runs well alone.
+iOS gives an app one process and one event loop (UIKit allows only one `UIApplicationMain`), so the launcher and the
+game share both. Tauri on iOS owns the event loop itself (through `tao`), so the app does not use Tauri there: the
+game's winit loop shows the launcher's own page (`launcher/ui`) in a web view (`wry`, the web view Tauri uses), and
+the launcher's Rust commands run without Tauri.
+
+- **Phase A (done):** with `data/data.rom` present, `shin/src/ios.rs` opens on the launcher's page.
+  `shin-window`'s `run_window_after` runs a `Prelude` (the launcher) in the event loop until it gives the game's
+  command line, then starts the game there in its place. The page is served from `ui/` next to the app's binary
+  (copied in by CI) under `catbox://localhost/`. `launcher/ui/ios-bridge.js` stands in for `window.__TAURI__`:
+  `invoke` posts `{id, cmd, args}` to the app, which runs the command on a thread of its own
+  (`launcher/src/ios.rs`'s `call`) and answers with `window.__catbox.reply`; events (`emit`) go to
+  `window.__catbox.event`. The commands are `lib.rs`'s own: on iOS its `tauri` is a small stand-in
+  (`ios_tauri.rs`), and `launcher/Cargo.toml` leaves Tauri and its plugins out. Dialogs are boxes drawn by the page
+  (the web view shows no `confirm`), links open in Safari, and AltStore or SideStore update the app, so the launcher's
+  update check is off. Not there yet: picking files and folders (the Files app shows the app's folder instead), and
+  revealing a file. Play starts the game; the launcher does not come back until the app is reopened.
+- **Phase B:** back to the launcher when the game ends. The game keeps state that lives once per process: the
+  `OnceLock`s for the executable, script patches and texts (`asset/executable.rs`, `script_patches.rs`, `texts.rs`),
+  the prompts' atlas (`ui/prompts.rs`) and the task pools (`shin_tasks::create_task_pools`, a global rayon pool).
+  These have to be reset or kept for a second game in the same process.
 
 ### 3. Controllers
 
@@ -103,4 +117,6 @@ The log of the last run is `logs/shin.log` in the same folder.
 
 ## Status
 
-Milestone 1 is written and built by CI, but not yet tried on a phone.
+The game runs on an iPhone, at 60 frames a second, set up on the phone from the player's NSPs and keys, and
+installs and updates through the AltStore source. The launcher in the same app (phase A) is written and built by CI,
+but not yet tried on a phone.
