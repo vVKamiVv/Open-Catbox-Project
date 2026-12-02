@@ -24,6 +24,12 @@ on:
         description: Release tag to build for and upload to (e.g. v0.7.0); empty builds the branch as an artifact only
         required: false
 
+# a newer push to ios cancels the build before it, which would otherwise upload after it and replace the newer IPA
+# and source; each release tag is its own group
+concurrency:
+  group: ios-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 env:
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
   CARGO_PROFILE_RELEASE_DEBUG: "false"
