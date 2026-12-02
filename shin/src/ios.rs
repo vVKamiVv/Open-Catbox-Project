@@ -6,6 +6,7 @@
 //! launcher's setup and English patch download (`launcher/src/setup.rs`, `langs.rs`). A screenshot is shared with the
 //! system's share sheet ([`share`]).
 
+pub mod haptics;
 mod picker;
 mod share;
 

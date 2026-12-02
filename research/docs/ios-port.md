@@ -81,6 +81,9 @@ the launcher's Rust commands run without Tauri.
   button prompts' atlas and key names (`ui/prompts.rs`) are made again with the new device, and the deadlock check and
   task pools (`lib.rs`'s `prepare`) start once. winit on iOS has no window teardown, so a window is hidden before it is
   dropped.
+- **On phones** (Android too), the music player is its own tab, Music, instead of the panel beside Play: a phone's
+  screen is too small for both. `app.js` moves the panel into the tab; in landscape the player's controls and the
+  track list sit side by side.
 
 ### 3. Controllers
 
@@ -88,8 +91,14 @@ Through the GameController framework (`shin-input/src/ios.rs`): gilrs has no iOS
 extended gamepad profile is read once a frame and fused into the same pad state Android's controller fills. Apple
 names the face buttons by position as gilrs does, so they map through `GamepadButton::from_gilrs` and the "confirm
 with the bottom button" setting applies as on other platforms. A pad pressed or pushed past halfway becomes the device
-the button prompts follow, its maker from `vendorName` and `productCategory`. Written and built by CI, not yet tried
-with a controller on a phone.
+the button prompts follow, its maker from `vendorName` and `productCategory`.
+
+### Haptics
+
+While playing by touch, the game's menu sounds (`audio/sys_se.rs`'s `play_sys_se`) come with a tap
+(`shin/src/ios/haptics.rs`): a selection tick for moving between items and turning pages, a light tap for choosing, a
+soft one for going back, and the error buzz. None while a controller is in use. The Advanced tab's Vibration (iOS
+only) turns them off. Written and built by CI, not yet felt on a phone.
 
 ### 4. Releases
 
@@ -142,5 +151,5 @@ The log of the last run is `logs/shin.log` in the same folder.
 The game runs on an iPhone, at 60 frames a second, set up on the phone from the player's NSPs and keys, and
 installs through the AltStore source (on some networks GitHub's release downloads crawl; downloading the IPA in Safari
 and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone, fits its screen, and comes
-back after the game (phases A and B), and picks files with the system's picker. Sharing a screenshot is written and
-built by CI, not yet tried on a phone.
+back after the game (phases A and B), picks files with the system's picker, shares screenshots, opens folders in Files
+and plays with controllers.

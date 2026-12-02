@@ -86,6 +86,8 @@ pub struct PortSettings {
     pub black_bars: bool,
     /// Android: quick save, quick load and screenshot are offered in the bars while playing
     pub quick_buttons: bool,
+    /// iOS: a tap felt with each menu sound while playing by touch (`ios/haptics.rs`)
+    pub haptics: bool,
 }
 
 impl PortSettings {
@@ -109,6 +111,7 @@ impl PortSettings {
         resolution: 0,
         black_bars: false,
         quick_buttons: true,
+        haptics: true,
     };
 
     /// What the window is asked for
