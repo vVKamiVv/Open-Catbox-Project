@@ -25,16 +25,6 @@
 	<array>
 		<string>iPhoneOS</string>
 	</array>
-	<key>CFBundleIcons</key>
-	<dict>
-		<key>CFBundlePrimaryIcon</key>
-		<dict>
-			<key>CFBundleIconFiles</key>
-			<array>
-				<string>AppIcon60x60</string>
-			</array>
-		</dict>
-	</dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>
@@ -49,9 +39,15 @@
 		<string>arm64</string>
 		<string>metal</string>
 	</array>
-	<!-- without a launch screen iOS runs the app in an old phone's small screen -->
+	<!-- without a launch screen iOS runs the app in an old phone's small screen; the logo on the launcher's background.
+	     The icons (CFBundleIcons) come from Assets.xcassets, compiled with it by .github/workflows/ios.yml -->
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+	</dict>
 	<key>UIRequiresFullScreen</key>
 	<true/>
 	<!-- without it iPhones hold the game to 60 fps, whatever the Frame rate setting's 90 and 120 ask -->
@@ -69,15 +65,45 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<!-- the app's Documents in the Files app (On My iPhone > Open Catbox): the data folder and saves are copied there -->
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To save the screenshots you share to Photos.</string>
 	<!-- moving a save by code finds the other device on the local network -->
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>To send or receive a save with another device on your network.</string>
+	<!-- the music plays on when the phone is locked or another app is in front (shin/src/ios/now_playing.rs) -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- the app's Documents in the Files app (On My iPhone > Open Catbox): the data folder and saves are copied there -->
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<!-- "Open in Open Catbox" from Files, Messages, Mail or AirDrop (launcher/ui/app.js's openFiles): a mod's .zip,
+	     or a save, SAVEDATA, which has no extension; never the default app for either -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Mod</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.zip-archive</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Save</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

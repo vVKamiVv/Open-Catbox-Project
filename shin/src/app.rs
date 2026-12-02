@@ -414,7 +414,14 @@ impl ShinApp for App {
     }
 
     fn display(&self) -> Option<DisplaySettings> {
-        Some(port_settings::get().display())
+        #[allow(unused_mut)]
+        let mut display = port_settings::get().display();
+        // iOS: Low Power Mode holds the game to 30 frames a second, as the system's own apps slow down
+        #[cfg(target_os = "ios")]
+        if crate::ios::low_power_mode() {
+            display.frame_cap = Some(display.frame_cap.map_or(30, |cap| cap.min(30)));
+        }
+        Some(display)
     }
 
     /// The game sends itself no custom events
@@ -749,21 +756,36 @@ impl ShinApp for App {
         }
     }
 
-    /// Android: to the background, where the system may end the app without warning, so the save is written as on
+    /// Phones: to the background, where the system may end the app without warning, so the save is written as on
     /// closing; the sound is silenced until it returns
     fn suspended(&mut self) {
         self.write_save();
-        // the Advanced tab's "Sound in the background" (Android; iOS hides it) keeps it playing
-        if cfg!(target_os = "android") && crate::port_settings::get().background_sound {
+        // the Advanced tab's "Sound in the background" (phones) keeps it playing
+        if cfg!(any(target_os = "android", target_os = "ios"))
+            && crate::port_settings::get().background_sound
+        {
             info!("In the background: the sound keeps playing");
         } else {
+            // iOS: paused, as a running output, even a silent one, would keep the app awake in the background
+            #[cfg(target_os = "ios")]
+            {
+                shin_audio::pause_output(true);
+                crate::ios::now_playing::set_playing(false);
+            }
+            #[cfg(not(target_os = "ios"))]
             self.audio_manager.set_muted(true);
-            info!("In the background: the sound is muted");
+            info!("In the background: the sound is off");
         }
     }
 
     fn resumed(&mut self) {
         self.audio_manager.set_muted(false);
+        // also after the lock screen's pause, or a call that stopped it
+        #[cfg(target_os = "ios")]
+        {
+            shin_audio::pause_output(false);
+            crate::ios::now_playing::set_playing(true);
+        }
     }
 
     #[tracing::instrument(skip_all)]

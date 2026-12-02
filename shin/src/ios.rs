@@ -4,9 +4,10 @@
 //! (`shin_window::end_game`). Without game data, the launcher shows its setup, whose files are picked with the
 //! system's document picker ([`picker`]); NSPs and keys already put in Documents are set up at once instead, with the
 //! launcher's setup and English patch download (`launcher/src/setup.rs`, `langs.rs`). A screenshot is shared with the
-//! system's share sheet ([`share`]).
+//! system's share sheet ([`share`]). The music plays on in the background, shown on the lock screen ([`now_playing`]).
 
 pub mod haptics;
+pub mod now_playing;
 mod picker;
 mod share;
 
@@ -160,6 +161,11 @@ fn start_audio_session() {
     }
 }
 
+/// Settings > Battery > Low Power Mode is on
+pub fn low_power_mode() -> bool {
+    objc2_foundation::NSProcessInfo::processInfo().isLowPowerModeEnabled()
+}
+
 /// The Advanced tab's "Keep screen on"; called on the main thread, where the game runs
 pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
     if let Some(mtm) = MainThreadMarker::new() {
@@ -288,10 +294,13 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
         if let Some(mtm) = MainThreadMarker::new() {
             UIApplication::sharedApplication(mtm).setIdleTimerDisabled(false);
         }
+        now_playing::for_launcher(self.send.clone());
         let send = self.send.clone();
         let view = wry::WebViewBuilder::new()
             .with_url("catbox://localhost/index.html")
             .with_initialization_script(launcher::BRIDGE)
+            // the music player's <audio> element starts after the tap, once its track is loaded (`music.js`)
+            .with_autoplay(true)
             .with_custom_protocol("catbox".into(), move |_, request| {
                 serve(&ui, request.uri().path())
             })
@@ -324,6 +333,10 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                 }
             }
         }
+        let opened = winit::platform::ios::take_opened_files();
+        if !opened.is_empty() {
+            launcher::opened(opened);
+        }
         for request in launcher::take_requests() {
             match request {
                 launcher::Request::Open(url) => open_url(&url),
@@ -333,6 +346,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                         share::image(mtm, controller, &picture.to_string_lossy());
                     }
                 }
+                launcher::Request::NowPlaying(track) => now_playing::show_launcher_track(track),
                 launcher::Request::Play(args) => {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {
@@ -349,6 +363,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                                 window.set_visible(false);
                             }
                             event_loop.set_control_flow(ControlFlow::Wait);
+                            now_playing::for_game();
                             crate::prepare();
                             return Some(cli);
                         }

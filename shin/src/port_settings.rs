@@ -78,7 +78,7 @@ pub struct PortSettings {
     pub keep_screen_on: bool,
     /// Android: the status bar (clock, battery) is shown while playing
     pub status_bar: bool,
-    /// Android: music and voices keep playing while another app is in front
+    /// Phones: music and voices keep playing while another app is in front or the phone is locked
     pub background_sound: bool,
     /// Android: the canvas's height at most (one of [`RESOLUTIONS`]); 0 for the screen's own
     pub resolution: u32,
