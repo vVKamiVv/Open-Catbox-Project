@@ -63,6 +63,9 @@ impl AudioManager {
 /// waits forever on a voice or a sound effect
 pub enum OutputBackend {
     Cpal(CpalBackend),
+    /// iOS: one that can be paused (`ios_output.rs`)
+    #[cfg(target_os = "ios")]
+    Ios(crate::ios_output::Output),
     Silent {
         sample_rate: u32,
         stop: Arc<AtomicBool>,
@@ -76,6 +79,10 @@ impl Backend for OutputBackend {
     type Error = cpal::Error;
 
     fn setup((): ()) -> Result<(Self, u32), Self::Error> {
+        #[cfg(target_os = "ios")]
+        if let Some((output, sample_rate)) = crate::ios_output::Output::setup() {
+            return Ok((Self::Ios(output), sample_rate));
+        }
         match CpalBackend::setup(Default::default()) {
             Ok((backend, sample_rate)) => Ok((Self::Cpal(backend), sample_rate)),
             Err(e) => {
@@ -93,6 +100,11 @@ impl Backend for OutputBackend {
     fn start(&mut self, mut renderer: Renderer) -> Result<(), Self::Error> {
         match self {
             Self::Cpal(backend) => backend.start(renderer),
+            #[cfg(target_os = "ios")]
+            Self::Ios(output) => {
+                output.start(renderer);
+                Ok(())
+            }
             Self::Silent { sample_rate, stop } => {
                 let (sample_rate, stop) = (*sample_rate as f64, stop.clone());
                 std::thread::Builder::new()

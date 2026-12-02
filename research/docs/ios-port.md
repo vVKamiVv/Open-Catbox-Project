@@ -100,6 +100,23 @@ While playing by touch, the game's menu sounds (`audio/sys_se.rs`'s `play_sys_se
 soft one for going back, and the error buzz. None while a controller is in use. The Advanced tab's Vibration (iOS
 only) turns them off.
 
+### Music in the background
+
+The app may play on in the background (`UIBackgroundModes` `audio`), and the lock screen and Control Center show
+the track playing, with its buttons (`shin/src/ios/now_playing.rs`, Apple's MediaPlayer framework):
+
+- **The launcher's player** keeps playing (Web Audio in the web view). `music.js` tells the app the track, whether
+  it plays, how far in and how long it plays (`now_playing`); play, pause, next and previous press the player's own
+  buttons (`window.__catboxMedia`).
+- **The game:** with the Advanced tab's "Sound in the background" on (phones; off by default), its sound plays on and
+  the lock screen shows the BGM's title (`audio/bgm_player.rs`), with play and pause. Off, the sound is paused there.
+  Paused, not muted: iOS keeps an app with background audio awake while its output runs, even silent, so the iOS
+  output is shin-audio's own (`ios_output.rs`, otherwise as kira's cpal backend, whose stream cannot be paused).
+  Coming back to the app starts it again, also after a pause from the lock screen.
+
+No artwork yet: objc2-media-player binds `MPMediaItemArtwork`'s initializer for macOS only. Written and built by CI,
+not yet tried on a phone.
+
 ### 4. Releases
 
 `.github/workflows/ios.yml` keeps two AltStore/SideStore sources, each a JSON file listing one build:

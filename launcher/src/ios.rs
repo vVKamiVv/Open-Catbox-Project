@@ -3,8 +3,8 @@
 //! [`call`] on a thread of its own. The commands are `lib.rs`'s own, built without Tauri through `ios_tauri.rs`;
 //! installing and updating the launcher are not among them (AltStore or SideStore install the app).
 //!
-//! What only the app can do on its main thread, starting the game, opening a link and showing the document picker or
-//! the share sheet, waits in [`take_requests`].
+//! What only the app can do on its main thread, starting the game, opening a link, showing the document picker or
+//! the share sheet and showing the music player's track on the lock screen, waits in [`take_requests`].
 
 use std::ffi::OsString;
 use std::future::Future;
@@ -36,6 +36,19 @@ pub enum Request {
     },
     /// Show the share sheet for this picture
     Share(PathBuf),
+    /// Show the music player's track on the lock screen, or none
+    NowPlaying(Option<NowPlaying>),
+}
+
+/// The track the music player plays (`ui/music.js`'s `showNowPlaying`)
+#[derive(Debug, serde::Deserialize)]
+pub struct NowPlaying {
+    pub title: String,
+    pub playing: bool,
+    /// Seconds played, through its loops
+    pub at: f64,
+    /// How long it plays; none while it repeats
+    pub length: Option<f64>,
 }
 
 static REQUESTS: Mutex<Vec<Request>> = Mutex::new(Vec::new());
@@ -136,6 +149,11 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             json(())
         }
         "app_version" => json(env!("CARGO_PKG_VERSION")),
+        "now_playing" => {
+            let track = arg(a, "track")?;
+            REQUESTS.lock().unwrap().push(Request::NowPlaying(track));
+            json(())
+        }
         // the page's dialog.open and dialog.save (`ui/ios-bridge.js`); this call's own thread waits for the player
         "pick" => {
             let (answer, picked) = mpsc::channel();

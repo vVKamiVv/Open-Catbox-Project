@@ -4,9 +4,10 @@
 //! (`shin_window::end_game`). Without game data, the launcher shows its setup, whose files are picked with the
 //! system's document picker ([`picker`]); NSPs and keys already put in Documents are set up at once instead, with the
 //! launcher's setup and English patch download (`launcher/src/setup.rs`, `langs.rs`). A screenshot is shared with the
-//! system's share sheet ([`share`]).
+//! system's share sheet ([`share`]). The music plays on in the background, shown on the lock screen ([`now_playing`]).
 
 pub mod haptics;
+pub mod now_playing;
 mod picker;
 mod share;
 
@@ -288,6 +289,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
         if let Some(mtm) = MainThreadMarker::new() {
             UIApplication::sharedApplication(mtm).setIdleTimerDisabled(false);
         }
+        now_playing::for_launcher(self.send.clone());
         let send = self.send.clone();
         let view = wry::WebViewBuilder::new()
             .with_url("catbox://localhost/index.html")
@@ -333,6 +335,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                         share::image(mtm, controller, &picture.to_string_lossy());
                     }
                 }
+                launcher::Request::NowPlaying(track) => now_playing::show(track),
                 launcher::Request::Play(args) => {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {
@@ -349,6 +352,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                                 window.set_visible(false);
                             }
                             event_loop.set_control_flow(ControlFlow::Wait);
+                            now_playing::for_game();
                             crate::prepare();
                             return Some(cli);
                         }

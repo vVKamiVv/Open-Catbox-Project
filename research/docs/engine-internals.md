@@ -1253,8 +1253,9 @@ and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 
 scaled up to the screen by the supersampling pass. **Keep screen on** (on by default) sets the window flag
 `KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery. Both go through
 `GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
-with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
-another app is in front (`App::suspended`; the log says whether the sound was muted or kept playing). **Borders**
+with the window ending below the bar. **Sound in the background** (off by default; on iOS too) keeps the sound
+playing when another app is in front or the phone is locked (`App::suspended`; the log says whether the sound was
+turned off or kept playing; iOS pauses its output instead of muting it, see `research/docs/ios-port.md`). **Borders**
 (Art by default, or Black: `black_bars`) and **Quick buttons** (Show by default, or Hide: `quick_buttons`) are
 described with the canvas and the touch buttons below; both apply at once. Code: `shin/src/android.rs`
 (`apply_settings`).

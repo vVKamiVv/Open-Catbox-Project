@@ -20,6 +20,10 @@ ringbuf = "0.4.1"
 
 parking_lot = { workspace = true }
 
+# iOS: a sound output that can be paused (`ios_output.rs`); kira's own cpal
+[target.'cfg(target_os = "ios")'.dependencies]
+cpal = "0.15"
+
 [lints]
 workspace = true
 
