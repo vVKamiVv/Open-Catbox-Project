@@ -204,6 +204,10 @@ impl PictureBox {
 
         let unlocked: usize = items.iter().map(Item::unlocked_count).sum();
         let total: usize = items.iter().map(|item| item.pictures.len()).sum();
+        // the PS4's trophy 30 (`0x71000479a8`; port-only, see `crate::achievements`)
+        if unlocked == total {
+            crate::achievements::trophy(30);
+        }
         let rate = unlocked * 1000 / total.max(1);
         let rate = if rate < 1000 {
             format!("{}.{}", rate / 10, rate % 10)

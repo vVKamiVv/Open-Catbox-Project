@@ -67,7 +67,7 @@ its Accuracy section gives the port's measured likeness to the original.
 
 | Area | Original | shin | Missing or stubbed in shin |
 |---|---|---|---|
-| Script commands | 61 | all 49 that Umineko uses | SHOWCHARS (1 use, Episode 5) opens the Characters screen and waits for it, as the original; compared with Eden. TROPHY does nothing, as on the Switch. The commands Umineko never uses (TRANSSET, TRANSWAIT, VOICESTOP, BGMWAIT, MSGSYNC, LAYERSWAP, MASKUNLOAD, RESUME, RESUMESET) finish at once. SYSCALL 0 slides the touch buttons out and turns skip and auto off, as the original |
+| Script commands | 61 | all 49 that Umineko uses | SHOWCHARS (1 use, Episode 5) opens the Characters screen and waits for it, as the original; compared with Eden. TROPHY does nothing visible, as on the Switch; started by RecompLauncher it reports the PS4 trophy as an achievement ([achievements.md](achievements.md)). The commands Umineko never uses (TRANSSET, TRANSWAIT, VOICESTOP, BGMWAIT, MSGSYNC, LAYERSWAP, MASKUNLOAD, RESUME, RESUMESET) finish at once. SYSCALL 0 slides the touch buttons out and turns skip and auto off, as the original |
 | Layer types | 10 | 7, all that Umineko loads | Animation (4), Effect (5), FocusLine (7), none used by Umineko. Quiz (9) has all four minigames (§13); the culprit game's texts come from the player's executable (§3) |
 | Wipers | 11 | 5, all that Umineko uses (Whirl and Glass compared with the original, §7) | Ripple, Scanline, Scroll, Turn, Wave, Zoom (none used by Umineko) |
 | Systems | all menus and modes | all: adventure screen, saving and loading (§14), every scene and menu (§15), voices (§16), touch gestures and the touch effect (§17) | – |
@@ -1301,6 +1301,12 @@ game started, and a "Github" button to the repository, which Discord shows to ot
 over Discord's local IPC socket (`\\.\pipe\discord-ipc-N`; `discord-ipc-N` in `$XDG_RUNTIME_DIR` or the temporary
 folder, also Flatpak's and Snap's, elsewhere), and tries again every 15 seconds when Discord is not running. Off
 (`discord: false`) clears the status. Shown as the Discord application in `CLIENT_ID`, with its art asset `logo`.
+
+**RecompLauncher achievements.** Started by RecompLauncher (`RL_SESSION` set), the game reports the PS4 version's
+trophies as achievement events, loaded saves, and the options that make unlocks Casual (mods, debugging options, the
+scenario select's "Unlock all"), and sends the Discord status's text as "now playing" whatever the Discord setting
+(`shin/src/achievements.rs`; the protocol, the call sites and the proposed list are in
+[achievements.md](achievements.md)). Without RecompLauncher nothing is sent.
 
 **Bindings.** Every `AppAction` reads a list of inputs (`shin/src/bindings.rs`; `AppAction::lower` goes through
 it): keys by winit's names (`KeyS`, `F5`, `Space`), `MouseRight`/`MouseMiddle`/`WheelUp`/`WheelDown` (the left

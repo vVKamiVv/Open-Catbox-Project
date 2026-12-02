@@ -583,6 +583,7 @@ impl ScenarioSelect {
                     (false, (1, _)) => self.state = State::Active,
                     // `0x71000e3050`: progress 24 and the first 25 pieces at least "new"; the screen is rebuilt
                     (true, (1, 0)) => {
+                        crate::achievements::casual("unlock_all");
                         let persist = &mut self.global.persist_data;
                         persist.set(0, 24);
                         for slot in 1..=25 {

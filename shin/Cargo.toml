@@ -83,6 +83,12 @@ parking_lot = { workspace = true }
 
 replace_with = { workspace = true }
 
+# on Windows: RecompLauncher's pipe, read without waiting (`achievements.rs`), and its test's pipe server
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Pipes"] }
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO"] }
+
 # on Android: the log file (`android.rs`)
 [target.'cfg(target_os = "android")'.dependencies]
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }

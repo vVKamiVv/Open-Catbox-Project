@@ -91,7 +91,7 @@ low / none. Fix: S < 1 h, M < 1 day, L more.
 | `GestureRecognizer::Listener`, `ADV::OnTap` | `shin/src/ui/gesture.rs`, `shin/src/adv/mod.rs`, `shin/src/adv/touch_buttons.rs` | matches | Taps, drags and flicks with the mouse as one finger; the ADV's flicks and touch buttons are in | none | - |
 | `TouchEffect` (vtable `0x7100224e58`, update `0x7100115d70`, v17) | `shin/src/ui/touch_effect.rs` | matches | Ripples and drag stars over every scene, gated by v17 | none | - |
 | `SystemEventDelegate` | `shin-window` focus handling | n/a | Suspend/resume on Switch | none | - |
-| `Trophy::Installer`, TROPHY | `shin/src/adv/command/trophy.rs` | matches | The Switch build does nothing either (`0x71001171f0`); a no-op | none | - |
+| `Trophy::Installer`, TROPHY | `shin/src/adv/command/trophy.rs` | matches | The Switch build does nothing either (`0x71001171f0`); nothing visible. Port-only: started by RecompLauncher, the trophy (and the galleries' 30 to 32) is reported as an achievement ([achievements.md](../achievements.md)) | none | - |
 | `ScenarioSelectBridge` + `CreateScenarioSelectBridge(int)` | `shin/src/scenario_select.rs` `Bridge` | matches | The door-opening transition that starts an ADV for a scenario id | none | - |
 
 ### 1b. Menus and modes (60 RTTI classes; grouped with their `First`/`Viewer` helpers)

@@ -137,6 +137,10 @@ impl MovieBox {
             })
             .collect::<Vec<_>>();
         let unlocked = items.iter().filter(|item| item.unlocked).count();
+        // the PS4's trophy 32 (`0x7100087ddc`; port-only, see `crate::achievements`)
+        if unlocked >= items.len() {
+            crate::achievements::trophy(32);
+        }
         let rate = unlocked * 1000 / items.len().max(1);
         let rate = if rate < 1000 {
             format!("{}.{}", rate / 10, rate % 10)

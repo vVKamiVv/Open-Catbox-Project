@@ -46,6 +46,13 @@ licence) and LibHac by Alex Barney, which document the NCA, PFS0, RomFS and BKTR
 `third_party/winit` is a copy of [winit](https://github.com/rust-windowing/winit) 0.30.9 by its contributors
 (Apache-2.0, its `LICENSE` kept beside it), with small changes for Android listed in its `PATCHED.md`.
 
+## Recomp Achievements
+
+The game reports achievements to [RecompLauncher](https://recomplauncher.com) over the channel described by
+[Recomp Achievements](https://github.com/elripalda/RecompAchievements) by Ripalda (`shin/src/achievements.rs`, our own
+Rust code; none of its library is included). Its license, the Recomp Achievements License 1.0, is in
+`third_party/recomp-achievements/LICENSE`.
+
 ## Fonts
 
 The port's own menu texts use [Gelasio](https://github.com/SorkinType/Gelasio) by Eben Sorkin and
