@@ -10,7 +10,7 @@ File references are as of v0.2.7. Android has its own plan: [android-port.md](an
 
 - Rendering is wgpu (`shin-render/src/init.rs:159`, all backends): Vulkan or OpenGL on Linux, Metal on macOS.
 - Audio is kira over cpal (ALSA on Linux, which reaches PulseAudio and PipeWire; CoreAudio on macOS). Controllers are
-  gilrs. Windowing is winit, sized in logical pixels with the scale factor passed through (`shin-window/src/lib.rs`).
+  SDL3, built from source with the game (CMake needed; on Linux `libudev-dev` for hot-plugging). Windowing is winit, sized in logical pixels with the scale factor passed through (`shin-window/src/lib.rs`).
 - Files: positional reads have a Unix implementation (`shin-primitives/src/stateless_reader/sys/unix.rs`); data,
   saves and exports use `dirs_next` (`~/.local/share/shin`, `~/Library/Application Support/shin`).
 - The Pages workflow already type-checks every `shin-*` crate on Ubuntu (`cargo doc`), so the code compiles there.
@@ -92,8 +92,8 @@ it anyway. Linux needs nothing like this.
 
 ## Risks
 
-- **Controllers on Linux:** gilrs reads `/dev/input`, which needs the player in the `input` group or a udev rule on
-  some distros. The Switch Pro Controller over Bluetooth maps differently on macOS.
+- **Controllers on Linux:** SDL reads `/dev/input` (and `/dev/hidraw` for its own PlayStation and Switch drivers),
+  which may need the player in the `input` group or a udev rule on some distros (Steam's rules cover most pads).
 - **Wayland:** window placement and exclusive fullscreen are not available. Borderless fullscreen works.
 - **GPU drivers:** old OpenGL-only Linux machines fall back to wgpu's GL backend, which is the least tested path.
 - **Testing:** CI can build and run the unit tests on both, but playing them through needs real Linux and macOS

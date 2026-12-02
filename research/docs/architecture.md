@@ -16,7 +16,7 @@ original engine's behaviour is in [engine-internals.md](engine-internals.md); th
 | `shin-render-shader-types` | Uniform, vertex, buffer and texture types shared by Rust and the shaders, and `RenderClone` (deep copies that duplicate GPU buffers and textures, used to copy layers) |
 | `shin-audio` | Audio over kira (cpal output; on iOS an output of its own that can be paused, `ios_output.rs`): NXA streams with loop points, volume/pan/stop tweens, the original's linear pan balance, the wait status bits, and each stream's peak level for lip-sync |
 | `shin-video` | Movies: MP4 demuxing, AAC through symphonia, H.264 through each system's own decoder (Media Foundation on Windows, GStreamer on Linux, VideoToolbox on macOS and iOS, MediaCodec on Android), an ffmpeg pipe when that cannot start (not on Android or iOS), else no movies; frames uploaded as NV12 textures |
-| `shin-input` | Raw input (winit keyboard, mouse and touch, gilrs gamepads; on Android, controllers through the patched winit and their names from `InputDevice`; on iOS, through GameController, `ios.rs`), per-action states (held, clicked, repeats), the pointer on the 1920x1080 canvas with a two-finger pinch, the "Confirm button" swap |
+| `shin-input` | Raw input (winit keyboard, mouse and touch; on Windows, Linux and macOS gamepads through SDL3, `sdl.rs`, ignored while the window is out of focus; on Android, controllers through the patched winit and their names from `InputDevice`; on iOS, through GameController, `ios.rs`), per-action states (held, clicked, repeats), the pointer on the 1920x1080 canvas with a two-finger pinch, the "Confirm button" swap |
 | `shin-window` | The winit event loop and wgpu setup, the `ShinApp` trait the game implements, the frame loop (frame cap, update, render, supersampling, present), display settings, tracing; on Android, going to the background and back, and the canvas in the content area; on iOS, the launcher run in the same event loop before and after the game (`Prelude`, `run_window_after`, `end_game`) |
 | `shin-tasks` | The thread pools: a rayon compute pool and an async I/O executor (`compute::spawn`, `async_io::spawn`, `block_on`) |
 | `shin-primitives` | Small shared pieces: bit readers and writers, colours, `Exclusive`, a stateless (positional) file reader, frame ids |
@@ -60,7 +60,7 @@ scenes but tasks: windows in a scene's task pool, the top one taking the input (
 
 1. **Pace.** With a frame cap, sleep until the next frame is due. The time since the last frame is the frame's
    `elapsed`.
-2. **Input.** The winit events gathered since the last frame and the gamepad events polled from gilrs become a
+2. **Input.** The winit events gathered since the last frame and the gamepad events polled from SDL become a
    `RawInputState`. `App::filter_input` records held keys for the Controls screen, notes the device for the button
    prompts and lets the `--dev` overlay take the clicks it wants. The bindings lower the raw state to `AppAction`s
    (`bindings.rs`), whose held/clicked state is tracked over time (`shin-input`), and the mouse becomes a `Pointer` in
