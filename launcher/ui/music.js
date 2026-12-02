@@ -172,6 +172,36 @@ function renderTracks() {
   $("#music-shuffle").classList.toggle("on", shuffleOn());
   $("#music-shuffle").title = shuffleOn() ? "Shuffle: on" : "Shuffle: off";
   renderPosition();
+  showNowPlaying();
+}
+
+// iOS: the lock screen and Control Center show the playing track (shin/src/ios/now_playing.rs), told again when it
+// changes, pauses, resumes or moves; at: seconds played, through its loops; length: how long it plays, none while
+// repeating it
+let nowPlaying = "";
+function showNowPlaying() {
+  if (!IOS) return;
+  const track = music.source ? music.tracks[music.index] : null;
+  const key = track ? [track.file, music.paused, music.startedAt, music.offset].join() : "";
+  if (key === nowPlaying) return;
+  nowPlaying = key;
+  invoke("now_playing", {
+    track: track && {
+      title: track.title,
+      playing: !music.paused,
+      at: music.offset + music.ctx.currentTime - music.startedAt,
+      length: music.ends === null ? null : music.ends - music.startedAt + music.offset,
+    },
+  }).catch(() => {});
+}
+// and their buttons work the player's own
+if (IOS) {
+  window.__catboxMedia = (command) => {
+    if (command === "next") return $("#music-next").click();
+    if (command === "previous") return $("#music-prev").click();
+    const playing = Boolean(music.source) && !music.paused;
+    if (command === "toggle" || (command === "play") !== playing) $("#music-toggle").click();
+  };
 }
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

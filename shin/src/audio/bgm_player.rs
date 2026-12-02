@@ -66,7 +66,7 @@ impl BgmPlayer {
         &mut self,
         id: BgmId,
         bgm: Arc<AudioFile>,
-        _display_name: &str,
+        #[cfg_attr(not(target_os = "ios"), allow(unused_variables))] display_name: &str,
         repeat: bool,
         volume: Volume,
         fade_in: Tween,
@@ -80,6 +80,9 @@ impl BgmPlayer {
             }
         }
         self.current_id = Some(id);
+        // iOS: its title on the lock screen
+        #[cfg(target_os = "ios")]
+        crate::ios::now_playing::game_track(Some(display_name));
 
         let loop_start = repeat.then_some(bgm.info().loop_start);
         let kira_data = AudioData::from_audio_file(bgm, AudioSettings {
@@ -123,6 +126,8 @@ impl BgmPlayer {
 
     pub fn stop(&mut self, fade_out: Tween) {
         self.current_id = None;
+        #[cfg(target_os = "ios")]
+        crate::ios::now_playing::game_track(None);
         if let Some(mut handle) = self.current_bgm.take() {
             let _ = handle.stop(at_least_4_frames(fade_out));
         } else {
