@@ -112,10 +112,10 @@ the track playing, with its buttons (`shin/src/ios/now_playing.rs`, Apple's Medi
   only while a track plays; the web view starts it without a tap (`with_autoplay`), as it starts once the track is
   loaded. `music.js` tells the app the track, whether it plays, how far in and how long it plays (`now_playing`);
   play, pause, next and previous press the player's own buttons (`window.__catboxMedia`). The page also describes the
-  track through the Media Session API, in case the web view shows its `<audio>` element there itself. The lock
-  screen may not show the launcher's player: the music plays in the web view's process, and iOS gives that player to
-  an app that plays itself. Playing silence through the app's own output to get it stopped the web view's audio (the
-  player's clock stuck at 0:00), so the app no longer does.
+  track through the Media Session API. Tried on a phone: the music plays, also locked, and the lock screen shows the
+  launcher's player with its buttons. The app once also played silence through its own output, to be sure iOS gave
+  it that player; starting that output stopped the web view's audio (the player's clock stuck at 0:00), and the lock
+  screen shows the player without it.
 - **The game:** with the Advanced tab's "Sound in the background" on (phones; off by default), its sound plays on and
   the lock screen shows the BGM's title (`audio/bgm_player.rs`), with play and pause. Off, the sound is paused there.
   Paused, not muted: iOS keeps an app with background audio awake while its output runs, even silent, so the iOS

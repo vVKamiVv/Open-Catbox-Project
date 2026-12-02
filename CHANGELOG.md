@@ -4,6 +4,9 @@ What changed in each release.
 
 ## Unreleased
 
+- **iPhone and iPad:** the launcher's music plays again instead of sticking at 0:00, and the lock screen shows it
+  with its buttons.
+
 ## v1.0.1 — 2026-12-02
 
 - **Launcher:** the music player plays on phones, where it stayed silent: it now starts the sound with the tap itself.
