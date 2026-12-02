@@ -815,7 +815,7 @@ impl ShinApp for App {
 
     fn render_margins(&mut self, _context: RenderContext, pass: &mut RenderPass, margins: Margins) {
         // on Android the bars show the galleries' art, darkened, as if the screen went on past the canvas
-        if cfg!(any(target_os = "android", target_os = "ios")) {
+        if cfg!(any(target_os = "android", target_os = "ios")) && !port_settings::get().black_bars {
             let assets = &self.asset_server;
             let backdrop = self.backdrop.get_or_init(|| {
                 assets

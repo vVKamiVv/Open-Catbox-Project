@@ -53,6 +53,11 @@ everywhere, and it still fits on PC, where the tab holds more than window settin
 - **Resolution** (Full / 1080p / 720p): the size the game draws at before it is scaled to the screen. A tablet's
   2560 × 1600 screen costs battery and heat for little gain; 1080p is the game's own size. Built on the canvas the
   supersampling setting already uses, with a factor below 1.
+- **Borders** (Art / Black, Art by default; added later): Black draws the bars beside the canvas plain black
+  instead of the Music Box's background (`black_bars`).
+- **Quick buttons** (Hide / Show, Show by default; added later): Hide removes Quick save, Quick load and Screenshot
+  from the touch bar in the story (`quick_buttons`). The screens' own touch buttons (Back and the rest) stay, so
+  menus still work by touch.
 
 Not planned: vibration (the original has none) and anything that changes the game itself.
 
