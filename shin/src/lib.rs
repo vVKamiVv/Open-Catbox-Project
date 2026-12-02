@@ -4,7 +4,7 @@
 //! [`layer`] and [`wiper`] draw it; [`audio`], [`asset`] and [`savedata`] play, load and save; the title flow and the
 //! galleries have a module each; [`ui`] holds the shared gestures, button prompts, touch buttons and touch effect. The
 //! port-only parts are [`port_settings`] (the Config screen's Advanced tab), [`bindings`], [`export`], [`capture`],
-//! `discord` (the Discord status), `ui::touch_bar` and, on Android, `android`. The overall architecture is in
+//! `discord` (the Discord status), `achievements` (RecompLauncher's), `ui::touch_bar` and, on Android, `android`. The overall architecture is in
 //! `research/docs/architecture.md`, the original's behaviour in `research/docs/engine-internals.md`.
 //!
 //! [`run`] starts it: from `main.rs` on PC, from `android` (through the `shin-android` library) on Android.
@@ -16,6 +16,7 @@ extern crate self as shin;
 
 use tracing::error;
 
+mod achievements;
 #[expect(unused)]
 mod adv;
 #[cfg(target_os = "android")]
