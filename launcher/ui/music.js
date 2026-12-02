@@ -182,11 +182,6 @@ function lockedOutput() {
   const stream = music.ctx.createMediaStreamDestination();
   music.element = new Audio();
   music.element.srcObject = stream.stream;
-  // WebKit runs a context, and moves its clock, only while something reaches its speakers: a muted path there
-  const muted = music.ctx.createGain();
-  muted.gain.value = 0;
-  muted.connect(music.ctx.destination);
-  music.gain.connect(muted);
   return stream;
 }
 

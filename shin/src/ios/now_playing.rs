@@ -5,7 +5,6 @@
 //! `UIBackgroundModes` `audio` (`ios/Info.plist`).
 
 use std::{
-    cell::RefCell,
     ptr::NonNull,
     sync::{Mutex, Once, mpsc},
 };
@@ -40,29 +39,7 @@ pub fn for_launcher(page: mpsc::Sender<String>) {
 
 /// The game is open: its BGM is shown, with play and pause
 pub fn for_game() {
-    SILENCE.with_borrow_mut(|silence| *silence = None);
     start(Target::Game, false);
-}
-
-thread_local! {
-    /// While the launcher's player plays: an output of the app's own playing silence. The music plays in the web
-    /// view's process, and iOS gives the lock screen's player to an app that plays itself
-    static SILENCE: RefCell<Option<shin_audio::AudioManager>> = const { RefCell::new(None) };
-}
-
-/// The launcher's player's track (`launcher/ui/music.js`), or none
-pub fn show_launcher_track(track: Option<NowPlaying>) {
-    let playing = track.as_ref().is_some_and(|track| track.playing);
-    SILENCE.with_borrow_mut(|silence| {
-        if playing && silence.is_none() {
-            *silence = Some(shin_audio::AudioManager::new());
-        }
-        // stopped while nothing plays, so the app can sleep in the background
-        if silence.is_some() {
-            shin_audio::pause_output(!playing);
-        }
-    });
-    show(track);
 }
 
 fn start(target: Target, skips: bool) {
