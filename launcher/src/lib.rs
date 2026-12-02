@@ -13,6 +13,8 @@ mod mods;
 mod music;
 mod nx;
 mod progress;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod recomp;
 mod saves;
 mod screenshots;
 mod transfer;
@@ -87,7 +89,12 @@ struct Program {
     uninstall: bool,
     /// Started by an update that could not finish, with the reason.
     update_error: Option<String>,
+    /// Started by RecompLauncher, which installs, updates and removes it (see `recomp.rs`).
+    managed: bool,
 }
+
+/// The languages the game can be played in, in the order the launcher offers them
+const LANGUAGES: [&str; 3] = ["en", "enx", "ja"];
 
 #[derive(Serialize, Clone)]
 struct ProgressEvent {
@@ -173,15 +180,16 @@ fn get_state() -> State {
     let settings = load_settings();
     let data = data_dir(&settings);
     let home = home::get();
-    let languages = ["en", "enx", "ja"]
+    let languages = LANGUAGES
         .iter()
         .map(|id| (id.to_string(), langs::installed(&data, id)))
         .collect();
-    let installed = install::is_installed();
+    let managed = home.managed;
+    let installed = install::is_installed() && !managed;
     let mode = start_mode();
     let program = Program {
         installed,
-        can_install: install::SHIN.is_some(),
+        can_install: install::SHIN.is_some() && !managed,
         folder: if installed {
             exe_dir()
         } else {
@@ -192,6 +200,7 @@ fn get_state() -> State {
             install::Mode::UpdateFailed(e) => Some(e),
             _ => None,
         },
+        managed,
     };
     State {
         program,
@@ -244,6 +253,9 @@ async fn check_game_folder(app: AppHandle, folder: PathBuf) -> Result<bool, Stri
 /// Uses a checked game folder: copied into `<home>\data`, or as the data folder where it is.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<(), String> {
+    if !copy && home::get().managed {
+        return Err(RECOMP_DATA.into());
+    }
     not_while_playing()?;
     let home_data = home::get().dir.join("data");
     // the same folder written another way (letter case, a link) would be copied onto itself and emptied
@@ -333,6 +345,11 @@ async fn version_history(online: bool) -> history::History {
 
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn launch(lang: String) -> Result<u32, String> {
+    launch_with(lang, None)
+}
+
+/// `fullscreen`: for this start only, over the launcher's setting
+fn launch_with(lang: String, fullscreen: Option<bool>) -> Result<u32, String> {
     let mut settings = load_settings();
     let data = data_dir(&settings);
     if !data.join("data.rom").is_file() {
@@ -369,7 +386,7 @@ fn launch(lang: String) -> Result<u32, String> {
         "--screenshot-dir".into(),
         screenshots::dir(&home::get().dir).into(),
     ];
-    if settings.fullscreen {
+    if fullscreen.unwrap_or(settings.fullscreen) {
         args.push("--fullscreen".into());
     }
     for dir in mods::enabled(&data, &settings.mods) {
@@ -412,6 +429,16 @@ fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32
     let id = child.id();
     *GAME.lock().unwrap() = Some(child);
     Ok(id)
+}
+
+/// Waits for the game `launch` started and returns its exit code (1 when it was ended by a signal)
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn wait_for_game() -> i32 {
+    let child = GAME.lock().unwrap().take();
+    match child.map(|mut child| child.wait()) {
+        Some(Ok(status)) => status.code().unwrap_or(1),
+        _ => 1,
+    }
 }
 
 /// The game's log filter (`RUST_LOG`): `normal`, or the game's own crates at debug level for the "Debug logging" setting
@@ -480,9 +507,15 @@ fn picked_path(picked: String, write: bool) -> Result<PathBuf, String> {
     Ok(PathBuf::from(picked))
 }
 
+/// RecompLauncher's setup and folders expect the data in the folder it gives (see `recomp.rs`)
+const RECOMP_DATA: &str = "RecompLauncher keeps the game data in its own folder.";
+
 /// Moves the data folder (rename, or copy + check + delete across drives) and remembers the new place.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
+    if home::get().managed {
+        return Err(RECOMP_DATA.into());
+    }
     let old = data_dir(&load_settings());
     if target == old {
         return Ok(());
@@ -843,6 +876,9 @@ async fn install_program(
     menu: bool,
     desktop: bool,
 ) -> Result<(), String> {
+    if home::get().managed {
+        return Err("RecompLauncher installed Open Catbox.".into());
+    }
     let choices = install::Choices {
         folder,
         menu,
@@ -863,6 +899,9 @@ async fn install_program(
 /// Removes the installed launcher (once it has exited) and, if asked, the game data, languages, saves and settings.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn uninstall_program(app: AppHandle, delete_data: bool) -> Result<(), String> {
+    if home::get().managed {
+        return Err("Remove Open Catbox in RecompLauncher.".into());
+    }
     if !install::is_installed() {
         return Err("Only the installed Open Catbox can uninstall itself.".into());
     }
@@ -888,6 +927,10 @@ async fn uninstall_program(app: AppHandle, delete_data: bool) -> Result<(), Stri
 /// the updater replaces the AppImage, package or app itself, and the launcher restarts.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn install_update(app: AppHandle) -> Result<(), String> {
+    // it installs every release itself, and keeps track of which one is installed
+    if home::get().managed {
+        return Err("RecompLauncher keeps Open Catbox up to date.".into());
+    }
     use tauri_plugin_updater::UpdaterExt;
     let update = app
         .updater()
@@ -945,6 +988,11 @@ fn run_setup_update(app: &AppHandle, version: &str, bytes: Vec<u8>) -> Result<()
 /// The launcher: `main.rs` on PC, and the Android app's entry point (Tauri's mobile entry)
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // RecompLauncher's setup step and Play: no window
+    #[cfg(not(target_os = "android"))]
+    if let Some(code) = recomp::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
     if let install::Mode::Update(folder) = start_mode() {
         install::run_update(folder);
         return;

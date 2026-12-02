@@ -96,6 +96,11 @@ function render() {
   $("#uninstall-data-dir").textContent = state.data_dir;
   $("#uninstall-saves").textContent = state.savedata.replace(/[\\/]SAVEDATA$/, "");
   $("#open-uninstall").hidden = !program.installed;
+  // started by RecompLauncher, which installs every update itself
+  $("#check-app-update").hidden = $("#history-check-update").hidden = program.managed;
+  if (program.managed) say($("#app-update-msg"), "RecompLauncher keeps Open Catbox up to date.");
+  // and keeps the game data in its own folder
+  $("#move-data").hidden = $("#existing-use").hidden = program.managed;
   $("#setup-data").textContent = state.data_dir;
   $("#setup-cancel").hidden = !state.data_ready;
   renderPicker();
@@ -730,6 +735,8 @@ async function newerRelease() {
 // manual: say "up to date" or the error in `msg`; an automatic check's failure (offline, no release yet) stays silent
 let lastUpdateCheck = 0;
 async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
+  // a focus before get_state answers would check before `managed` is known; the startup check follows it
+  if (!state || state.program.managed) return;
   lastUpdateCheck = Date.now();
   if (manual) say(msg, "Checking…");
   try {
