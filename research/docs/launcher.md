@@ -9,26 +9,33 @@ who want to know what happens to their files and for contributors who want to wo
 
 | File | Needed | Why |
 | --- | --- | --- |
-| Base game NSP (`01006A300BA2C000`) | yes | holds `data.rom`, all of the game's assets |
-| 1.0.3 update NSP (`01006A300BA2C800`) | only for Japanese | holds the 1.0.3 executable (`main`) and the 1.0.3 Japanese script fixes (`patch.rom`) |
-| `prod.keys` | yes | your console's keys (for example from Lockpick_RCM), to decrypt the NSPs |
-| `title.keys` | only for personalised tickets | the title key, when the NSP's ticket is tied to one console |
+| The game (`01006A300BA2C000`): an NSP, an XCI or a `.nup` | yes | holds `data.rom`, all of the game's assets |
+| 1.0.3 update NSP (`01006A300BA2C800`) | only for Japanese, unless the game file holds it | holds the 1.0.3 executable (`main`) and the 1.0.3 Japanese script fixes (`patch.rom`) |
+| `prod.keys` | for an NSP or XCI | your console's keys (for example from Lockpick_RCM), to decrypt them |
+| `title.keys` | only for personalised tickets | the title key, when an NSP's ticket is tied to one console |
+
+The game file is told apart by its contents, not its name: `PFS0` at the start is an NSP, a gamecard header (`HEAD`
+at 0x100, or 0x1100 when the dump kept the key area in front) an XCI, `NUP\x01` a `.nup`. A merged NSP or XCI and a
+`.nup` can hold the update too; it is used when no update is picked on its own. Compressed dumps (`.nsz`, `.xcz`)
+are refused with a message to decompress them first.
 
 The English translations bring their own `main` and `patch.rom`, so the update is only needed for Japanese. Setup
-recognises a swapped file (the update chosen as the base game, or another title) and says so.
+recognises a swapped file (the update chosen as the base game, or another title) and says so. On the setup screen,
+picking a `.nup` hides the update and key rows, and an XCI shows `title.keys` only once an update NSP is picked.
 
 ## What is extracted, and how it is checked
 
 | File | From | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `data.rom` | base NSP, RomFS | most of the NSP | `6d90eb0bacacf769a7e4634407622b047acd711c47debb28136d7bab3fd0e591` |
-| `main` | update NSP, ExeFS | | `4670d3404cca2ed30d8bd1dfac243f8d50082c7ebea1e0ef4c6fe7ae01a646f3` |
-| `patch.rom` | update NSP, RomFS (patched over the base) | 26,515,456 bytes | `4c82e74e13fe13e974545211b332c93f73d10a7f63ddcd461db73f47e341fcd8` |
+| `data.rom` | base game, RomFS | 11,086,969,856 bytes | `6d90eb0bacacf769a7e4634407622b047acd711c47debb28136d7bab3fd0e591` |
+| `main` | update, ExeFS | | `4670d3404cca2ed30d8bd1dfac243f8d50082c7ebea1e0ef4c6fe7ae01a646f3` |
+| `patch.rom` | update, RomFS (patched over the base) | 26,515,456 bytes | `4c82e74e13fe13e974545211b332c93f73d10a7f63ddcd461db73f47e341fcd8` |
 
 Each file is hashed while it is written. A different hash is a warning, not an error: the game may still run, but
-that dump is untested. Everything is written to `<data>\.setup` first and only moved into place when all of it
-succeeded; the folder is deleted afterwards, on failure too. Setup checks first that the data folder has about the
-size of the base NSP plus 1 GB free.
+that dump is untested. A `.nup` records each file's SHA-256 itself; a file that doesn't match it is an error ("The
+game file is damaged"). Everything is written to `<data>\.setup` first and only moved into place when all of it
+succeeded; the folder is deleted afterwards, on failure too. Once the game file is read, setup checks that the data
+folder has the size of `data.rom` plus 1 GB free.
 
 **Use an existing game folder** skips extraction: pick a folder with a `data.rom`, which is hash-checked with a
 progress bar (an unknown hash only warns), then choose **Copy it here** (into the home's data folder) or **Use it where
@@ -37,19 +44,22 @@ it is** (saved as `data_dir`).
 ## How extraction works
 
 Setup is native Rust (`launcher/src/setup.rs` and `launcher/src/nx/`); no external tool is downloaded or started.
-Files are read on demand through one `Storage` trait, so the multi-gigabyte NSP is streamed, never loaded whole.
-The formats follow switchbrew.org (NCA, PFS0, RomFS, Ticket).
+Files are read on demand through one `Storage` trait, so the multi-gigabyte dump is streamed, never loaded whole.
+The formats follow switchbrew.org (NCA, PFS0, HFS0, Gamecard, RomFS, Ticket).
 
-1. **NSP (PFS0).** An NSP is a PFS0 archive: a file table followed by the files. Setup lists its NCAs and its
-   ticket (`.tik`).
+1. **NSP (PFS0) or XCI (HFS0).** An NSP is a PFS0 archive: a file table followed by the files. Setup lists its NCAs
+   and its tickets (`.tik`). An XCI is a gamecard image: its header gives the offset of a root HFS0 (a PFS0 with
+   0x40-byte entries) at 0x130, whose `secure` partition is another HFS0 with the game's NCAs. The `update`
+   partition holds only firmware and is not read. A trimmed XCI only lacks the padding at the end.
 2. **NCA header.** Each NCA starts with a 0xC00-byte header encrypted with AES-128-XTS using `header_key`, with
    0x200-byte sectors whose tweak is the sector number as a big-endian 128-bit value (unlike standard XTS). The
-   decrypted header gives the content type (the program NCA is the one setup wants), the title ID, the rights ID,
-   the section table and the four section headers. An update's program NCA carries the base title ID, so the
-   update is recognised by its meta NCA.
-3. **Title key.** When the NCA has a rights ID, its key is the title key: from the NSP's common ticket, or from
-   `title.keys` if the ticket is personalised. It is decrypted with `titlekek_XX`, where `XX` is the NCA's key
-   generation. Without a rights ID, the key comes from the NCA's key area, decrypted with `key_area_key_*_XX`.
+   decrypted header gives the content type (program NCAs are the ones setup wants), the title ID, the rights ID,
+   the section table and the four section headers. An update's program NCA carries the base title ID too, so
+   setup tells the two apart by the RomFS: the base game's is plain, the update's is a BKTR patch (step 6).
+3. **Title key.** When the NCA has a rights ID, its key is the title key: from the dump's common ticket with that
+   rights ID, or from `title.keys` if the ticket is personalised. It is decrypted with `titlekek_XX`, where `XX` is
+   the NCA's key generation. Without a rights ID (a cartridge's NCAs have none), the key comes from the NCA's key
+   area, decrypted with `key_area_key_*_XX`.
 4. **Sections (AES-CTR).** Each section header is checked against its SHA-256 in the NCA header, then the section
    is decrypted with AES-128-CTR: the upper 8 bytes of the counter come from the section header, the lower 8 are the
    byte offset in the NCA divided by 16.
@@ -64,6 +74,14 @@ The formats follow switchbrew.org (NCA, PFS0, RomFS, Ticket).
      the lower half of the counter's upper 8 bytes) or not encrypted at all.
 
    Reading through both gives the 1.0.3 RomFS, from which `patch.rom` is copied like any other file.
+
+**`.nup`** ([format](https://github.com/a55uka/nup/blob/main/SPEC.md), `launcher/src/nx/nup.rs`) is a community
+format of files already decrypted and unpacked, so it needs no keys. It holds packages (base game, updates, DLC),
+each with `exefs/` and `romfs/` file trees; an update's tree is the whole patched RomFS. Setup checks the header and
+the table of contents against its SHA-256 before trusting it, and every file's place inside the file. It takes
+`romfs/data.rom` from the base package, and `exefs/main` and `romfs/patch.rom` from an update package (the one whose
+`main` is the known 1.0.3 build, else the newest). Files are stored raw or as one zstd frame each. A `.nup` and an
+update NSP can't be combined: the NSP's RomFS is a patch over the base RomFS image, which a `.nup` doesn't have.
 
 ## Privacy
 
@@ -386,7 +404,7 @@ in its own process (`launcher/gen/android`, `GameActivity.kt`). How it was built
   portable home (`data/`, `saves/`, `logs/`). Android deletes it when the app is uninstalled, saves included, so
   the launcher warns before setup that the data takes about 11 GB and that uninstalling deletes it.
 - **Picked files:** Android's file picker gives `content://` links, which `launcher/src/android.rs`
-  (`content_path`) opens through Android's ContentResolver; setup's NSPs and keys, a mod's `.zip` and a save to
+  (`content_path`) opens through Android's ContentResolver; setup's dumps and keys, a mod's `.zip` and a save to
   import or export are read and written through the picker's descriptor (`open_picked`, `create_picked`).
 - **Play** writes the game's command line (the same as on PC) to `launch.txt` in the home, one argument a line, and
   Debug logging's filter to `log-filter.txt`, then starts the game's activity, which reads both.
@@ -408,7 +426,7 @@ page in a web view and runs its commands, the same ones as elsewhere, through `l
 
 - **Home:** the app's Documents folder, which the Files app shows, laid out as on Android (`data/`, `saves/`,
   `logs/`).
-- **Picked files:** the system's document picker; an NSP is used where it is, not copied.
+- **Picked files:** the system's document picker; a dump is used where it is, not copied.
 - **Play** starts the game in the same app, in the launcher's place; the title's Exit brings the launcher back.
 - **Laid out and limited as on Android** (the page's `android` class), except that **Show folder** opens the folder in
   the Files app.
@@ -442,14 +460,16 @@ With `RECOMPLAUNCHER=1` but no `RECOMPLAUNCHER_DATA`, the home stays the usual o
 **Two command lines, without a window.** `recomp::run` reads them first thing in `lib.rs` `run`; any other command
 line opens the window as before.
 
-- `--prepare --game=<base NSP> [--update=<1.0.3 NSP>] --prod-keys=<file> [--title-keys=<file>]
+- `--prepare --game=<NSP, XCI or .nup> [--update=<1.0.3 NSP>] [--prod-keys=<file>] [--title-keys=<file>]
   [--translation=en|enx]...`: RecompLauncher's setup step.
   - It first removes what a stopped run left: `<data>/.setup`, `languages/<id>.zip.part` and `languages/<id>.new`
     (RecompLauncher ends the whole process tree when the player cancels).
-  - It runs the setup screen's setup (`setup.rs`) when `data.rom` is missing, or when the update is given and
-    Japanese is not set up yet. Once the game is unpacked, it needs no copy, except to add Japanese later: that is
-    unpacked from both NSPs together, so the update without the game prints `wrong-input game` and "Choose your copy
-    of the game again to add Japanese."
+  - It runs the setup screen's setup (`setup.rs`) when `data.rom` is missing, or when Japanese is not set up yet and
+    the update is given or the game file holds it. Once the game is unpacked, it needs no copy, except to add
+    Japanese later: that is unpacked from the game and the update together, so the update without the game prints
+    `wrong-input game` and "Choose your copy of the game again to add Japanese."
+  - `prod.keys` missing for an NSP or XCI is setup's error, which maps to `wrong-input prod`. Errors while reading
+    the game file, an update inside it included, map to `game`; a damaged `.nup` too.
   - Then it downloads each translation ticked, or updates it when a newer release is out (offline, the installed one
     stays).
   - It prints `progress <0 to 1> <text>` lines, and `wrong-input <input> <reason>` when one of the player's files is
@@ -480,9 +500,11 @@ screenshots in `{data}/screenshots`.
 **What `recomplauncher.json` declares** (format 1;
 [schema](https://recomplauncher.com/schema/recomplauncher.json)):
 
-- `inputs`: the base game NSP (`game`), the 1.0.3 update NSP (`update`, optional, needed only for Japanese) and the
-  player's `prod.keys` (`prod`) and `title.keys` (`title`, optional: needed only for an NSP with a personalised
-  ticket, which setup's error says).
+- `inputs`: the game (`game`: a `.nup`, an `.xci` or an `.nsp`), the 1.0.3 update NSP (`update`, optional, needed
+  only for Japanese) and the player's `prod.keys` (`prod`) and `title.keys` (`title`, optional: needed only for an
+  NSP with a personalised ticket, which setup's error says). The formats' `requires` show the other rows only when
+  needed: a `.nup` asks for nothing more (it holds its own update, if any), an XCI for the update and `prod.keys`,
+  an NSP for those and `title.keys`, and an update NSP for `title.keys`.
 - `prepare`: the setup step above. It is done when `{data}/data/data.rom` is there, and `keeps_copy` says it can run
   again without the player's copy. Its two ticks are the translations: Catbox English (on by default) and Catbox X
   (off), which add `--translation=en` and `--translation=enx`.
@@ -515,7 +537,7 @@ inside:
 
 **Known limits.**
 
-- No XCI or `.nup` input yet: the setup reads NSPs only.
+- XCI is tested only on built test files: no real XCI of the game was at hand.
 - No verified-dump checksums: `dumps` (the CRC32s of known good copies, for RecompLauncher's verified badge) is left
   out, as none has been verified.
 - The Mac zip's app is ad hoc signed only, like the `.dmg`'s.

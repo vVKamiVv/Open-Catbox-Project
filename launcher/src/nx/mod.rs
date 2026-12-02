@@ -1,13 +1,15 @@
-//! Native reader for Nintendo Switch dumps: NSP (PFS0) -> NCA -> ExeFS (PFS0) / RomFS, including
-//! BKTR update patches (an update's RomFS stored as a patch over the base game's RomFS).
+//! Native reader for Nintendo Switch dumps: NSP (PFS0) or XCI (HFS0) -> NCA -> ExeFS (PFS0) / RomFS,
+//! including BKTR update patches (an update's RomFS stored as a patch over the base game's RomFS), and
+//! `.nup` packages of files already unpacked ([`nup`]).
 //!
-//! Formats follow switchbrew.org (NCA, PFS0, RomFS, Ticket pages) and hactool by SciresM (ISC licence,
-//! `nca.c`/`bktr.c`), plus LibHac's names for the newer BKTR fields. Everything is read through
-//! [`Storage`] on demand, so multi-GB files are streamed, never loaded whole.
+//! Formats follow switchbrew.org (NCA, PFS0, HFS0, Gamecard, RomFS, Ticket pages) and hactool by SciresM
+//! (ISC licence, `nca.c`/`bktr.c`), plus LibHac's names for the newer BKTR fields. Everything is read
+//! through [`Storage`] on demand, so multi-GB files are streamed, never loaded whole.
 
 mod bktr;
 mod keys;
 mod nca;
+pub mod nup;
 mod romfs;
 
 use std::fs::File;
@@ -42,6 +44,10 @@ impl FileRegion {
         let file = crate::open_picked(path)?;
         let len = file.metadata()?.len();
         Ok(Self::new(file, 0, len))
+    }
+
+    pub fn len(&self) -> u64 {
+        self.len
     }
 
     pub fn sub(&self, start: u64, len: u64) -> io::Result<Self> {
@@ -81,7 +87,76 @@ pub(crate) fn le_u64(b: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(b[at..at + 8].try_into().unwrap())
 }
 
-/// A file inside a PFS0, with its offset relative to the storage.
+/// Reads `len` bytes of a [`Storage`] from `at`, in order.
+pub struct Reader {
+    s: Box<dyn Storage>,
+    pos: u64,
+    end: u64,
+}
+
+impl Reader {
+    pub fn new(s: Box<dyn Storage>, at: u64, len: u64) -> Self {
+        Self {
+            s,
+            pos: at,
+            end: at.saturating_add(len),
+        }
+    }
+}
+
+impl Read for Reader {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = buf.len().min((self.end - self.pos) as usize);
+        self.s.read_at(self.pos, &mut buf[..n])?;
+        self.pos += n as u64;
+        Ok(n)
+    }
+}
+
+/// A dump, told apart by its contents rather than its name.
+#[derive(Debug, PartialEq)]
+pub enum Format {
+    Nsp,
+    Xci,
+    Nup,
+}
+
+/// `NUP\x01` or `PFS0` at 0, or a gamecard header's `HEAD` at 0x100 (0x1100 when the dump kept the
+/// 0x1000-byte key area in front). `None` for anything else.
+pub fn detect(s: &mut dyn Storage, len: u64) -> io::Result<Option<Format>> {
+    let mut head = vec![0u8; len.min(0x1104) as usize];
+    s.read_at(0, &mut head)?;
+    let at = |o: usize, magic: &[u8]| head.get(o..o + 4) == Some(magic);
+    Ok(if at(0, b"NUP\x01") {
+        Some(Format::Nup)
+    } else if at(0, b"PFS0") {
+        Some(Format::Nsp)
+    } else if at(0x100, b"HEAD") || at(0x1100, b"HEAD") {
+        Some(Format::Xci)
+    } else {
+        None
+    })
+}
+
+/// The files of an XCI's secure partition (the game's NCAs). The gamecard header has the root HFS0's
+/// offset at 0x130; the root's partitions are `update` (firmware only), `normal`, `logo` and `secure`.
+pub fn xci_secure(s: &mut dyn Storage) -> io::Result<Vec<PfsFile>> {
+    let mut magic = [0u8; 4];
+    s.read_at(0x100, &mut magic)?;
+    let card = if &magic == b"HEAD" { 0 } else { 0x1000 };
+    let mut root = [0u8; 8];
+    s.read_at(card + 0x130, &mut root)?;
+    let root = card
+        .checked_add(u64::from_le_bytes(root))
+        .ok_or_else(|| invalid("XCI header is implausible"))?;
+    let secure = hfs0_files(s, root)?
+        .into_iter()
+        .find(|f| f.name == "secure")
+        .ok_or_else(|| invalid("the XCI has no secure partition"))?;
+    hfs0_files(s, secure.offset)
+}
+
+/// A file inside a PFS0 or HFS0, with its offset relative to the storage.
 pub struct PfsFile {
     pub name: String,
     pub offset: u64,
@@ -91,40 +166,54 @@ pub struct PfsFile {
 /// PFS0 (an NSP, or an ExeFS): "PFS0", file count, string table size, reserved; then 0x18-byte
 /// entries (data offset, size, name offset in the string table, reserved), the string table, and the data.
 pub fn pfs0_files(s: &mut dyn Storage, at: u64) -> io::Result<Vec<PfsFile>> {
+    fs_files(s, at, b"PFS0", 0x18)
+}
+
+/// HFS0 (an XCI and its partitions): a PFS0 with 0x40-byte entries (a hashed size and SHA-256 added).
+pub fn hfs0_files(s: &mut dyn Storage, at: u64) -> io::Result<Vec<PfsFile>> {
+    fs_files(s, at, b"HFS0", 0x40)
+}
+
+fn fs_files(
+    s: &mut dyn Storage,
+    at: u64,
+    magic: &[u8; 4],
+    entry: usize,
+) -> io::Result<Vec<PfsFile>> {
     let mut head = [0u8; 0x10];
     s.read_at(at, &mut head)?;
-    if &head[..4] != b"PFS0" {
-        return Err(invalid("not a PFS0 container"));
+    if &head[..4] != magic {
+        return Err(invalid("not a PFS0/HFS0 container"));
     }
     let (count, strings) = (le_u32(&head, 4) as usize, le_u32(&head, 8) as usize);
     if count > 0x10000 || strings > 0x100000 {
-        return Err(invalid("PFS0 header is implausible"));
+        return Err(invalid("PFS0/HFS0 header is implausible"));
     }
-    let mut table = vec![0u8; count * 0x18 + strings];
+    let mut table = vec![0u8; count * entry + strings];
     s.read_at(at + 0x10, &mut table)?;
     let data = at + 0x10 + table.len() as u64;
-    let names = &table[count * 0x18..];
+    let names = &table[count * entry..];
     (0..count)
         .map(|i| {
-            let e = &table[i * 0x18..][..0x18];
+            let e = &table[i * entry..][..entry];
             let name = names
                 .get(le_u32(e, 0x10) as usize..)
                 .ok_or_else(|| invalid("PFS0 name out of range"))?;
             let name = &name[..name.iter().position(|&c| c == 0).unwrap_or(name.len())];
             Ok(PfsFile {
                 name: String::from_utf8_lossy(name).into_owned(),
-                offset: data + le_u64(e, 0),
+                // (a corrupt offset fails on reading, not here)
+                offset: data.saturating_add(le_u64(e, 0)),
                 size: le_u64(e, 8),
             })
         })
         .collect()
 }
 
-/// Streams `size` bytes at `offset` into `dest`, returning their SHA-256 (lowercase hex).
+/// Streams the first `size` bytes of `r` into `dest`, returning their SHA-256 (lowercase hex).
 /// `progress` gets the bytes written so far, every 64 MiB and at the end.
 pub fn copy_out(
-    s: &mut dyn Storage,
-    offset: u64,
+    r: &mut dyn Read,
     size: u64,
     dest: &Path,
     progress: &mut dyn FnMut(u64),
@@ -135,7 +224,7 @@ pub fn copy_out(
     let mut done = 0u64;
     while done < size {
         let n = buf.len().min((size - done) as usize);
-        s.read_at(offset + done, &mut buf[..n])?;
+        r.read_exact(&mut buf[..n])?;
         hasher.update(&buf[..n]);
         out.write_all(&buf[..n])?;
         done += n as u64;
@@ -178,5 +267,64 @@ mod tests {
         let mut b = [0u8; 2];
         p.read_at(files[1].offset, &mut b).unwrap();
         assert_eq!(&b, b"uv");
+    }
+
+    /// An HFS0 of `(name, data)` files
+    fn hfs0(files: &[(&str, &[u8])]) -> Vec<u8> {
+        let names: Vec<u8> = files
+            .iter()
+            .flat_map(|f| [f.0.as_bytes(), b"\0"].concat())
+            .collect();
+        let mut h = b"HFS0".to_vec();
+        h.extend((files.len() as u32).to_le_bytes());
+        h.extend((names.len() as u32).to_le_bytes());
+        h.extend(0u32.to_le_bytes());
+        let (mut off, mut name) = (0u64, 0u32);
+        for (n, data) in files {
+            h.extend(off.to_le_bytes());
+            h.extend((data.len() as u64).to_le_bytes());
+            h.extend(name.to_le_bytes());
+            h.extend([0u8; 0x40 - 0x14]);
+            off += data.len() as u64;
+            name += n.len() as u32 + 1;
+        }
+        h.extend(names);
+        files.iter().for_each(|f| h.extend(f.1));
+        h
+    }
+
+    #[test]
+    fn xci_secure_partition() {
+        let secure = hfs0(&[("a.nca", b"NCA!"), ("b.tik", b"T")]);
+        let root = hfs0(&[("update", b"fw"), ("normal", b""), ("secure", &secure)]);
+        for key_area in [0usize, 0x1000] {
+            let mut x = vec![0u8; key_area + 0x200];
+            x[key_area + 0x100..][..4].copy_from_slice(b"HEAD");
+            x[key_area + 0x130..][..8].copy_from_slice(&0x200u64.to_le_bytes());
+            x.extend(&root);
+            let len = x.len() as u64;
+            assert_eq!(detect(&mut x, len).unwrap(), Some(Format::Xci));
+            let files = xci_secure(&mut x).unwrap();
+            assert_eq!(
+                files.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(),
+                ["a.nca", "b.tik"]
+            );
+            let mut b = [0u8; 4];
+            x.read_at(files[0].offset, &mut b).unwrap();
+            assert_eq!(&b, b"NCA!");
+        }
+    }
+
+    #[test]
+    fn formats_by_contents() {
+        let check = |mut b: Vec<u8>| {
+            let len = b.len() as u64;
+            detect(&mut b, len).unwrap()
+        };
+        assert_eq!(check(b"NUP\x01 and more".to_vec()), Some(Format::Nup));
+        assert_eq!(check(b"PFS0".to_vec()), Some(Format::Nsp));
+        assert_eq!(check(b"NUP\x02".to_vec()), None);
+        assert_eq!(check(vec![0; 0x2000]), None);
+        assert_eq!(check(vec![]), None);
     }
 }

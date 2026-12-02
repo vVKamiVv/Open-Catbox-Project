@@ -34,6 +34,8 @@ fs4 = "0.13"
 aes = "0.8"
 ctr = "0.9"
 xts-mode = "0.5"
+# .nup packages store files as zstd frames (src/nx/nup.rs)
+zstd = "0.13"
 # the game's own formats, for the music player (read from the player's game data)
 shin-core = { path = "../shin-core" }
 # the save manager's backup names and dates

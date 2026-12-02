@@ -73,7 +73,8 @@ Full list in the [changelog](CHANGELOG.md).
 
 1. Download the launcher for your system from the [releases](https://github.com/vVKamiVv/Open-Catbox-Project/releases)
    and install it (below).
-2. Pick your game dump (the base NSP, plus the 1.0.3 update for Japanese) and your `prod.keys`.
+2. Pick your game dump (an NSP, XCI or `.nup`; for Japanese also the 1.0.3 update, unless your dump holds it) and,
+   for an NSP or XCI, your `prod.keys`.
 3. Pick a language: **English**, **English (Catbox X)** (up to Episode 7) or **Japanese**.
 4. Press **Play**.
 
@@ -99,17 +100,17 @@ Applications. The app is not signed by Apple, so macOS stops it the first time:
 From then on it opens normally. (macOS 14 and older: Control-click the app, choose **Open**, then **Open**.)
 
 **Android** (9 or later; phones, tablets and Chromebooks): open `OpenCatbox.apk` and allow installing apps from your
-browser when asked. Copy your NSP and `prod.keys` to the device, then run setup in the app. The game data takes
+browser when asked. Copy your dump and keys to the device, then run setup in the app. The game data takes
 about 11 GB. Uninstalling the app deletes the game data and your saves, so export your saves first. When a new
 version is out, the app offers it.
 
 **iPhone and iPad** (iOS 15 or later): the app is installed with [AltStore](https://altstore.io) or SideStore, which
 sign it with your own Apple ID (a free one works; the app is then refreshed every 7 days). In AltStore, go to
 **Sources → +**, add `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`, and
-install Open Catbox from **Browse**; new versions show there as updates. Copy your NSP and `prod.keys` to the Files
+install Open Catbox from **Browse**; new versions show there as updates. Copy your dump and keys to the Files
 app, then pick them in the app's setup. The game data takes about 11 GB. Not yet tested on an iPad.
 
-**RecompLauncher:** install Open Catbox from [RecompLauncher](https://recomplauncher.com), pick your NSP and keys
+**RecompLauncher:** install Open Catbox from [RecompLauncher](https://recomplauncher.com), pick your dump and keys
 there, and it sets the game up and keeps it up to date. Not yet tested on Linux and macOS.
 
 How the launcher works: [`launcher.md`](research/docs/launcher.md).
