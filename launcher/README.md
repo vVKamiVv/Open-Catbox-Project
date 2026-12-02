@@ -25,9 +25,11 @@ launcher/
   src/home.rs      where things live (the portable home), the one-time move in from %APPDATA%, checked copy/move,
                    using an existing game folder, deleting the player's data on uninstall
   src/recomp.rs    RecompLauncher: its home, and the windowless `--prepare` (setup) and `--play` command lines
-  src/setup.rs     first-run setup: finds the program NCAs, extracts and hash-checks data.rom, main, patch.rom
+  src/setup.rs     first-run setup: from an NSP, XCI or .nup, extracts and hash-checks data.rom, main, patch.rom
   src/nx/          Switch dump reader
-    mod.rs           Storage trait, file regions, PFS0 (NSP / ExeFS) listing, streaming copy + SHA-256
+    mod.rs           Storage trait, file regions, format detection, PFS0 (NSP / ExeFS) and HFS0 (XCI) listing,
+                     streaming copy + SHA-256
+    nup.rs           .nup packages: table of contents, file lookup, raw and zstd files
     keys.rs          prod.keys, title.keys, tickets
     nca.rs           NCA header (AES-XTS), section key derivation, AES-CTR sections
     romfs.rs         IVFC level lookup, RomFS file table
@@ -111,8 +113,8 @@ FileProvider and Java code, for one tap less.
 as `recomplauncher.json` describes (details: [`research/docs/launcher.md`](../research/docs/launcher.md#recomplauncher)).
 It starts it with `RECOMPLAUNCHER=1` and `RECOMPLAUNCHER_DATA`, which becomes the home; the updater, installing,
 uninstalling and moving the data folder out of it are then off. It uses two command lines without a window
-(`src/recomp.rs`): `--prepare --game=<NSP> [--update=<NSP>] --prod-keys=<file> [--title-keys=<file>]
-[--translation=en|enx]`, its setup step, which prints `progress` and `wrong-input` lines, and
+(`src/recomp.rs`): `--prepare --game=<NSP, XCI or .nup> [--update=<NSP>] [--prod-keys=<file>]
+[--title-keys=<file>] [--translation=en|enx]`, its setup step, which prints `progress` and `wrong-input` lines, and
 `--play [--lang=<id>] [--fullscreen]`, which starts the game as Play does and waits for it.
 
 ## Releases
@@ -179,4 +181,5 @@ out as a portable home: `launcher.json`, `data/`, `saves/`, `screenshots/`, `web
 
 - Code signing (Authenticode) of the Setup, so SmartScreen stops warning about it.
 - Android: the fixes still open are in `research/docs/android-fixes.md`.
-- RecompLauncher: setup from an XCI or `.nup`, and a first run on Linux and macOS (`research/docs/launcher.md`).
+- RecompLauncher: a first run on Linux and macOS (`research/docs/launcher.md`).
+- Setup from a real XCI: XCI reading is tested only on built test files.
