@@ -98,7 +98,7 @@ the button prompts follow, its maker from `vendorName` and `productCategory`.
 While playing by touch, the game's menu sounds (`audio/sys_se.rs`'s `play_sys_se`) come with a tap
 (`shin/src/ios/haptics.rs`): a selection tick for moving between items and turning pages, a light tap for choosing, a
 soft one for going back, and the error buzz. None while a controller is in use. The Advanced tab's Vibration (iOS
-only) turns them off. Written and built by CI, not yet felt on a phone.
+only) turns them off.
 
 ### 4. Releases
 
