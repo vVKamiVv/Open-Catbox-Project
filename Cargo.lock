@@ -6174,6 +6174,7 @@ name = "shin"
 version = "0.8.1"
 dependencies = [
  "ab_glyph",
+ "aes",
  "anyhow",
  "anymap3",
  "bevy_utils",
@@ -6182,6 +6183,7 @@ dependencies = [
  "chrono",
  "clap",
  "clap-num",
+ "ctr",
  "derivative",
  "derive_more",
  "dirs-next",
@@ -6191,6 +6193,7 @@ dependencies = [
  "enum-map",
  "enum_dispatch",
  "from_variants",
+ "fs4",
  "futures",
  "glam",
  "heapless",
@@ -6211,6 +6214,7 @@ dependencies = [
  "replace_with",
  "serde",
  "serde_json",
+ "sha2",
  "shin-audio",
  "shin-core",
  "shin-derive",
@@ -6222,8 +6226,11 @@ dependencies = [
  "smallvec 2.0.0-alpha.10",
  "tracing",
  "tracing-subscriber",
+ "ureq",
  "wgpu",
  "winit",
+ "xts-mode",
+ "zip 2.6.1",
 ]
 
 [[package]]
