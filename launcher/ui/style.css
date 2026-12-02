@@ -25,7 +25,7 @@
   --ok: #9fd3a1;
   --error: #ff8f8f;
 
-  --panel-bg: rgba(8, 10, 28, 0.72);
+  --panel-bg: rgba(8, 10, 28, 0.82);
   --panel-border: rgba(226, 182, 90, 0.32);
   --field-bg: rgba(4, 6, 18, 0.6);
   --glow-gold: 0 0 18px rgba(226, 182, 90, 0.45);
@@ -96,22 +96,31 @@ h3 { font-size: 15px; font-weight: 600; color: var(--gold); margin: 0 0 12px; te
 .nav button:hover { color: var(--ink); }
 /* eight tabs and the name share the narrowest window (1100 px): a little less room around each tab there */
 @media (max-width: 1240px) { .topbar { gap: 16px; } .nav button { padding: 10px 10px; } }
-.nav button.active { color: var(--gold-light); border-bottom-color: var(--gold); }
+.nav button.active { color: var(--gold-light); border-bottom-color: var(--gold); text-shadow: 0 0 12px rgba(226, 182, 90, 0.5); }
 
 .panel {
-  background: var(--panel-bg);
+  /* a gold glint along the top edge, over the glass */
+  background: linear-gradient(to right, transparent, rgba(247, 227, 166, 0.55), transparent) top center / 70% 1px no-repeat,
+    var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius);
   padding: var(--pad);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(247, 227, 166, 0.08);
 }
-.panel.scroll { width: 100%; max-width: 860px; overflow-y: auto; }
+/* as tall as what it holds, scrolling once that passes the window */
+.panel.scroll { width: 100%; max-width: 860px; overflow-y: auto; align-self: flex-start; max-height: 100%; }
+/* a page's title, ruled off from what follows */
+.panel.scroll > .panel-head, .panel.scroll > .display:first-child {
+  padding-bottom: 14px; margin-bottom: 18px;
+  background: linear-gradient(to right, rgba(226, 182, 90, 0.45), transparent) bottom left / 100% 1px no-repeat;
+}
+.panel.scroll > .panel-head .display { margin: 0; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(226, 182, 90, 0.3); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(226, 182, 90, 0.55); }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--gap); }
 
 .btn {
   font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer;
@@ -166,12 +175,16 @@ h3 { font-size: 15px; font-weight: 600; color: var(--gold); margin: 0 0 12px; te
 /* Version history's two message lines take no room while empty */
 #history-update-msg:empty, #history-msg:empty { display: none; }
 
-.actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .actions.start { justify-content: flex-start; margin-top: 4px; }
 
-.group { padding: 18px 0; border-top: 1px solid rgba(226, 182, 90, 0.15); }
-.group:first-of-type { border-top: 0; }
-.field { display: flex; gap: 14px; align-items: center; }
+.group { padding: 18px 0; background: linear-gradient(to right, rgba(226, 182, 90, 0.25), transparent 85%) top left / 100% 1px no-repeat; }
+.group:first-of-type { background: none; }
+.group > h3::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 10px 3px 1px;
+  transform: rotate(45deg); background: var(--crimson-bright); box-shadow: 0 0 6px rgba(196, 42, 64, 0.7);
+}
+.field { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 .group > .field + .field, .group > .field + .switch { margin-top: 10px; }
 select {
   font: inherit; font-size: 16px; color: var(--ink); background: var(--field-bg);
@@ -409,6 +422,7 @@ html.android:not(.ios) .folder-btn { display: none !important; }
   #view-play { flex-direction: column; align-items: stretch; overflow-y: auto; }
   .hero { margin-left: 0; max-width: none; flex: none; }
   .title { font-size: 44px; }
+  .title span { font-size: 17px; letter-spacing: 0.32em; } /* one line, no lone "NI" */
   .playlist { width: auto; flex: none; min-height: 420px; }
   /* a file row's label on its own line, the file and its buttons below */
   .file-row { grid-template-columns: minmax(0, 1fr) auto; }
