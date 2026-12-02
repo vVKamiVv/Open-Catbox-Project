@@ -4,6 +4,12 @@ What changed in each release.
 
 ## Unreleased
 
+- **RecompLauncher:** Open Catbox can be installed, set up and played from
+  [RecompLauncher](https://recomplauncher.com). It sets the game up from your own NSP and keys, keeps Open Catbox up
+  to date and backs up your saves. Not yet tested on Linux and macOS.
+- **Portable downloads:** each release also has a `.zip` for Windows and macOS and a `.tar.gz` for Linux, which
+  RecompLauncher uses. On Windows, the unzipped folder also runs on its own, keeping everything inside it.
+
 ## v1.0.2 — 2026-12-02
 
 - **iPhone and iPad:**

@@ -4,7 +4,8 @@ A small app for Windows, Linux, macOS, Android and iOS that sets the game up fro
 the translations, manages the saves and mods and starts the game (`shin`). On Windows it installs, updates and
 uninstalls itself: a release there is one `OpenCatbox-Setup.exe`. On Linux and macOS a package installs it (AppImage,
 `.deb`, `.rpm`, `.dmg`), and it updates itself in place. On Android it is one app with the game inside
-(`OpenCatbox.apk`). On iOS it is the page of the game's own app (`OpenCatbox.ipa`), shown without Tauri. Built with
+(`OpenCatbox.apk`). On iOS it is the page of the game's own app (`OpenCatbox.ipa`), shown without Tauri. On PC,
+[RecompLauncher](https://recomplauncher.com) can install, set up and start it instead (`src/recomp.rs`). Built with
 [Tauri 2](https://tauri.app); the front end is plain HTML/CSS/JS in `ui/` (no npm, no bundler). Setup is fully native Rust: no external tools are needed or started.
 
 How it works, step by step (for players and contributors): [`research/docs/launcher.md`](../research/docs/launcher.md).
@@ -23,6 +24,7 @@ launcher/
                    uninstall), other.rs (Linux and macOS, where the package installs it), mod.rs (which one)
   src/home.rs      where things live (the portable home), the one-time move in from %APPDATA%, checked copy/move,
                    using an existing game folder, deleting the player's data on uninstall
+  src/recomp.rs    RecompLauncher: its home, and the windowless `--prepare` (setup) and `--play` command lines
   src/setup.rs     first-run setup: finds the program NCAs, extracts and hash-checks data.rom, main, patch.rom
   src/nx/          Switch dump reader
     mod.rs           Storage trait, file regions, PFS0 (NSP / ExeFS) listing, streaming copy + SHA-256
@@ -46,6 +48,8 @@ launcher/
   icon.svg         source of icons/ (`cargo tauri icon icon.svg`, then delete the mobile/Store sizes)
   capabilities/    what the window may call (dialogs, opening links, updater, exit)
   scripts/         release.ps1 (builds and signs a release), make-latest-json.ps1 (the updater's latest.json)
+  recomplauncher.json
+                   what RecompLauncher reads from each release download: inputs, setup step, start, settings
   gen/android/     the Android project (Tauri's, with GameActivity.kt for the game); built by ../android/build-apk.ps1
 ```
 
@@ -103,6 +107,14 @@ first APK, and every APK is signed with the release key, so the new one installs
 Downloading and installing inside the app would need its own install permission (`REQUEST_INSTALL_PACKAGES`), a
 FileProvider and Java code, for one tap less.
 
+[RecompLauncher](https://recomplauncher.com) installs and updates the launcher from the releases' portable downloads,
+as `recomplauncher.json` describes (details: [`research/docs/launcher.md`](../research/docs/launcher.md#recomplauncher)).
+It starts it with `RECOMPLAUNCHER=1` and `RECOMPLAUNCHER_DATA`, which becomes the home; the updater, installing,
+uninstalling and moving the data folder out of it are then off. It uses two command lines without a window
+(`src/recomp.rs`): `--prepare --game=<NSP> [--update=<NSP>] --prod-keys=<file> [--title-keys=<file>]
+[--translation=en|enx]`, its setup step, which prints `progress` and `wrong-input` lines, and
+`--play [--lang=<id>] [--fullscreen]`, which starts the game as Play does and waits for it.
+
 ## Releases
 
 The Windows half is built and signed on this PC; publishing the GitHub release then starts
@@ -122,10 +134,11 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
    C runtime, build paths remapped, into `target\installer`), stops if any binary holds this PC's user name or
    checkout path, signs the Setup with `cargo tauri signer sign` and the key in
    `%USERPROFILE%\.open-catbox\updater.key` (+ `.password`), and writes `OpenCatbox-Setup.exe`,
-   `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-windows.zip` and `SHA256SUMS.txt`. Needs the Tauri CLI
-   (`cargo install tauri-cli --version "^2" --locked`).
-3. Create the GitHub release `vX.Y.Z` and upload those five files. The Linux and macOS packages (and `sdu` for them)
-   follow a few minutes later, from the workflow above, and `OpenCatbox.apk` from
+   `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-windows.zip`, `OpenCatbox-X.Y.Z-windows-x64.zip` (RecompLauncher's
+   download, above) and `SHA256SUMS.txt`. Needs the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
+3. Create the GitHub release `vX.Y.Z` and upload those six files. The Linux and macOS packages (and `sdu` for them,
+   and RecompLauncher's `OpenCatbox-X.Y.Z-linux-x86_64.tar.gz` and `OpenCatbox-X.Y.Z-macos-arm64.zip`) follow a few
+   minutes later, from the workflow above, and `OpenCatbox.apk` from
    `.github/workflows/release-android.yml` (signed with the Android release key, from the secrets
    `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`; see `research/docs/android-port.md`, step 6), and
    `OpenCatbox.ipa` with its AltStore source `altstore.json` from `.github/workflows/ios.yml` (unsigned: AltStore or
@@ -159,7 +172,11 @@ On Android the home is the app's external files folder (`Android/data/io.github.
 On iOS the home is the app's Documents folder, which the Files app shows, laid out the same way
 (`research/docs/ios-port.md`).
 
+Under RecompLauncher, on any PC system, the home is the data folder it gives the game (`RECOMPLAUNCHER_DATA`), laid
+out as a portable home: `launcher.json`, `data/`, `saves/`, `screenshots/`, `webview/`.
+
 ## Not done yet
 
 - Code signing (Authenticode) of the Setup, so SmartScreen stops warning about it.
 - Android: the fixes still open are in `research/docs/android-fixes.md`.
+- RecompLauncher: setup from an XCI or `.nup`, and a first run on Linux and macOS (`research/docs/launcher.md`).
