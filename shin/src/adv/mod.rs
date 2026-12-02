@@ -154,8 +154,8 @@ pub struct Adv {
     /// A bookmark was chosen in the load screen; the app replaces this screen with one that loads it
     /// with whether the new screen crossfades from this one (load mode 0) or cuts (mode 1, rollback)
     load_request: Option<(GameDataEntry, bool)>,
-    /// Where the jump dialog on screen goes if confirmed
-    pending_jump: Option<GameDataEntry>,
+    /// Where the jump dialog on screen goes if confirmed, and whether that loads a save (the quick load)
+    pending_jump: Option<(GameDataEntry, bool)>,
     /// Port-only: the quick save's and quick load's touch bar labels, made the first time touch is used
     quick_labels: Option<[Arc<crate::ui::serif::UiText>; 3]>,
     /// Frames until EXIT leaves for the title
@@ -249,7 +249,7 @@ impl Adv {
         } else {
             EngineText(0x71001619f6, "Skip this chapter?")
         };
-        self.pending_jump = Some(target);
+        self.pending_jump = Some((target, false));
         let dialog = JumpDialog::new(Dialog::yes_no(
             context.pre_render,
             &self.adv_state.menu_assets,
@@ -263,7 +263,7 @@ impl Adv {
     fn open_jump_prev(&mut self, context: &mut UpdateContext) {
         let mut target = self.current_entry();
         target.save_position = self.vm_state.save.previous_chapter();
-        self.pending_jump = Some(target);
+        self.pending_jump = Some((target, false));
         let dialog = JumpDialog::new(Dialog::yes_no(
             context.pre_render,
             &self.adv_state.menu_assets,
@@ -289,7 +289,7 @@ impl Adv {
             play_sys_se(&self.adv_state.audio_manager, context.asset_server, "error", Default::default());
             return;
         };
-        self.pending_jump = Some(data.entry.clone());
+        self.pending_jump = Some((data.entry.clone(), true));
         let dialog = JumpDialog::new(Dialog::yes_no(
             context.pre_render,
             &self.adv_state.menu_assets,
@@ -597,8 +597,11 @@ impl Adv {
                 AdvRequest::Jump => {
                     // `$_4` / `$_2`: only with the system still enabled
                     if self.vm_state.save.system_enabled {
-                        if let Some(target) = self.pending_jump.take() {
+                        if let Some((target, load)) = self.pending_jump.take() {
                             info!("Jumping to save point {}", target.save_position);
+                            if load {
+                                crate::achievements::save_loaded();
+                            }
                             self.load_request = Some((target, true));
                         }
                     }
@@ -610,6 +613,7 @@ impl Adv {
                     if let Some(data) = &global.manual_save_slots[slot] {
                         // the position is remembered in memory only (`0x71000db120`)
                         global.save_menu_position = slot as u8;
+                        crate::achievements::save_loaded();
                         self.load_request = Some((data.entry.clone(), true));
                     }
                 }

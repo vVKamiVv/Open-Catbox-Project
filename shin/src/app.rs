@@ -52,7 +52,7 @@ use crate::{
         PreRenderContext,
         overlay::{OverlayManager, OverlayVisitable},
     },
-    discord, port_settings, savedata,
+    achievements, discord, port_settings, savedata,
     update::UpdateContext,
     wiper::{mask::MaskWiperImpl, timed::TimedWiper},
 };
@@ -162,6 +162,19 @@ impl ShinApp for App {
     fn init(context: AppContext<Self>, cli: Self::Parameters) -> anyhow::Result<Self> {
         let audio_manager = Arc::new(AudioManager::new());
 
+        achievements::start();
+        if !cli.mods.is_empty() {
+            achievements::casual("mods");
+        }
+        if cli.dev
+            || cli.fast_forward_to.is_some()
+            || cli.unsafe_entry_point.is_some()
+            || !cli.capture_messages.is_empty()
+            || cli.episode != 1
+        {
+            achievements::casual("debug");
+        }
+
         let (asset_io, assets_dir) = locate_assets(cli.assets_dir.as_deref(), cli.patch_dir.as_deref(), &cli.mods).context("Game data not found. Set it up with the launcher, or see the README.")?;
         crate::asset::executable::load(
             &[
@@ -265,9 +278,11 @@ impl ShinApp for App {
         }
 
         let entry = match cli.load {
-            Some(slot) => slot
-                .entry(&save)
-                .with_context(|| format!("the save file has nothing in {slot:?}"))?,
+            Some(slot) => {
+                achievements::save_loaded();
+                slot.entry(&save)
+                    .with_context(|| format!("the save file has nothing in {slot:?}"))?
+            }
             None => GameDataEntry {
                 // scenario 0: the first episode
                 scenario_id: cli.episode - 1,
@@ -575,7 +590,10 @@ impl ShinApp for App {
                 title.update(&mut update_context, &input, pointer);
                 write |= title.take_write_request();
                 match title.take_exit() {
-                    Some(TitleExit::Load(entry)) => next = Some(Next::Story(entry, true)),
+                    Some(TitleExit::Load(entry)) => {
+                        achievements::save_loaded();
+                        next = Some(Next::Story(entry, true));
+                    }
                     Some(TitleExit::ScenarioSelect) => next = Some(Next::ScenarioSelect),
                     Some(TitleExit::MusicBox) => next = Some(Next::MusicBox),
                     Some(TitleExit::MovieBox) => next = Some(Next::MovieBox),
@@ -648,8 +666,12 @@ impl ShinApp for App {
             self.write_save();
         }
         let scene = &self.scene;
-        self.presence
-            .update(|| port_settings::get().discord.then(|| scene.activity()));
+        // RecompLauncher's "now playing" shows the same text, whatever the Discord setting
+        self.presence.update(|| {
+            let activity = scene.activity();
+            achievements::presence(&activity.text());
+            port_settings::get().discord.then_some(activity)
+        });
         let frames = update_context.delta_ticks.as_f32();
         if quit {
             // as closing the window: the save is written first
@@ -743,6 +765,7 @@ impl ShinApp for App {
         //     .pre_render(&mut pre_render_context, &transform);
 
         self.frame_id.advance();
+        achievements::next_frame();
     }
 
     /// The original writes the file when returning to the title; closing the window is the port's way back
