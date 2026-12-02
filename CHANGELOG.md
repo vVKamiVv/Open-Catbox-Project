@@ -4,6 +4,9 @@ What changed in each release.
 
 ## Unreleased
 
+- **Controllers (Windows, Linux, macOS):** many more controllers are recognised, and the game ignores the controller
+  while its window is in the background.
+
 ## v1.0.2 — 2026-12-02
 
 - **iPhone and iPad:**

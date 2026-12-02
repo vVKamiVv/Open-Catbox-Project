@@ -1,16 +1,15 @@
 use enum_map::{enum_map, EnumMap};
-use gilrs::{EventType, GamepadId, Gilrs};
 use glam::{vec2, Vec2};
 use indexmap::IndexMap;
 use petitset::PetitSet;
-use tracing::{error, warn};
 use winit::{
     event::{DeviceEvent, DeviceId, ElementState, TouchPhase, WindowEvent},
     keyboard::{Key, KeyCode, NamedKey, NativeKey, PhysicalKey},
 };
 
 use crate::inputs::{
-    GamepadAxis, GamepadButton, GamepadFamily, InputDevice, MouseButton, VirtualGamepadButton,
+    GamepadAxis, GamepadButton, GamepadFamily, InputDevice, MouseButton, PadButton,
+    VirtualGamepadButton,
 };
 
 #[derive(Clone)]
@@ -78,7 +77,8 @@ impl UnifiedGamepadState {
 
 #[derive(Clone)]
 pub struct GamepadsState {
-    pub gamepads: IndexMap<GamepadId, UnifiedGamepadState>,
+    /// Each desktop pad, by SDL's id
+    pub gamepads: IndexMap<u32, UnifiedGamepadState>,
     pub unified: UnifiedGamepadState,
 }
 
@@ -100,13 +100,17 @@ impl GamepadsState {
 }
 
 pub struct RawInputAccumulator {
-    gilrs: Option<Gilrs>,
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    sdl: Option<crate::sdl::Pads>,
+    /// Whether the window has focus: SDL's pads are ignored without it
+    #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
+    focused: bool,
     state: RawInputState,
     /// The finger that drives the pointer, as the left mouse button (the first one down)
     finger: Option<u64>,
     /// A second finger while the first is down, and where it is: the two make a pinch
     second: Option<(u64, Vec2)>,
-    /// A controller as winit reports it on Android (gilrs has no backend there): buttons as keys, axes as device
+    /// A controller as winit reports it on Android: buttons as keys, axes as device
     /// events (the patched winit, `third_party/winit`). On iOS, every controller as GameController reports it
     /// (`ios.rs`)
     android_pad: UnifiedGamepadState,
@@ -117,20 +121,20 @@ pub struct RawInputAccumulator {
     android_families: std::collections::HashMap<i32, GamepadFamily>,
 }
 
-/// Android's controller key codes (`KEYCODE_BUTTON_*`), named as gilrs names them
-fn android_button(code: u32) -> Option<gilrs::Button> {
-    use gilrs::Button::*;
+/// Android's controller key codes (`KEYCODE_BUTTON_*`), by position
+fn android_button(code: u32) -> Option<PadButton> {
+    use PadButton::*;
     Some(match code {
         96 => South,
         97 => East,
         99 => West,
         100 => North,
-        102 => LeftTrigger,
-        103 => RightTrigger,
-        104 => LeftTrigger2,
-        105 => RightTrigger2,
-        106 => LeftThumb,
-        107 => RightThumb,
+        102 => LeftShoulder,
+        103 => RightShoulder,
+        104 => LeftTrigger,
+        105 => RightTrigger,
+        106 => LeftStick,
+        107 => RightStick,
         108 => Start,
         109 => Select,
         _ => return None,
@@ -141,22 +145,9 @@ impl RawInputAccumulator {
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         Self {
-            gilrs: match Gilrs::new() {
-                Ok(gilrs) => {
-                    for (_, pad) in gilrs.gamepads() {
-                        log_gamepad(&pad);
-                    }
-                    Some(gilrs)
-                }
-                Err(gilrs::Error::NotImplemented(gilrs)) => {
-                    warn!("Gamepad input is not implemented on this platform");
-                    Some(gilrs)
-                }
-                Err(err) => {
-                    error!("Failed to initialize gamepad input: {:?}", err);
-                    None
-                }
-            },
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            sdl: crate::sdl::Pads::new(),
+            focused: true,
             state: RawInputState::new(),
             finger: None,
             second: None,
@@ -166,7 +157,7 @@ impl RawInputAccumulator {
         }
     }
 
-    /// The family of the controller an event came from (Android; elsewhere gilrs tells)
+    /// The family of the controller an event came from (Android; elsewhere SDL or GameController tells)
     #[allow(unused_variables)]
     fn pad_family(&mut self, device_id: DeviceId) -> GamepadFamily {
         #[cfg(target_os = "android")]
@@ -204,15 +195,13 @@ impl RawInputAccumulator {
         pad.axes[GamepadAxis::RightTrigger] = a[18].max(a[22]);
         // a D-pad reported as the hat axes
         let hat = [
-            (gilrs::Button::DPadLeft, a[15] < -0.5),
-            (gilrs::Button::DPadRight, a[15] > 0.5),
-            (gilrs::Button::DPadUp, a[16] < -0.5),
-            (gilrs::Button::DPadDown, a[16] > 0.5),
+            (PadButton::DPadLeft, a[15] < -0.5),
+            (PadButton::DPadRight, a[15] > 0.5),
+            (PadButton::DPadUp, a[16] < -0.5),
+            (PadButton::DPadDown, a[16] > 0.5),
         ];
         for (button, held) in hat {
-            if let Some(button) = GamepadButton::from_gilrs(button) {
-                pad.buttons[button] = held;
-            }
+            pad.buttons[GamepadButton::from_position(button)] = held;
         }
         // a stick pushed past halfway, or the hat, makes this pad the one the prompts follow
         if matches!(axis, 0 | 1 | 11 | 14 | 15 | 16) && value.abs() > 0.5 {
@@ -236,9 +225,7 @@ impl RawInputAccumulator {
                 if let Key::Unidentified(NativeKey::Android(code)) = event.logical_key {
                     if let Some(button) = android_button(code) {
                         let pressed = event.state == ElementState::Pressed;
-                        if let Some(button) = GamepadButton::from_gilrs(button) {
-                            self.android_pad.buttons[button] = pressed;
-                        }
+                        self.android_pad.buttons[GamepadButton::from_position(button)] = pressed;
                         if pressed {
                             self.state.last_device = InputDevice::Gamepad(self.pad_family(*device_id));
                         }
@@ -277,7 +264,13 @@ impl RawInputAccumulator {
                     }
                 }
             }
+            WindowEvent::Focused(true) => self.focused = true,
             WindowEvent::Focused(false) => {
+                // a pad keeps sending in the background, for whatever has focus now: ignored until focus is back
+                self.focused = false;
+                for pad in state.gamepads.gamepads.values_mut() {
+                    *pad = UnifiedGamepadState::new();
+                }
                 state.keyboard.clear();
                 // fingers lifted while the window is away never report it, and a stuck finger would block touch
                 if self.finger.take().is_some() {
@@ -366,92 +359,38 @@ impl RawInputAccumulator {
     }
 
     pub fn start_frame(&mut self) -> RawInputState {
-        if let Some(gilrs) = &mut self.gilrs {
-            let gamepads = &mut self.state.gamepads;
-            while let Some(event) = gilrs.next_event() {
-                // a press, or a stick pushed past halfway, makes this pad the device the prompts follow
-                let active = match event.event {
-                    EventType::ButtonPressed(..) => true,
-                    EventType::AxisChanged(axis, value, _) => {
-                        GamepadAxis::from_gilrs(axis).is_some() && value.abs() > 0.5
-                    }
-                    _ => false,
-                };
-                if let EventType::Connected = event.event {
-                    log_gamepad(&gilrs.gamepad(event.id));
-                }
-                if active {
-                    let pad = gilrs.gamepad(event.id);
-                    self.state.last_device = InputDevice::Gamepad(GamepadFamily::detect(
-                        pad.name(),
-                        pad.vendor_id(),
-                        pad.product_id(),
-                    ));
-                }
-                let gamepad = gamepads.gamepads.entry(event.id).or_default();
-                match event.event {
-                    EventType::ButtonPressed(button, _) => {
-                        if let Some(button) = GamepadButton::from_gilrs(button) {
-                            gamepad.buttons[button] = true;
-                        }
-                    }
-                    EventType::ButtonRepeated(_button, _) => {
-                        // we do not handle repeated events, our input system has its own way of synthesizing these
-                    }
-                    EventType::ButtonReleased(button, _) => {
-                        if let Some(button) = GamepadButton::from_gilrs(button) {
-                            gamepad.buttons[button] = false;
-                        }
-                    }
-                    EventType::ButtonChanged(_button, _value, _) => {
-                        // we do not support analog buttons
-                    }
-                    EventType::AxisChanged(axis, value, _) => {
-                        if let Some(axis) = GamepadAxis::from_gilrs(axis) {
-                            gamepad.axes[axis] = value;
-                        }
-                    }
-                    EventType::Connected | EventType::Disconnected => {
-                        // reset the state just in case
-                        *gamepad = UnifiedGamepadState::new();
-                    }
-                    EventType::Dropped | EventType::ForceFeedbackEffectCompleted => {
-                        // nothing to do here
-                    }
-                    _ => {
-                        // ignore events added in the future
-                    }
-                }
-            }
+        let gamepads = &mut self.state.gamepads;
 
-            #[cfg(target_os = "ios")]
-            if let Some(family) = crate::ios::poll(&mut self.android_pad) {
-                self.state.last_device = InputDevice::Gamepad(family);
-            }
-
-            for (_, gamepad) in &mut gamepads.gamepads {
-                gamepad.update_virtual_keys();
-            }
-            self.android_pad.update_virtual_keys();
-
-            // fuse all gamepads into a single state
-            gamepads.unified =
-                gamepads
-                    .gamepads
-                    .values()
-                    .chain([&self.android_pad])
-                    .fold(UnifiedGamepadState::new(), |acc, gamepad| {
-                        UnifiedGamepadState {
-                            buttons: acc
-                                .buttons
-                                .map(|button, value| gamepad.buttons[button] | value),
-                            axes: acc.axes.map(|axis, value| gamepad.axes[axis].max(value)),
-                            virtual_keys: acc
-                                .virtual_keys
-                                .map(|key, value| gamepad.virtual_keys[key] | value),
-                        }
-                    });
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(sdl) = &mut self.sdl
+            && let Some(family) = sdl.poll(&mut gamepads.gamepads, self.focused)
+        {
+            self.state.last_device = InputDevice::Gamepad(family);
         }
+
+        #[cfg(target_os = "ios")]
+        if let Some(family) = crate::ios::poll(&mut self.android_pad) {
+            self.state.last_device = InputDevice::Gamepad(family);
+        }
+
+        for (_, gamepad) in &mut gamepads.gamepads {
+            gamepad.update_virtual_keys();
+        }
+        self.android_pad.update_virtual_keys();
+
+        // fuse all gamepads into a single state
+        gamepads.unified = gamepads.gamepads.values().chain([&self.android_pad]).fold(
+            UnifiedGamepadState::new(),
+            |acc, gamepad| UnifiedGamepadState {
+                buttons: acc
+                    .buttons
+                    .map(|button, value| gamepad.buttons[button] | value),
+                axes: acc.axes.map(|axis, value| gamepad.axes[axis].max(value)),
+                virtual_keys: acc
+                    .virtual_keys
+                    .map(|key, value| gamepad.virtual_keys[key] | value),
+            },
+        );
 
         self.state.clone()
     }
@@ -544,16 +483,4 @@ fn convert_winit_mouse_button(winit: winit::event::MouseButton) -> Option<MouseB
         winit::event::MouseButton::Back | winit::event::MouseButton::Forward => None,
         winit::event::MouseButton::Other(_) => None,
     }
-}
-
-/// A controller and what the button prompts make of it, for diagnosing pads
-fn log_gamepad(pad: &gilrs::Gamepad) {
-    let family = crate::inputs::GamepadFamily::detect(pad.name(), pad.vendor_id(), pad.product_id());
-    tracing::info!(
-        "Controller: {} (vendor {:04x?}, product {:04x?}) -> {:?} prompts",
-        pad.name(),
-        pad.vendor_id(),
-        pad.product_id(),
-        family
-    );
 }
