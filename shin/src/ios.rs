@@ -263,11 +263,13 @@ impl Launcher {
     /// The document picker over the launcher's page; `None` goes back at once without a window to show it over
     fn pick(&mut self, folder: bool, answer: picker::Answer) {
         match self.controller() {
-            Some((mtm, controller)) => {
+            // not over a sheet still up (a double tap): UIKit would not show it, so it would never answer, and the
+            // open picker would lose its delegate
+            Some((mtm, controller)) if controller.presentedViewController().is_none() => {
                 let delegate = picker::show(mtm, controller, folder, answer);
                 self.picker = Some(delegate);
             }
-            None => {
+            _ => {
                 let _ = answer.send(None);
             }
         }
