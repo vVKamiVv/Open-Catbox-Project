@@ -4,12 +4,17 @@ What changed in each release.
 
 ## Unreleased
 
-- **iPhone and iPad:** the launcher's music plays instead of sticking at 0:00, and the lock screen shows it with its
-  buttons.
-- **Launcher:** when a track doesn't start, the music player says so.
-- **Launcher:** settings changed while a mod is being added or the game data is moving are no longer undone when it
-  finishes. Uninstalling with "also delete my data" now removes mods and screenshots too, and empties the saves
-  folder.
+## v1.0.2 — 2026-12-02
+
+- **iPhone and iPad:**
+  - The launcher's music plays instead of sticking at 0:00, and the lock screen shows it with its buttons.
+  - Tapping a file button twice no longer leaves the file picker stuck.
+- **Launcher:**
+  - When a track doesn't start, the music player says so.
+  - Settings changed while a mod is being added or the game data is moving are no longer undone when it finishes.
+  - Uninstalling with "also delete my data" now removes mods and screenshots too, and empties the saves folder.
+  - Its settings and playlists are saved through a temporary file, so a power cut while saving can no longer reset
+    them.
 - **Loading a save** made in a scene without music stops the music that was playing, as on the Switch.
 - **Settings:** the launcher's Fullscreen option no longer ends up saved in the game's own settings. A
   `settings.json` the game can't read is kept as `settings.unreadable` instead of being replaced, so your key bindings
@@ -19,9 +24,6 @@ What changed in each release.
     the launcher.
   - So are broken mod files (pictures, sounds, fonts, script patches), and a music track whose loop has no sound in
     it. A music track or sound effect that won't load is skipped, as pictures and movies already were.
-- **Launcher:** its settings and playlists are saved through a temporary file, so a power cut while saving can no
-  longer reset them.
-- **iPhone and iPad:** tapping a file button twice no longer leaves the file picker stuck.
 - **Modding tool (`sdu`):** names inside game or mod files can no longer make it write outside the output folder.
 
 ## v1.0.1 — 2026-12-02
