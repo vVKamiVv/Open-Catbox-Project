@@ -346,7 +346,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                         share::image(mtm, controller, &picture.to_string_lossy());
                     }
                 }
-                launcher::Request::NowPlaying(track) => now_playing::show_launcher_track(track),
+                launcher::Request::NowPlaying(track) => now_playing::show(track),
                 launcher::Request::Play(args) => {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {
