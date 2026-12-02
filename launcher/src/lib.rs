@@ -74,7 +74,7 @@ struct State {
     migration: Option<home::Plan>,
 }
 
-/// The launcher's own installation (see `install.rs`).
+/// The launcher's own installation (see `install/`).
 #[derive(Serialize)]
 struct Program {
     /// This is the installed copy, `Open Catbox.exe`.
@@ -108,8 +108,26 @@ fn store_settings(settings: &Settings) -> Result<(), String> {
 }
 
 pub fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
+    write_safely(path, &serde_json::to_string_pretty(settings).unwrap())
+}
+
+/// Writes `text` through `<name>.tmp`, flushed and renamed over `path`, so a power cut never leaves an empty file.
+/// Windows refuses the rename while another program (an antivirus) has the file open: it is then written in place.
+pub(crate) fn write_safely(path: &Path, text: &str) -> Result<(), String> {
+    use std::io::Write;
     fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
-    fs::write(path, serde_json::to_string_pretty(settings).unwrap()).map_err(|e| e.to_string())
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    let written = fs::File::create(&tmp).and_then(|mut file| {
+        file.write_all(text.as_bytes())?;
+        file.sync_all()
+    });
+    if written.is_ok() && fs::rename(&tmp, path).is_ok() {
+        return Ok(());
+    }
+    let _ = fs::remove_file(&tmp);
+    fs::write(path, text).map_err(|e| e.to_string())
 }
 
 fn data_dir(settings: &Settings) -> PathBuf {
@@ -227,7 +245,6 @@ async fn check_game_folder(app: AppHandle, folder: PathBuf) -> Result<bool, Stri
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<(), String> {
     not_while_playing()?;
-    let mut settings = load_settings();
     let home_data = home::get().dir.join("data");
     // the same folder written another way (letter case, a link) would be copied onto itself and emptied
     let same = folder == home_data
@@ -244,6 +261,8 @@ async fn use_game_folder(app: AppHandle, folder: PathBuf, copy: bool) -> Result<
         .await
         .map_err(|e| e.to_string())??;
     }
+    // read after the copy, so changes made meanwhile are kept
+    let mut settings = load_settings();
     settings.data_dir = (!copy && !same).then_some(folder);
     store_settings(&settings)
 }
@@ -464,8 +483,7 @@ fn picked_path(picked: String, write: bool) -> Result<PathBuf, String> {
 /// Moves the data folder (rename, or copy + check + delete across drives) and remembers the new place.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
-    let mut settings = load_settings();
-    let old = data_dir(&settings);
+    let old = data_dir(&load_settings());
     if target == old {
         return Ok(());
     }
@@ -486,6 +504,8 @@ async fn move_data_dir(app: AppHandle, target: PathBuf) -> Result<(), String> {
         .map_err(|e| e.to_string())?
         .map_err(|e| format!("The game data was not moved. {e}"))?;
     }
+    // read after the move, so changes made meanwhile (language, mods) are kept
+    let mut settings = load_settings();
     settings.data_dir = (target != home::get().dir.join("data")).then_some(target);
     store_settings(&settings)
 }
@@ -776,9 +796,10 @@ fn save_mods(order: Vec<mods::Entry>) -> Result<(), String> {
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn add_mod(from: PathBuf) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let mut settings = load_settings();
-        let data = data_dir(&settings);
+        let data = data_dir(&load_settings());
         let id = mods::add(&data, &from)?;
+        // read after the copy, so mods turned on or off and settings changed meanwhile are kept
+        let mut settings = load_settings();
         settings.mods = mods::order(&data, &settings.mods);
         settings.mods.retain(|e| e.id != id);
         settings.mods.insert(

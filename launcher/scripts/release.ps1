@@ -4,7 +4,7 @@
   tool) and SHA-256 sums.
 
 .DESCRIPTION
-  OpenCatbox-Setup.exe is the launcher with shin.exe inside: run, it installs itself (see launcher/src/install.rs).
+  OpenCatbox-Setup.exe is the launcher with shin.exe inside: run, it installs itself (see launcher/src/install/windows.rs).
 
   1. shin.exe, then the launcher with the "installer" feature (which embeds that shin.exe), are built with the dist
      profile into target\installer, so normal builds are untouched. They carry their own C runtime (+crt-static), so a
