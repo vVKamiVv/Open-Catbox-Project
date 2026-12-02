@@ -70,6 +70,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<!-- the app's Documents in the Files app (On My iPhone > Open Catbox): the data folder and saves are copied there -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To save the screenshots you share to Photos.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

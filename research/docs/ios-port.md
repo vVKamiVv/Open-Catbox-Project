@@ -70,8 +70,9 @@ the launcher's Rust commands run without Tauri.
   update check is off. Files are picked with the system's document picker (`shin/src/ios/picker.rs`, used in place:
   an NSP is several GB, so nothing is copied), through the page's `dialog.open`; `dialog.save` picks a folder and
   puts the file in it under its suggested name. Without game data the launcher shows its setup, so the NSPs and keys
-  can be picked from anywhere; ones already put in Documents are still set up at once. Not there yet: revealing a
-  file, and sharing a screenshot.
+  can be picked from anywhere; ones already put in Documents are still set up at once. A screenshot is shared with the
+  system's share sheet (`shin/src/ios/share.rs`); its Save Image needs `NSPhotoLibraryAddUsageDescription`, which the
+  AltStore source declares too. Not there yet: revealing a file.
 - **Phase B (done):** the title's Exit (after writing the save) calls `shin_window::end_game`, and the host drops the
   game, its window and its GPU device and shows the launcher's page again; Play can start the game again, with
   another language or mods. What the game kept once per process is now per game: the executable, the mods' script
@@ -127,4 +128,5 @@ The log of the last run is `logs/shin.log` in the same folder.
 The game runs on an iPhone, at 60 frames a second, set up on the phone from the player's NSPs and keys, and
 installs through the AltStore source (on some networks GitHub's release downloads crawl; downloading the IPA in Safari
 and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone, fits its screen, and comes
-back after the game (phases A and B). Picking files is written and built by CI, not yet tried on a phone.
+back after the game (phases A and B), and picks files with the system's picker. Sharing a screenshot is written and
+built by CI, not yet tried on a phone.
