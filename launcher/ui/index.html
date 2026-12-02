@@ -150,6 +150,7 @@
       <div class="brand"><svg class="brand-mark" viewBox="180 190 664 620" aria-hidden="true"><path id="w" d="M520 470C560 330 700 200 850 210C930 216 900 330 840 400C790 460 660 500 530 500ZM528 510C640 520 760 570 770 680C778 760 690 790 630 730C580 680 545 600 522 530Z"/><use href="#w" transform="translate(1024 0) scale(-1 1)"/><ellipse cx="512" cy="520" rx="15" ry="118"/></svg>Open Catbox</div>
       <nav class="nav" aria-label="Launcher sections">
         <button data-view="play" class="active">Play</button>
+        <button data-view="music" class="android-only">Music</button>
         <button data-view="languages">Languages</button>
         <button data-view="saves">Saves</button>
         <button data-view="screenshots">Screenshots</button>
@@ -436,6 +437,9 @@
         <div id="settings-msg" class="message" role="status"></div>
       </div>
     </div>
+
+    <!-- phones: the music player (#playlist, moved here by app.js) has the screen to itself -->
+    <div class="view" id="view-music" hidden></div>
 
     <div class="view" id="view-history" hidden>
       <div class="panel scroll">

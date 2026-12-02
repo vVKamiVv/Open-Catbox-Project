@@ -445,6 +445,20 @@ html.android:not(.ios) .folder-btn { display: none !important; }
   .playlist { width: 280px; padding: 12px 16px; }
 }
 
+/* phones: the music player fills its own tab (app.js moves it there), so it is never hidden or shown from Play */
+.android #playlist-hide, .android #playlist-show { display: none !important; }
+.android #view-music .playlist { width: auto; flex: 1; min-width: 0; min-height: 0; }
+/* a phone held sideways: the controls on the left, the search and the track list filling the right */
+@media (min-width: 640px) {
+  .android #view-music .playlist {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: repeat(8, auto) 1fr;
+    column-gap: 24px; align-content: stretch;
+  }
+  .android #view-music .playlist > * { grid-column: 1; }
+  .android #view-music .music-search { grid-column: 2; grid-row: 1; }
+  .android #view-music .tracks { grid-column: 2; grid-row: 2 / -1; }
+}
+
 /* Android: behave as an app, not a web page: no selecting text by long press, no tap flash, no zoom by double tap,
    no bounce or glow past the ends of a list */
 .android body {
