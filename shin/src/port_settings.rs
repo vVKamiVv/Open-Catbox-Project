@@ -82,6 +82,10 @@ pub struct PortSettings {
     pub background_sound: bool,
     /// Android: the canvas's height at most (one of [`RESOLUTIONS`]); 0 for the screen's own
     pub resolution: u32,
+    /// Android: the bars beside the canvas are plain black instead of the galleries' art
+    pub black_bars: bool,
+    /// Android: quick save, quick load and screenshot are offered in the bars while playing
+    pub quick_buttons: bool,
 }
 
 impl PortSettings {
@@ -103,6 +107,8 @@ impl PortSettings {
         status_bar: false,
         background_sound: false,
         resolution: 0,
+        black_bars: false,
+        quick_buttons: true,
     };
 
     /// What the window is asked for

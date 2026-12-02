@@ -217,6 +217,7 @@ const FRAME_CAPS: &[Text] = &[
 const RESOLUTIONS: &[Text] = &[Text("Full", "フル"), Text::same("1080p"), Text::same("720p")];
 const SUPERSAMPLING: &[Text] = &[Text::same("1x"), Text::same("1.5x"), Text::same("2x")];
 const CONFIRM_BUTTONS: &[Text] = &[Text("Right", "右"), Text("Bottom", "下")];
+const BORDERS: &[Text] = &[Text("Art", "背景"), Text("Black", "黒")];
 const BUTTON_PROMPTS: &[Text] = &[
     Text("Auto", "自動"),
     Text::same("Xbox"),
@@ -418,6 +419,20 @@ const ITEMS: &[ItemDef] = &[
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().background_sound as u8,
         set: |_, v| port_settings::update(|s| s.background_sound = v != 0),
+    },
+    ItemDef {
+        page: PHONE_ONLY,
+        label: Label::Text(Text("Borders", "画面の余白")),
+        kind: Kind::Texts(BORDERS),
+        get: |_| port_settings::get().black_bars as u8,
+        set: |_, v| port_settings::update(|s| s.black_bars = v == 1),
+    },
+    ItemDef {
+        page: PHONE_ONLY,
+        label: Label::Text(Text("Quick buttons", "クイックボタン")),
+        kind: Kind::Buttons(HIDE_SHOW),
+        get: |_| port_settings::get().quick_buttons as u8,
+        set: |_, v| port_settings::update(|s| s.quick_buttons = v != 0),
     },
     ItemDef {
         page: ADVANCED_PAGE,

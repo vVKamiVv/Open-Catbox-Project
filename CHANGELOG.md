@@ -11,6 +11,8 @@ What changed in each release.
   launcher's new Screenshots tab shows them; tap one to see it large, delete it, or share it on Android.
 - **Moving a save to another device:** in the Saves tab, **Send…** shows a code, and **Receive…** on the other
   computer or phone, on the same network, fetches the save with it. It asks first, and backs up the save it replaces.
+- **Android:** two new rows in Config → Advanced. **Borders** makes the space beside the picture plain black
+  instead of art, and **Quick buttons** hides the Quick save, Quick load and Screenshot buttons there.
 
 ## v0.6.0 — 2026-12-01
 
