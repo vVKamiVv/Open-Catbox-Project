@@ -52,6 +52,8 @@ pub struct NowPlaying {
 }
 
 static REQUESTS: Mutex<Vec<Request>> = Mutex::new(Vec::new());
+/// Files opened in the app from another, until the page takes them (`opened_files`)
+static OPENED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// Where scripts for the page go (the app runs them in its web view)
 static PAGE: OnceLock<Box<dyn Fn(String) + Send + Sync>> = OnceLock::new();
 
@@ -62,6 +64,13 @@ pub fn set_page(page: impl Fn(String) + Send + Sync + 'static) {
 
 pub fn take_requests() -> Vec<Request> {
     std::mem::take(&mut *REQUESTS.lock().unwrap())
+}
+
+/// Files opened in the app from another (Files, Messages, Mail, AirDrop): the page imports them (`ui/app.js`'s
+/// `openFiles`), asked to by an event, or when it loads
+pub fn opened(files: Vec<PathBuf>) {
+    OPENED.lock().unwrap().extend(files);
+    event("files-opened", ());
 }
 
 pub(crate) fn share(picture: PathBuf) {
@@ -149,6 +158,7 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             json(())
         }
         "app_version" => json(env!("CARGO_PKG_VERSION")),
+        "opened_files" => json(std::mem::take(&mut *OPENED.lock().unwrap())),
         "now_playing" => {
             let track = arg(a, "track")?;
             REQUESTS.lock().unwrap().push(Request::NowPlaying(track));

@@ -101,6 +101,9 @@ objc2-uniform-type-identifiers = "0.3"
 # the lock screen's player (`ios/now_playing.rs`)
 objc2-media-player = { version = "0.3", default-features = false, features = ["std", "block2", "MPMediaItem", "MPNowPlayingInfoCenter", "MPRemoteCommand", "MPRemoteCommandCenter", "MPRemoteCommandEvent"] }
 block2 = "0.6"
+# the controllers' rumble (`ios/haptics.rs`)
+objc2-game-controller = { version = "0.3", features = ["objc2-core-haptics"] }
+objc2-core-haptics = "0.3"
 # the launcher in the same app: its commands and setup, and its page in a web view
 open-catbox-launcher = { path = "../launcher" }
 wry = { version = "0.57", default-features = false }

@@ -161,6 +161,11 @@ fn start_audio_session() {
     }
 }
 
+/// Settings > Battery > Low Power Mode is on
+pub fn low_power_mode() -> bool {
+    objc2_foundation::NSProcessInfo::processInfo().isLowPowerModeEnabled()
+}
+
 /// The Advanced tab's "Keep screen on"; called on the main thread, where the game runs
 pub fn apply_settings(settings: &crate::port_settings::PortSettings) {
     if let Some(mtm) = MainThreadMarker::new() {
@@ -328,6 +333,10 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                 }
             }
         }
+        let opened = winit::platform::ios::take_opened_files();
+        if !opened.is_empty() {
+            launcher::opened(opened);
+        }
         for request in launcher::take_requests() {
             match request {
                 launcher::Request::Open(url) => open_url(&url),
@@ -337,7 +346,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                         share::image(mtm, controller, &picture.to_string_lossy());
                     }
                 }
-                launcher::Request::NowPlaying(track) => now_playing::show(track),
+                launcher::Request::NowPlaying(track) => now_playing::show_launcher_track(track),
                 launcher::Request::Play(args) => {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {

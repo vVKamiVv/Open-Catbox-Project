@@ -414,7 +414,14 @@ impl ShinApp for App {
     }
 
     fn display(&self) -> Option<DisplaySettings> {
-        Some(port_settings::get().display())
+        #[allow(unused_mut)]
+        let mut display = port_settings::get().display();
+        // iOS: Low Power Mode holds the game to 30 frames a second, as the system's own apps slow down
+        #[cfg(target_os = "ios")]
+        if crate::ios::low_power_mode() {
+            display.frame_cap = Some(display.frame_cap.map_or(30, |cap| cap.min(30)));
+        }
+        Some(display)
     }
 
     /// The game sends itself no custom events

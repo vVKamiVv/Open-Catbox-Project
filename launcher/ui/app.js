@@ -1234,6 +1234,25 @@ document.addEventListener("click", (e) => {
   if (a) { e.preventDefault(); opener.openUrl(a.href); }
 });
 
+// iOS: files opened in the app from another (Files, Messages, Mail, AirDrop): a .zip is added as a mod, anything else
+// imported as the save, once asked (launcher/src/ios.rs); they wait until the game is set up
+async function openFiles() {
+  if (!IOS || !state?.data_ready) return;
+  for (const file of await invoke("opened_files")) {
+    const name = file.split("/").pop();
+    if (/\.zip$/i.test(name)) {
+      $('.nav button[data-view="mods"]').click();
+      await addMod(file);
+      continue;
+    }
+    $('.nav button[data-view="saves"]').click();
+    const sure = await dialog.ask(`Import "${name}" as your save?\n\nYour current save is backed up first.`,
+      { title: "Import save", kind: "warning", okLabel: "Import", cancelLabel: "Cancel" });
+    if (sure) await savesAction(() => invoke("import_save", { profile: profile(), file }), "Save imported. The old one is in the backups.");
+  }
+}
+if (IOS) listen("files-opened", openFiles);
+
 window.__TAURI__.app.getVersion().then((v) => $$(".app-version").forEach((n) => (n.textContent = `v${v}`)));
 invoke("get_state").then(async (first) => {
   state = first;
@@ -1247,4 +1266,5 @@ invoke("get_state").then(async (first) => {
     $("#update-banner").hidden = false;
   }
   if (!state.program.uninstall) checkAppUpdate(false);
+  openFiles();
 });

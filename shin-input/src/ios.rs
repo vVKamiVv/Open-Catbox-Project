@@ -1,9 +1,18 @@
 //! iOS: controllers through Apple's GameController framework (gilrs has no backend there), read once a frame. Apple
 //! names the face buttons by position as gilrs does (A at the bottom, B on the right, X on the left, Y on top), so
-//! they map through [`GamepadButton::from_gilrs`] like any other pad's, with the same bottom-confirms setting.
+//! they map through [`GamepadButton::from_gilrs`] like any other pad's, with the same bottom-confirms setting. A
+//! controller's light bar (DualSense, DualShock 4) glows in the launcher's gold.
 
 use gilrs::Button;
-use objc2_game_controller::{GCController, GCControllerButtonInput, GCDevice as _};
+use objc2::AllocAnyThread as _;
+use objc2_game_controller::{GCColor, GCController, GCControllerButtonInput, GCDevice as _};
+
+/// The launcher's `--gold` (`launcher/ui/style.css`)
+const GOLD: [f32; 3] = [
+    0xe2 as f32 / 255.0,
+    0xb6 as f32 / 255.0,
+    0x5a as f32 / 255.0,
+];
 
 use crate::{
     inputs::{GamepadAxis, GamepadButton, GamepadFamily},
@@ -20,6 +29,18 @@ pub fn poll(pad: &mut UnifiedGamepadState) -> Option<GamepadFamily> {
     // SAFETY: GameController's getters, called on the main thread, where the game reads its input
     unsafe {
         for controller in GCController::controllers().iter() {
+            if let Some(light) = controller.light() {
+                let color = light.color();
+                if (color.red() - GOLD[0]).abs() > 0.01 || (color.blue() - GOLD[2]).abs() > 0.01 {
+                    let [red, green, blue] = GOLD;
+                    light.setColor(&GCColor::initWithRed_green_blue(
+                        GCColor::alloc(),
+                        red,
+                        green,
+                        blue,
+                    ));
+                }
+            }
             let Some(gamepad) = controller.extendedGamepad() else {
                 continue;
             };
