@@ -8,7 +8,8 @@ What changed in each release.
   [RecompLauncher](https://recomplauncher.com). It sets the game up from your own NSP and keys, keeps Open Catbox up
   to date and backs up your saves. Not yet tested on Linux and macOS.
 - **Portable downloads:** each release also has a `.zip` for Windows and macOS and a `.tar.gz` for Linux, which
-  RecompLauncher uses. On Windows, the unzipped folder also runs on its own, keeping everything inside it.
+  RecompLauncher uses, and the AppImage is there a second time as `OpenCatbox-<version>-linux-x86_64.AppImage`. On
+  Windows, the unzipped folder also runs on its own, keeping everything inside it.
 - **sdu downloads renamed:** `sdu-extractor-windows-x64.zip`, `sdu-extractor-linux-x86_64.tar.gz` and
   `sdu-extractor-macos-universal.tar.gz` (were `sdu-windows.zip`, `sdu-linux.tar.gz` and `sdu-macos.tar.gz`), so
   RecompLauncher never takes the modding tool for the game.
