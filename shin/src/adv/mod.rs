@@ -768,7 +768,7 @@ impl Adv {
 
     #[tracing::instrument(skip_all)]
     pub fn render(&self, pass: &mut RenderPass) {
-        if ui::touch_bar::active() {
+        if ui::touch_bar::active() && crate::port_settings::get().quick_buttons {
             self.offer_quick_buttons();
         }
         self.adv_state.render(pass);

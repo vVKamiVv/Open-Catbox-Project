@@ -1222,8 +1222,8 @@ pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 fro
 (0 = none, 30/60/120/144/240; on Android 30/60/90/120; a value the system does not offer, such as a file from the
 other system's list, becomes the default when the settings load), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
 `switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
-below), `discord` (Discord status, below), and on Android `keep_screen_on`, `status_bar`, `background_sound` and
-`resolution` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
+below), `discord` (Discord status, below), and on Android `keep_screen_on`, `status_bar`, `background_sound`,
+`resolution`, `black_bars` and `quick_buttons` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
 writing it; F11 toggles windowed/borderless and is saved. The touch effects stay the save's own setting (v17, the
 Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` (`DisplaySettings`).
 
@@ -1248,14 +1248,16 @@ list is clipped and scrolls to the cursor. Sounds, keys, pad and touch behave as
 resets these (not `bindings`).
 
 **On Android** the rows are per system (`PC_ONLY`, `PHONE_ONLY`): window mode, window size, V-Sync, supersampling
-and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 by default); and four rows are added.
+and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 by default); and six rows are added.
 **Resolution** (Full, 1080p, 720p) caps the canvas's height (`DisplaySettings::max_height`), drawn at that size and
 scaled up to the screen by the supersampling pass. **Keep screen on** (on by default) sets the window flag
 `KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery. Both go through
 `GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
 with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
-another app is in front (`App::suspended`; the log says whether the sound was muted or kept playing). Code:
-`shin/src/android.rs` (`apply_settings`).
+another app is in front (`App::suspended`; the log says whether the sound was muted or kept playing). **Borders**
+(Art by default, or Black: `black_bars`) and **Quick buttons** (Show by default, or Hide: `quick_buttons`) are
+described with the canvas and the touch buttons below; both apply at once. Code: `shin/src/android.rs`
+(`apply_settings`).
 
 **The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
 `shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
@@ -1264,7 +1266,8 @@ does not pass the content rect on, so `shin-window` keeps the `AndroidApp` and a
 window's size and the canvas is offset into the rect. Touch and the mouse are mapped through the same layout, and the
 canvas size is re-sent every frame, since a content rect change (the status bar turned on) comes without a resize.
 The bars around the canvas show the Music Box's background (`/bgmmode.txa`, `bg`), its matching edge darkened to
-55 %, instead of black (`App::render_margins`, `touch_bar::draw_backdrop`); elsewhere they stay black.
+55 %, instead of black (`App::render_margins`, `touch_bar::draw_backdrop`); elsewhere, and on Android with the
+Advanced tab's Borders set to Black (`black_bars`), they stay black.
 
 **The game's process on Android** (`:game`, the launcher's second activity) ends with the game:
 `shin::android::main` exits once `shin::run` returns, as Android would keep the process cached and a second start
@@ -1322,7 +1325,8 @@ nothing, whatever the Button prompts row says, and the screens' key help entries
 a button with the entry's own label (its slice of the help art, or the port's text label for the galleries' Save),
 and entries that only name a button (move, switch pages) are dropped, as gestures do that by touch. The culprit
 game's Scroll hint is hidden too. In the story, wherever the system menu could open, `Adv::offer_quick_buttons`
-adds Quick save and Quick load buttons (text labels, §14). The buttons are drawn in the empty bars around the canvas by
+adds Quick save, Quick load and Screenshot buttons (text labels, §14), unless the Advanced tab's Quick buttons row
+(Android, `quick_buttons`) hides them; hidden, they are not drawn and take no taps. The screens' own buttons stay. The buttons are drawn in the empty bars around the canvas by
 `ShinApp::render_margins`, a pass over the whole drawable area whose coordinates extend the canvas's
 (`Margins`, in canvas units); `Pointer::extended` gives presses there. Wider than 16:9: a column up from the right
 bar's bottom, Back (Cancel) at the top of the left bar, when both side bars are at least 120 units wide; otherwise a
