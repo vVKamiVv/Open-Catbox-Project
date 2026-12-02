@@ -3,11 +3,12 @@
 //! [`call`] on a thread of its own. The commands are `lib.rs`'s own, built without Tauri through `ios_tauri.rs`;
 //! installing and updating the launcher are not among them (AltStore or SideStore install the app).
 //!
-//! What only the app can do on its main thread, starting the game and opening a link, waits in [`take_requests`].
+//! What only the app can do on its main thread, starting the game, opening a link and showing the document picker,
+//! waits in [`take_requests`].
 
 use std::ffi::OsString;
 use std::future::Future;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{mpsc, Mutex, OnceLock};
 
 use base64::Engine as _;
 use serde::de::DeserializeOwned;
@@ -27,6 +28,11 @@ pub enum Request {
     Play(Vec<OsString>),
     /// Open this link in the browser
     Open(String),
+    /// Show the document picker for a file (or a folder), and send its path, `None` if cancelled
+    Pick {
+        folder: bool,
+        answer: mpsc::Sender<Option<String>>,
+    },
 }
 
 static REQUESTS: Mutex<Vec<Request>> = Mutex::new(Vec::new());
@@ -123,6 +129,15 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             json(())
         }
         "app_version" => json(env!("CARGO_PKG_VERSION")),
+        // the page's dialog.open and dialog.save (`ui/ios-bridge.js`); this call's own thread waits for the player
+        "pick" => {
+            let (answer, picked) = mpsc::channel();
+            REQUESTS.lock().unwrap().push(Request::Pick {
+                folder: arg(a, "folder")?,
+                answer,
+            });
+            json(picked.recv().ok().flatten())
+        }
         "get_state" => json(get_state()),
         "save_settings" => json(save_settings(arg(a, "settings")?)?),
         "migrate" => json(now(migrate(app))?),

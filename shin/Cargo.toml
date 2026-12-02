@@ -89,13 +89,15 @@ tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 # the status bar setting, a call into GameActivity (`android.rs`)
 jni = "0.21"
 
-# on iOS (`ios.rs`): the log file, the audio session, the screen staying on, the messages before the game
+# on iOS (`ios.rs`): the log file, the audio session, the screen staying on, the setup's message, the document picker
 [target.'cfg(target_os = "ios")'.dependencies]
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 objc2 = "0.6"
 objc2-foundation = "0.3"
-objc2-ui-kit = "0.3"
+objc2-ui-kit = { version = "0.3", features = ["objc2-uniform-type-identifiers"] }
 objc2-avf-audio = "0.3"
+# the document picker's file and folder types (`ios/picker.rs`)
+objc2-uniform-type-identifiers = "0.3"
 # the launcher in the same app: its commands and setup, and its page in a web view
 open-catbox-launcher = { path = "../launcher" }
 wry = { version = "0.57", default-features = false }

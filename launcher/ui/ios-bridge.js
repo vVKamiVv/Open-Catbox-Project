@@ -1,6 +1,7 @@
 // iOS: the launcher runs inside the game's app, without Tauri (launcher/src/ios.rs, shin/src/ios.rs). This stands in
 // for the window.__TAURI__ the page uses: commands go to the app over the web view's message channel, which answers
-// with window.__catbox.reply; folders and files cannot be picked yet (the Files app shows the app's folder instead).
+// with window.__catbox.reply. Files are picked with the system's document picker; a file to save is put in a folder
+// picked the same way, under its suggested name.
 "use strict";
 (() => {
   let next = 1;
@@ -58,6 +59,7 @@
   });
 
   const notHere = () => Promise.reject("Not on iPhone yet. The Files app shows the app's folder: On My iPhone > Open Catbox.");
+  const pick = (folder) => invoke("pick", { folder });
 
   window.__TAURI__ = {
     core: { invoke },
@@ -73,8 +75,12 @@
       ask,
       confirm: ask,
       message: (message, options = {}) => ask(message, { ...options, noCancel: true }).then(() => {}),
-      open: notHere,
-      save: notHere,
+      // one file or folder (filters are left to the player: the picker shows every file)
+      open: (options = {}) => pick(Boolean(options.directory)),
+      save: async (options = {}) => {
+        const folder = await pick(true);
+        return folder && `${folder}/${(options.defaultPath ?? "file").split("/").pop()}`;
+      },
     },
     opener: { openUrl: (url) => invoke("open_url", { url }), revealItemInDir: notHere },
     // AltStore or SideStore update the app

@@ -1,9 +1,11 @@
 //! iOS (`research/docs/ios-port.md`): the game, its folder laid out as on Android (`android.rs`) in the app's
-//! Documents, which the Files app shows (`UIFileSharingEnabled`). Without game data there, the app sets the game up
-//! from the player's NSPs and keys put in the same folder, with the launcher's setup and English patch download
-//! (`launcher/src/setup.rs`, `langs.rs`), or a data folder set up on a PC can be copied in instead. With the data
-//! there, the app opens on the launcher's page in a web view ([`Launcher`]); its Play starts the game in its place,
-//! and the title's Exit brings the launcher back (`shin_window::end_game`).
+//! Documents, which the Files app shows (`UIFileSharingEnabled`). The app opens on the launcher's page in a web view
+//! ([`Launcher`]); its Play starts the game in its place, and the title's Exit brings the launcher back
+//! (`shin_window::end_game`). Without game data, the launcher shows its setup, whose files are picked with the
+//! system's document picker ([`picker`]); NSPs and keys already put in Documents are set up at once instead, with the
+//! launcher's setup and English patch download (`launcher/src/setup.rs`, `langs.rs`).
+
+mod picker;
 
 use std::{
     borrow::Cow,
@@ -18,7 +20,9 @@ use std::{
 use clap::Parser as _;
 use objc2::{MainThreadMarker, rc::Retained};
 use objc2_foundation::{NSDictionary, NSString, NSURL};
-use objc2_ui_kit::{NSTextAlignment, UIApplication, UIColor, UILabel, UIView, UIViewAutoresizing};
+use objc2_ui_kit::{
+    NSTextAlignment, UIApplication, UIColor, UILabel, UIView, UIViewAutoresizing, UIViewController,
+};
 use tracing::{error, info, warn};
 use winit::{
     application::ApplicationHandler,
@@ -32,9 +36,6 @@ use open_catbox_launcher_lib::{ios as launcher, langs, setup};
 
 use crate::cli::Cli;
 
-const NO_DATA: &str = "No game found.\n\nIn the Files app, put the game's .nsp files (the base game and its 1.0.3 \
-update), prod.keys and title.keys in On My iPhone > Open Catbox, then open the app again.";
-
 pub fn main() {
     // the app's sandbox; Documents is the folder the Files app shows
     let Some(home) = std::env::var_os("HOME") else {
@@ -45,29 +46,20 @@ pub fn main() {
     start_audio_session();
 
     let data = files.join("data");
-    if !data.join("data.rom").is_file() {
+    let dumped = (!data.join("data.rom").is_file())
+        .then(|| dump(&files))
+        .flatten();
+    if let Some(input) = dumped {
         let event_loop = EventLoop::<String>::with_user_event().build().unwrap();
-        let text = match dump(&files) {
-            Some(input) => {
-                let proxy = event_loop.create_proxy();
-                std::thread::spawn(move || {
-                    set_up(&data, &input, &|text| {
-                        let _ = proxy.send_event(text);
-                    })
-                });
-                "Setting up the game…".to_string()
-            }
-            None => {
-                error!(
-                    "No data.rom in {}, and no NSP and prod.keys",
-                    data.display()
-                );
-                NO_DATA.to_string()
-            }
-        };
+        let proxy = event_loop.create_proxy();
+        std::thread::spawn(move || {
+            set_up(&data, &input, &|text| {
+                let _ = proxy.send_event(text);
+            })
+        });
         // never returns: iOS ends the app itself
         let _ = event_loop.run_app(&mut Message {
-            text,
+            text: "Setting up the game…".to_string(),
             window: None,
             label: None,
         });
@@ -228,6 +220,8 @@ struct Launcher {
     /// Scripts for the page, from the threads that answer its calls; only the main thread may run them
     send: mpsc::Sender<String>,
     scripts: mpsc::Receiver<String>,
+    /// The document picker's delegate, kept until the picker answers (the picker holds it weakly)
+    picker: Option<Retained<picker::Delegate>>,
 }
 
 impl Launcher {
@@ -242,6 +236,29 @@ impl Launcher {
             view: None,
             send,
             scripts,
+            picker: None,
+        }
+    }
+
+    /// The document picker over the launcher's page; `None` goes back at once without a window to show it over
+    fn pick(&mut self, folder: bool, answer: picker::Answer) {
+        let controller = self
+            .window
+            .as_ref()
+            .and_then(|window| window.window_handle().ok())
+            .and_then(|handle| match handle.as_raw() {
+                RawWindowHandle::UiKit(handle) => handle.ui_view_controller,
+                _ => None,
+            });
+        match (MainThreadMarker::new(), controller) {
+            (Some(mtm), Some(controller)) => {
+                // SAFETY: winit's view controller, alive as long as the window
+                let controller: &UIViewController = unsafe { controller.cast().as_ref() };
+                self.picker = Some(picker::show(mtm, controller, folder, answer));
+            }
+            _ => {
+                let _ = answer.send(None);
+            }
         }
     }
 }
@@ -305,6 +322,7 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
         for request in launcher::take_requests() {
             match request {
                 launcher::Request::Open(url) => open_url(&url),
+                launcher::Request::Pick { folder, answer } => self.pick(folder, answer),
                 launcher::Request::Play(args) => {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {
