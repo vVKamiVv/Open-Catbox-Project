@@ -1,8 +1,8 @@
 //! iOS: the lock screen's and Control Center's player. It shows the track playing, from the launcher's music player
 //! (`launcher/ui/music.js`) or the game's BGM (`audio/bgm_player.rs`), and its buttons work whichever is open: in the
-//! launcher they press the player's own (`window.__catboxMedia`), in the game play and pause start and stop its sound
-//! (`shin_audio::pause_output`). Either keeps playing in the background through `UIBackgroundModes` `audio`
-//! (`ios/Info.plist`).
+//! launcher they press the player's own (`window.__catboxMedia`); in the game, while it is not in front, play and pause
+//! start and stop its sound (`shin_audio::pause_output`). Either keeps playing in the background through
+//! `UIBackgroundModes` `audio` (`ios/Info.plist`).
 
 use std::{
     ptr::NonNull,
@@ -10,7 +10,7 @@ use std::{
 };
 
 use block2::RcBlock;
-use objc2::{rc::Retained, runtime::AnyObject};
+use objc2::{MainThreadMarker, rc::Retained, runtime::AnyObject};
 use objc2_foundation::{NSDictionary, NSNumber, NSString};
 use objc2_media_player::{
     MPMediaItemPropertyAlbumTitle, MPMediaItemPropertyPlaybackDuration, MPMediaItemPropertyTitle,
@@ -18,6 +18,7 @@ use objc2_media_player::{
     MPNowPlayingInfoPropertyPlaybackRate, MPRemoteCommand, MPRemoteCommandCenter,
     MPRemoteCommandEvent, MPRemoteCommandHandlerStatus,
 };
+use objc2_ui_kit::{UIApplication, UIApplicationState};
 use open_catbox_launcher_lib::ios::NowPlaying;
 
 /// Where the buttons go
@@ -74,6 +75,15 @@ fn press(button: &str) -> MPRemoteCommandHandlerStatus {
             let _ = page.send(format!("window.__catboxMedia?.({button:?})"));
         }
         Some(Target::Game) => {
+            // in front the game runs on, and a stopped output would hold its sounds and every wait on them (an
+            // AirPod taken out sends pause); behind Control Center or the lock screen it stands still
+            let in_front = MainThreadMarker::new().is_none_or(|mtm| {
+                UIApplication::sharedApplication(mtm).applicationState()
+                    == UIApplicationState::Active
+            });
+            if in_front {
+                return MPRemoteCommandHandlerStatus::CommandFailed;
+            }
             let paused = match button {
                 "play" => false,
                 "pause" => true,

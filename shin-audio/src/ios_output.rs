@@ -97,7 +97,14 @@ impl Output {
                 }
                 // until the game's audio goes
                 while let Ok(Some(paused)) = commands.recv() {
-                    let done = if paused { stream.pause() } else { stream.play() };
+                    // stopped first: a call stops the unit while cpal still counts it as playing, and its play()
+                    // would then do nothing
+                    let done = stream.pause().map_err(|e| e.to_string());
+                    let done = if paused {
+                        done
+                    } else {
+                        done.and_then(|()| stream.play().map_err(|e| e.to_string()))
+                    };
                     if let Err(e) = done {
                         warn!("Pausing or resuming the sound output: {e}");
                     }
