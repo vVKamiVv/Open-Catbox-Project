@@ -79,7 +79,7 @@
           <div class="panel"><h3>Galleries</h3><p>Save pictures, music, movies and character sprites from the
             galleries.</p></div>
           <div class="panel"><h3>The launcher</h3><p>Sets the game up from your dump, downloads the translations and
-            updates itself.</p></div>
+            updates itself. It backs up your saves and moves one to another computer or phone with a code.</p></div>
           <div class="panel"><h3>Mods</h3><p>Add mods from the launcher, or <a href="modding.html">make your
             own</a>: pictures, music, text and story.</p></div>
           <div class="panel"><h3>Android and iOS</h3><p>Phones, tablets and Chromebooks, iPhones and iPads: touch
@@ -145,7 +145,8 @@
       { file: "OpenCatbox.apk", label: "Android", os: "android" },
     ];
     const ua = navigator.userAgent;
-    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    // an iPad's Safari says it is a Mac; a Mac has no touch screen
+    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     // an IPA is installed through AltStore, not downloaded: the downloads page explains how
     if (os === "ios") {
       const button = document.getElementById("download");

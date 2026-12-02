@@ -46,8 +46,8 @@ command, effect and transition the game uses is implemented.
 ### Extras over the Switch version
 
 - **Advanced settings**: window mode and size, V-Sync, frame-rate cap, supersampling; on phones and tablets,
-  resolution, keeping the screen on, black borders and hiding the quick buttons, plus the status bar and sound in the
-  background on Android and vibration on iOS.
+  resolution, keeping the screen on, sound in the background, black borders and hiding the quick buttons, plus the
+  status bar on Android and vibration on iOS.
 - **Discord status**: your Discord profile shows the episode and chapter you are reading, with a link to
   this project. Turn it off in
   **Config → Advanced**.
@@ -141,7 +141,7 @@ packages), VideoToolbox on macOS; ffmpeg on the PATH is the fallback. More optio
 | Page Up / Page Down | Right stick | Scroll long texts |
 | F5 or P | ZR | Quick save; in a gallery, save the item |
 | F9 or L | ZL | Quick load |
-| F11 | | Fullscreen |
+| F11 (Cmd+Ctrl+F on a Mac) | | Fullscreen |
 | F12 | | Screenshot |
 
 Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / PlayStation ✕, set **Confirm button** to Bottom.
@@ -156,7 +156,7 @@ Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / Pl
 | `sdu/`, `shin-asm/` | Data extraction tool and script assembler |
 | `launcher/` | The launcher |
 | `shin-android/`, `android/` | The Android library and the script that builds the APK |
-| `ios/` | The iOS app's `Info.plist`; the app is built by `.github/workflows/ios.yml` ([`ios-port.md`](research/docs/ios-port.md)) |
+| `ios/` | The iOS app's `Info.plist`, icons and launch screen; the app is built by `.github/workflows/ios.yml` ([`ios-port.md`](research/docs/ios-port.md)) |
 | `third_party/winit/` | A patched copy of winit, for Android and iOS ([`PATCHED.md`](third_party/winit/PATCHED.md)) |
 | `site/` | The website, published to GitHub Pages with the code docs under [`rustdoc/`](https://vvkamivv.github.io/Open-Catbox-Project/rustdoc/) |
 | `research/` | Engine notes and reverse-engineering tools; start at [`architecture.md`](research/docs/architecture.md) |

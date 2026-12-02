@@ -183,7 +183,8 @@
   <script src="sky.js"></script>
   <script>
     const ua = navigator.userAgent;
-    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    // an iPad's Safari says it is a Mac; a Mac has no touch screen
+    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     const panel = document.querySelector(`.system[data-os="${os}"]`);
     panel.classList.add("mine");
     panel.querySelector(".yours").hidden = false;

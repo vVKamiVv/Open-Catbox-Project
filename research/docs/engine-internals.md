@@ -405,9 +405,10 @@ Port note (**confirmed**, the port's decoders): `shin-video` demuxes the MP4 its
 symphonia and picks the H.264 decoder at build time (`shin-video/src/h264_decoder/mod.rs`): on Windows, Media
 Foundation's own decoder on one thread per movie, up to 8 frames ahead (`media_foundation.rs`), falling back to the
 ffmpeg pipe when Media Foundation cannot be set up (the "N" editions without the Media Feature Pack); on Linux,
-GStreamer when it has an H.264 decoder (`gstreamer.rs`, `linux.rs`); on macOS, VideoToolbox (`video_toolbox.rs`,
-pictures put in display order). Each falls back to the ffmpeg pipe (`spawn_ffmpeg.rs`, Annex B in, y4m out), and
-without ffmpeg the movies are skipped (`none.rs`). On Android, MediaCodec through the NDK (`media_codec.rs`, on the
+GStreamer when it has an H.264 decoder (`gstreamer.rs`, `linux.rs`); on macOS and iOS, VideoToolbox
+(`video_toolbox.rs`, pictures put in display order). Each falls back to the ffmpeg pipe (`spawn_ffmpeg.rs`, Annex B
+in, y4m out), and without ffmpeg the movies are skipped (`none.rs`); iOS cannot start programs, so there a movie
+VideoToolbox cannot decode is skipped. On Android, MediaCodec through the NDK (`media_codec.rs`, on the
 game's thread); there is no ffmpeg there, so a phone without an H.264 decoder skips the movies. Frames
 arrive as NV12 and are drawn by the `movie` / `movie_alpha` programs; the alpha of transparent movies is read from
 the bottom half of the frame (§15).
@@ -911,7 +912,7 @@ changed settings, and on a manual save or delete (`0x71000d52f0`). A version-0 f
 In the port: `adv/vm_state/save.rs` (counter, route, pending SSETs, snapshot), `adv/command/mod.rs`
 (`replay_command`), `Adv::new` (the replay and its fallback), `adv/restore.rs` (the scene rebuild: layers, masks,
 group properties, BGM, looping sounds) and `savedata.rs` (the file, by default `SAVEDATA` in `shin` in the user's data folder: `%APPDATA%` on Windows,
-`~/.local/share` on Linux, `~/Library/Application Support` on macOS).
+`~/.local/share` on Linux, `~/Library/Application Support` on macOS; on Android and iOS `saves/` in the app's folder).
 The save and load screens (section 15) save and load, and `--load auto` or `--load <1-100>` loads at start.
 Port-only quick save and quick load (`Adv::quick_save`, `Adv::quick_load` in `adv/mod.rs`): the Save action (F5, P,
 ZR) writes the last save point to the slot the save menu would open at (`save_menu_position`, the slot it last
@@ -920,7 +921,7 @@ menu's "Continue reading from this bookmark?" and loads that slot, or plays the 
 are read only where the system menu could open (the ADV's own buttons, with no task up: not inside an event, a
 choice or a minigame, nor with auto or skip on). With `--dev`, F9 is also the dev tools' "faster", so both happen. The new screen crossfades from the old one over 30 frames (mode 0;
 rollback cuts). shortcuts: the crossfade starts at once instead of once the scene has loaded, and the rebuild does
-not restore a minigame's answer or the message box style. The user's Switch save (22 h, Tsubasa Story03, save points 316 and 182) replays in 40–80 ms and resumes
+not restore the message box style (a minigame's answer it does, §13). A Switch save (22 h, Tsubasa Story03, save points 316 and 182) replays in 40–80 ms and resumes
 on a line; that it is the same line as on the Switch is still to be checked.
 
 ## 15. Scenes, menus and the story's controls **confirmed** (compared with the original on screen)
@@ -1222,8 +1223,8 @@ pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 fro
 (0 = none, 30/60/120/144/240; on Android and iOS 30/60/90/120; a value the system does not offer, such as a file from the
 other system's list, becomes the default when the settings load), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
 `switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
-below), `discord` (Discord status, below), on Android and iOS `keep_screen_on`, `resolution`, `black_bars` and
-`quick_buttons`, on Android also `status_bar` and `background_sound`, and on iOS `haptics` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
+below), `discord` (Discord status, below), on Android and iOS `keep_screen_on`, `resolution`, `black_bars`,
+`quick_buttons` and `background_sound`, on Android also `status_bar`, and on iOS `haptics` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
 writing it; F11 toggles windowed/borderless and is saved. The touch effects stay the save's own setting (v17, the
 Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` (`DisplaySettings`).
 
@@ -1267,13 +1268,13 @@ turned off or kept playing; iOS pauses its output instead of muting it, see `res
 described with the canvas and the touch buttons below; both apply at once. Code: `shin/src/android.rs`
 (`apply_settings`).
 
-**On iOS** the same phone rows apply (`PHONE_ONLY`: Resolution, Keep screen on, Borders, Quick buttons, and the
-phone frame caps), but not Status bar and Sound in the background (`ANDROID_ONLY`): iOS hides the status bar and
-pauses an app in the background. Keep screen on sets `UIApplication.idleTimerDisabled` (`shin/src/ios.rs`,
-`apply_settings`). **Vibration** (`IOS_ONLY`, `haptics`, on by default) adds a tap to the game's menu sounds while
-playing by touch (`shin/src/ios/haptics.rs`, called from `audio/sys_se.rs`'s `play_sys_se`): a selection tick for
-moving and turning pages, a light tap for choosing, a soft one for going back, and the error buzz; none while a
-controller is in use. The rest of the iOS app is in `ios-port.md`.
+**On iOS** the same phone rows apply (`PHONE_ONLY`: Resolution, Keep screen on, Sound in the background, Borders,
+Quick buttons, and the phone frame caps), but not Status bar (`ANDROID_ONLY`): iOS hides the status bar. Keep screen
+on sets `UIApplication.idleTimerDisabled` (`shin/src/ios.rs`, `apply_settings`). **Vibration** (`IOS_ONLY`,
+`haptics`, on by default) adds a tap to the game's menu sounds while playing by touch (`shin/src/ios/haptics.rs`,
+called from `audio/sys_se.rs`'s `play_sys_se`): a selection tick for moving and turning pages, a light tap for
+choosing, a soft one for going back, and the error buzz; with a controller in hand the controller rumbles instead,
+for choosing and errors only. The rest of the iOS app is in `ios-port.md`.
 
 **The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
 `shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
@@ -1281,9 +1282,10 @@ window's title bar (BlueStacks Desktop, Chromebooks) and the status bar when sho
 does not pass the content rect on, so `shin-window` keeps the `AndroidApp` and asks it; the surface stays the
 window's size and the canvas is offset into the rect. Touch and the mouse are mapped through the same layout, and the
 canvas size is re-sent every frame, since a content rect change (the status bar turned on) comes without a resize.
-The bars around the canvas show the Music Box's background (`/bgmmode.txa`, `bg`), its matching edge darkened to
-55 %, instead of black (`App::render_margins`, `touch_bar::draw_backdrop`); elsewhere, and on Android with the
-Advanced tab's Borders set to Black (`black_bars`), they stay black.
+The bars around the canvas (on Android and iOS) show the Music Box's background (`/bgmmode.txa`, `bg`), its matching
+edge darkened to 55 %, instead of black (`App::render_margins`, `touch_bar::draw_backdrop`); elsewhere, and on a phone
+with the Advanced tab's Borders set to Black (`black_bars`), they stay black. On iOS the canvas is laid out in the
+whole screen, not in winit's safe area (`WindowState::size`, [ios-port.md](ios-port.md), step 1).
 
 **The game's process on Android** (`:game`, the launcher's second activity) ends with the game:
 `shin::android::main` exits once `shin::run` returns, as Android would keep the process cached and a second start
@@ -1432,7 +1434,8 @@ references (`AssetServer`), so an asset stays loaded only while something holds 
 Catbox X bring their own `patch.rom`, `main` and `.ips`; Japanese is the 1.0.3 update's `patch.rom` and `main` with
 no `.ips`. The port has no language setting of its own: the language is whatever those files are. On Android the
 launcher writes the same command line to `launch.txt` in the app's folder, which `shin::android::main` reads
-([android-port.md](android-port.md), step 5).
+([android-port.md](android-port.md), step 5). On iOS the launcher runs in the game's own app and hands it the same
+command line there ([ios-port.md](ios-port.md), step 2).
 
 **The executable's texts** (`shin/src/asset/executable.rs`, `shin-core/src/format/executable.rs`). The folder holding
 `main` is the first of `--exefs`, `SHIN_EXEFS` and an `exefs` folder next to the assets; its `.ips` patches are
@@ -1457,6 +1460,7 @@ All behind command-line flags (`shin --help`, `shin/src/cli.rs`); without them a
 | `--unsafe-entry-point <addr>` | starts the VM at an address (the start-up block is skipped, so sprites and the box come out wrong) | `adv/mod.rs` |
 | `--savedata <file>` | another save file; `settings.json` then sits beside it | `savedata.rs`, `port_settings.rs` |
 | `--settings <file>` | another settings file (the launcher passes one shared by all its saves) | `cli.rs`, `app.rs` (`initial_display`) |
+| `--screenshot-dir <folder>` | where screenshots go (the launcher passes its own; else `screenshots` next to the save file, §18) | `cli.rs`, `app.rs` |
 | `--mod <folder>` | a mod: a folder laid out like the game's data, layered above the language; repeatable, the first above the rest | `cli.rs`, `asset/system/locate.rs` |
 | `--fullscreen` | borderless fullscreen for this run, not saved (§18) | `app.rs` |
 

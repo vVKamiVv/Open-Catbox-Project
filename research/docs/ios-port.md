@@ -18,7 +18,7 @@ and tested only on a real phone.
   same framework on iOS. iOS cannot start programs, so the ffmpeg fallback never applies: a movie VideoToolbox cannot
   decode is skipped.
 - **Sound:** kira through cpal, which plays through Core Audio's RemoteIO on iOS.
-- **Setup:** the launcher's NSP setup (`launcher/src/setup.rs`) is pure Rust, so it can run on the phone later.
+- **Setup:** the launcher's NSP setup (`launcher/src/setup.rs`) is pure Rust, so it runs on the phone too (step 1).
 
 ## The order of work
 
@@ -39,8 +39,8 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
 - The audio session's category is Playback, so the sound plays with the ring switch on silent.
 - The phone behaviour Android has applies to iOS too: the Switch's button prompts until a controller is used, the
   phone frame-rate caps (60 by default), the Resolution and "Keep screen on" settings, the art in the bars beside the
-  canvas. The status bar and background sound settings are Android's only: iOS hides the status bar, and pauses an app
-  in the background.
+  canvas. The status bar setting is Android's only, as iOS hides the status bar. "Sound in the background" came to iOS
+  later (see Music in the background).
 - The home indicator is hidden, and a swipe at a screen edge needs a second one to leave the game.
 - The canvas is laid out in the whole screen (`WindowState::size` in `shin-window`): winit's `inner_size` on iOS is
   only the safe area, while touches and `Resized` use the whole screen. The 16:9 canvas clears the notch anyway (its
@@ -100,7 +100,8 @@ While playing by touch, the game's menu sounds (`audio/sys_se.rs`'s `play_sys_se
 (`shin/src/ios/haptics.rs`): a selection tick for moving between items and turning pages, a light tap for choosing, a
 soft one for going back, and the error buzz. With a controller the controller rumbles instead, through its own
 CoreHaptics engine (`GCController.current`'s `haptics`): a tenth of a second for choosing, stronger for an error, none
-for moving (the game itself never vibrates). The Advanced tab's Vibration (iOS only) turns both off.
+for moving (the game itself never vibrates). The Advanced tab's Vibration (iOS only) turns both off. The taps were
+tried on a phone; the controller's rumble is not yet tested.
 
 ### Music in the background
 
@@ -109,13 +110,15 @@ the track playing, with its buttons (`shin/src/ios/now_playing.rs`, Apple's Medi
 
 - **The launcher's player** keeps playing. The web view stops Web Audio when the phone locks but not an `<audio>`
   element, so on iOS the player's graph goes out through a media stream that one plays (`music.js`'s `lockedOutput`),
-  only while a track plays; the web view starts it without a tap (`with_autoplay`), as it starts once the track is
-  loaded. `music.js` tells the app the track, whether it plays, how far in and how long it plays (`now_playing`);
-  play, pause, next and previous press the player's own buttons (`window.__catboxMedia`). The page also describes the
-  track through the Media Session API. Tried on a phone: the music plays, also locked, and the lock screen shows the
-  launcher's player with its buttons. The app once also played silence through its own output, to be sure iOS gave
-  it that player; starting that output stopped the web view's audio (the player's clock stuck at 0:00), and the lock
-  screen shows the player without it.
+  only while a track plays. Phones let sound start only during a tap, so the player makes and starts its output in
+  the tap itself, before the track has loaded (`wakeAudio`); `with_autoplay` also lets the web view start the
+  element without one. If the player's clock has not moved 2 seconds after a track starts, it tries once more and
+  says so, with the audio's state. `music.js` tells the app the track, whether it plays, how far in and how long it
+  plays (`now_playing`); play, pause, next and previous press the player's own buttons (`window.__catboxMedia`). The
+  page also describes the track through the Media Session API. Tried on a phone (test build 30): the music plays,
+  also locked, and the lock screen shows the launcher's player with its buttons. The app once also played silence
+  through its own output, to be sure iOS gave it that player; starting that output stopped the web view's audio (the
+  player's clock stuck at 0:00), and the lock screen shows the player without it.
 - **The game:** with the Advanced tab's "Sound in the background" on (phones; off by default), its sound plays on and
   the lock screen shows the BGM's title (`audio/bgm_player.rs`), with play and pause. Off, the sound is paused there.
   Paused, not muted: iOS keeps an app with background audio awake while its output runs, even silent, so the iOS
@@ -123,7 +126,7 @@ the track playing, with its buttons (`shin/src/ios/now_playing.rs`, Apple's Medi
   Coming back to the app starts it again, also after a pause from the lock screen.
 
 No artwork yet: objc2-media-player binds `MPMediaItemArtwork`'s initializer for macOS only. Both play on when locked
-on a phone; the launcher's lock-screen player (the silent output) is not yet tried there.
+on a phone.
 
 ### Opening files from other apps
 
@@ -164,7 +167,7 @@ dark and tinted ones and the logo at 8 bits, the tinted one in grey.
   attached to the release, as the Android APK is. The stable source's address is
   `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`: GitHub points
   `releases/latest` at the newest release, so the address never changes and each new release shows as an update.
-  The first release with the iOS code in it is the first with an IPA (tags before it cannot build one).
+  v1.0.0 is the first release with an IPA (tags before it cannot build one).
 - **Test builds:** each push to `ios` replaces the IPA and `altstore.json` on the `ios-beta` pre-release. Pre-releases
   are skipped by `releases/latest`, the launchers' update check and the website.
 
@@ -209,9 +212,24 @@ The log of the last run is `logs/shin.log` in the same folder.
 ## Status
 
 The game runs on an iPhone, at 60 frames a second, set up on the phone from the player's NSPs and keys, and
-installs through the AltStore source (on some networks GitHub's release downloads crawl; downloading the IPA in Safari
-and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone, fits its screen, and comes
-back after the game (phases A and B), picks files with the system's picker, shares screenshots, opens folders in Files
-and plays with controllers.
+installs through the test builds' AltStore source (on some networks GitHub's release downloads crawl; downloading the
+IPA in Safari and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone, fits its
+screen, and comes back after the game (phases A and B), picks files with the system's picker, shares screenshots,
+opens folders in Files and plays with controllers. The menu taps (Haptics) work there, and the launcher's music plays
+on when the phone is locked, with its player and buttons on the lock screen (Music in the background).
 
-Not yet tested: the releases' source (it starts with the first release that has the iOS code) and iPads.
+Not yet tested: the releases' AltStore source (v1.0.0 on) and iPads.
+
+### Known issues
+
+- **The on-screen keyboard during the game.** Now and then the keyboard appears while the game runs and does not hide
+  by itself. It is rare and not tied to any one action (Play is not it). Left unfixed for now. What is known:
+  - The game never asks for text input: nothing calls `set_ime_allowed`.
+  - winit's iOS view (`third_party/winit/src/platform_impl/ios/view.rs`) returns true from
+    `canBecomeFirstResponder` and implements `UIKeyInput`, so whenever UIKit makes it the first responder, the
+    keyboard shows. That is the likely source.
+  - `shin/src/ios.rs` calls `endEditing(true)` on the launcher's view before the game starts. That only covers a
+    keyboard the launcher's page left open.
+
+  Possible fixes: in the patched winit, `canBecomeFirstResponder` returns true only while IME is allowed; or the game
+  resigns first responder on its window when the keyboard appears; or a floating button hides the keyboard.

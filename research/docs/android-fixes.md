@@ -39,7 +39,8 @@ everywhere, and it still fits on PC, where the tab holds more than window settin
 | Discord status | Hidden: there is no Discord app link on Android |
 | Controls… | Kept: Chromebooks have keyboards, and controllers rebind there too |
 
-**New rows for phones and tablets** (Android only; saved in the port's settings file with the rest):
+**New rows for phones and tablets** (Android only at first; iOS has them too, except Status bar: engine-internals
+§18; saved in the port's settings file with the rest):
 
 - **Keep screen on** (On / Off, On by default): the screen does not dim or lock while the game is open, as a phone
   otherwise does after a minute of reading. Through the window flag `KEEP_SCREEN_ON`, set by
@@ -59,7 +60,8 @@ everywhere, and it still fits on PC, where the tab holds more than window settin
   from the touch bar in the story (`quick_buttons`). The screens' own touch buttons (Back and the rest) stay, so
   menus still work by touch.
 
-Not planned: vibration (the original has none) and anything that changes the game itself.
+Not planned on Android: vibration (the original has none; iOS has a Vibration row, `ios-port.md`) and anything that
+changes the game itself.
 
 ## 2. Game fixes on Android
 
@@ -86,9 +88,9 @@ Not planned: vibration (the original has none) and anything that changes the gam
 - **Screens drawn before their first update** (ten menus start with a 1920 × 1080 size and learn the real one in
   their update): still open. Since the BlueStacks fix, their clipping can no longer stop the game, but it is off for
   that one frame. They get the canvas size when they open.
-- **Movies on slow phones:** still open, if a real phone needs it. Decoding keeps up in BlueStacks (30 pictures a
-  second, with Android's software decoder). If a real phone's is slower, decoding moves to its own thread, so the
-  game never waits on it.
+- **Movies on slow phones:** not needed so far. Decoding keeps up in BlueStacks (30 pictures a second, with Android's
+  software decoder) and with a real arm64 phone's hardware decoder (§4). If a slower phone needs it, decoding moves
+  to its own thread, so the game never waits on it.
 - **OpenGL ES drew the game upside down:** done, checked in BlueStacks Desktop (the picture and taps). shin's
   projections flip Y once more than wgpu expects (`SHIN_TO_WGPU_MATRIX`), and the SPIR-V shaders flip it back
   (`ADJUST_COORDINATE_SPACE` in `shin-render-shaders/build.rs`). The WGSL copy, which every backend without SPIR-V
