@@ -207,13 +207,14 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   send its code and at most 8 at once, so a slow or stuck one holds up neither the others nor **Stop**; the save goes
   to one receiver only, and none after **Stop**. The received save must decode; the player sees its summary and
   confirms, and it then replaces the picked save as a restore does (backed up first, refused while the game runs).
-  Devices name themselves only by kind ("Windows PC", "Android device"). On Windows the first **Send…** may make the
-  firewall ask whether the launcher may use the network.
+  Devices name themselves only by kind ("Windows PC", "Android device", "iPhone or iPad"). On Windows the first
+  **Send…** may make the firewall ask whether the launcher may use the network.
 - **Screenshots** (`src/screenshots.rs`, the Screenshots view): the game saves one on F12 (rebindable on its
   Controls screen; in the story with touch, also a Screenshot button in the touch bar), as `<date> <time>.png` in the
   folder the launcher passes (`--screenshot-dir`, `screenshots` in the home), with a 480 px wide JPEG of it in
   `thumbs/` that the view lists. A tap shows it at full size, with **Delete**, and **Share** on Android (the share
-  sheet, through the app's FileProvider) or **Show in folder** elsewhere. Run without the launcher, the game puts them
+  sheet, through the app's FileProvider) and iOS (the system's share sheet), and **Show in folder** elsewhere (on iOS
+  it opens the folder in the Files app). Run without the launcher, the game puts them
   in `screenshots` next to its save file.
 - The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
@@ -223,7 +224,9 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
 ## Music
 
 The Play view has a playlist on its right (it can be hidden; the choice and the volume are remembered in the
-page's local storage). It lists the Music Box's tracks in its order, titled by the BGM table's display names, from
+page's local storage). On Android and iOS it is a tab of its own, **Music**, as a phone's screen is too small for
+both: `app.js` moves the panel (`#playlist`) into `#view-music`, and in landscape its controls and the track list sit
+side by side. The player lists the Music Box's tracks in its order, titled by the BGM table's display names, from
 the selected language's script (`/main.snr` in its `patch.rom`, else `data.rom`). Choosing one reads
 `/bgm/<name>.nxa` from the same archives and hands the page its Opus frames repackaged as Ogg Opus (not
 re-encoded; `shin_core::format::audio::to_ogg_opus`, shared with `sdu audio remux`), after 12 bytes with the loop
@@ -371,6 +374,25 @@ in its own process (`launcher/gen/android`, `GameActivity.kt`). How it was built
   one, keeping the data (`launcher/README.md`).
 - **Packages:** `OpenCatbox.apk`, built and signed by `.github/workflows/release-android.yml` once a release is
   published (`android/build-apk.ps1`).
+- **Held sideways:** below 500 px of height (a phone in landscape) the tab bar is lower and scrolls sideways without
+  the brand's name, the title is smaller without its kicker and tagline, and Play stays pinned at the bottom of the
+  scrolling column (`style.css`, `max-height: 500px`). iOS uses the same rules.
+
+## iOS
+
+On iOS the launcher has no Tauri and no process of its own: the game's app (`shin/src/ios.rs`) shows the launcher's
+page in a web view and runs its commands, the same ones as elsewhere, through `launcher/src/ios.rs` and
+`ui/ios-bridge.js`. How it was built is in [ios-port.md](ios-port.md).
+
+- **Home:** the app's Documents folder, which the Files app shows, laid out as on Android (`data/`, `saves/`,
+  `logs/`).
+- **Picked files:** the system's document picker; an NSP is used where it is, not copied.
+- **Play** starts the game in the same app, in the launcher's place; the title's Exit brings the launcher back.
+- **Laid out and limited as on Android** (the page's `android` class), except that **Show folder** opens the folder in
+  the Files app.
+- **Updates:** AltStore or SideStore update the app from the release's `altstore.json`, so the launcher's own update
+  check is off.
+- **Packages:** `OpenCatbox.ipa`, unsigned, built by `.github/workflows/ios.yml` once a release is published.
 
 ## Design
 

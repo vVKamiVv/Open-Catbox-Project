@@ -2,7 +2,7 @@
 
 # 🦋 Open Catbox Project 🦋
 
-**Play *Umineko: The Symphony of Catbox and Dreams* natively on PC and Android, in English.**
+**Play *Umineko: The Symphony of Catbox and Dreams* natively on PC, Android and iOS, in English.**
 
 *A gameboard rebuilt piece by piece, so the witch's tea party can go on outside the console.*
 
@@ -17,8 +17,8 @@
 
 ---
 
-A native version of *Umineko no Naku Koro ni Saku ~Nekobako to Musou no Koukyoukyoku~* for PC and Android. Bring
-your own Switch copy of the game; no emulator needed. Windows, Linux, macOS and Android.
+A native version of *Umineko no Naku Koro ni Saku ~Nekobako to Musou no Koukyoukyoku~* for PC, Android and iOS.
+Bring your own Switch copy of the game; no emulator needed. Windows, Linux, macOS, Android, iPhone and iPad.
 
 ## 🟥 Spoken in red
 
@@ -45,8 +45,9 @@ command, effect and transition the game uses is implemented.
 
 ### Extras over the Switch version
 
-- **Advanced settings**: window mode and size, V-Sync, frame-rate cap, supersampling; on Android, resolution, keeping
-  the screen on, the status bar, sound in the background, black borders and hiding the quick buttons.
+- **Advanced settings**: window mode and size, V-Sync, frame-rate cap, supersampling; on phones and tablets,
+  resolution, keeping the screen on, black borders and hiding the quick buttons, plus the status bar and sound in the
+  background on Android and vibration on iOS.
 - **Discord status**: your Discord profile shows the episode and chapter you are reading, with a link to
   this project. Turn it off in
   **Config → Advanced**.
@@ -54,11 +55,13 @@ command, effect and transition the game uses is implemented.
 - **Save from the galleries**: pictures, music, movies and character sprites.
 - **Any refresh rate**: 120, 144 and 240 Hz run at the right speed.
 - **Quick save and quick load** in the story, to the bookmark the save menu last used.
-- **Touch**: on Android, buttons beside the picture for Save, Back, quick save and load and the rest, and pinch to zoom
+- **Screenshots** with F12 (or a button beside the picture on a phone), shown in the launcher.
+- **Touch**: on Android and iOS, buttons beside the picture for Save, Back, quick save and load and the rest, and pinch to zoom
   in the Picture Box and the Character Box.
 - **Mods**: pictures, sprites, music, text and story changes, installed from the launcher's Mods tab
   ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)).
-- **A launcher** that sets everything up, keeps itself up to date and plays the soundtrack from your game files.
+- **A launcher** that sets everything up, keeps itself up to date and plays the soundtrack from your game files. It
+  backs up your saves, shows how far each has got, and moves a save to another computer or phone with a code.
 
 Full list in the [changelog](CHANGELOG.md).
 
@@ -98,6 +101,12 @@ browser when asked. Copy your NSP and `prod.keys` to the device, then run setup 
 about 11 GB. Uninstalling the app deletes the game data and your saves, so export your saves first. When a new
 version is out, the app offers it.
 
+**iPhone and iPad** (iOS 15 or later): the app is installed with [AltStore](https://altstore.io) or SideStore, which
+sign it with your own Apple ID (a free one works; the app is then refreshed every 7 days). In AltStore, go to
+**Sources → +**, add `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`, and
+install Open Catbox from **Browse**; new versions show there as updates. Copy your NSP and `prod.keys` to the Files
+app, then pick them in the app's setup. The game data takes about 11 GB. Not yet tested on an iPad.
+
 How the launcher works: [`launcher.md`](research/docs/launcher.md).
 
 ### By hand
@@ -133,6 +142,7 @@ packages), VideoToolbox on macOS; ffmpeg on the PATH is the fallback. More optio
 | F5 or P | ZR | Quick save; in a gallery, save the item |
 | F9 or L | ZL | Quick load |
 | F11 | | Fullscreen |
+| F12 | | Screenshot |
 
 Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / PlayStation ✕, set **Confirm button** to Bottom.
 
@@ -146,7 +156,8 @@ Rebind keys in **Config → Advanced → Controls**. To confirm with Xbox A / Pl
 | `sdu/`, `shin-asm/` | Data extraction tool and script assembler |
 | `launcher/` | The launcher |
 | `shin-android/`, `android/` | The Android library and the script that builds the APK |
-| `third_party/winit/` | A patched copy of winit, for Android ([`PATCHED.md`](third_party/winit/PATCHED.md)) |
+| `ios/` | The iOS app's `Info.plist`; the app is built by `.github/workflows/ios.yml` ([`ios-port.md`](research/docs/ios-port.md)) |
+| `third_party/winit/` | A patched copy of winit, for Android and iOS ([`PATCHED.md`](third_party/winit/PATCHED.md)) |
 | `site/` | The website, published to GitHub Pages with the code docs under [`rustdoc/`](https://vvkamivv.github.io/Open-Catbox-Project/rustdoc/) |
 | `research/` | Engine notes and reverse-engineering tools; start at [`architecture.md`](research/docs/architecture.md) |
 

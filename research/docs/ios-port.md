@@ -22,7 +22,7 @@ and tested only on a real phone.
 
 ## The order of work
 
-### 1. The game alone (this milestone)
+### 1. The game alone (done)
 
 The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
 
@@ -117,7 +117,7 @@ build, so the higher build is always the newer one, from either source. Test bui
 version (0.8.1): AltStore may count one of those as newer than a release with a lower version, so a copy installed
 from one is best replaced by hand once.
 
-## Installing a test build
+## Installing
 
 You need the IPA and a sideloading tool on a Windows PC or Mac. A free Apple ID works; its apps must be refreshed every
 7 days (AltStore and SideStore do it over Wi-Fi), and it allows 3 sideloaded apps at once.
@@ -125,24 +125,28 @@ You need the IPA and a sideloading tool on a Windows PC or Mac. A free Apple ID 
 1. **AltStore** (or SideStore): install AltServer on the PC and AltStore on the phone, as
    [altstore.io](https://altstore.io) explains. With iOS 16 or later, turn on Developer Mode on the phone (Settings >
    Privacy & Security) when it asks.
-2. **The test builds' source:** in AltStore, Sources > **+**, and add
+2. **The source:** in AltStore, Sources > **+**, and add the releases' source,
+   `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`, or for test builds
    `https://github.com/vVKamiVv/Open-Catbox-Project/releases/download/ios-beta/altstore.json`.
 3. **Install:** Browse > Open Catbox > **Free** (or Get). Each later build shows in My Apps as an update; updating
-   keeps the app's files. (Without the source: download **OpenCatbox-ios** from the latest **iOS** run's Artifacts on
-   the Actions tab, unzip it, and choose `OpenCatbox.ipa` in My Apps > **+**.)
-4. **Open it once.** Without the game it shows a message; that creates its folder in the Files app.
-5. **The game,** either way:
-   - **Set up on the phone:** in the Files app, move the base game's and the 1.0.3 update's `.nsp` files,
-     `prod.keys` and `title.keys` into **On My iPhone > Open Catbox**, and open the app. It unpacks the game (about
-     11 GB, so the phone needs that much free beside the `.nsp`), downloads the English patch, and asks to be
-     reopened. The `.nsp` files can then be deleted.
+   keeps the app's files. (Without a source: download `OpenCatbox.ipa` from a release, or **OpenCatbox-ios** from
+   an **iOS** run's Artifacts on the Actions tab and unzip it, and choose the IPA in My Apps > **+**.)
+4. **Open it.** Without the game the launcher opens on its setup; opening the app also creates its folder in the
+   Files app.
+5. **The game,** one of:
+   - **Set up in the launcher:** copy the base game's `.nsp` (and the 1.0.3 update's, for Japanese) and `prod.keys`
+     to the Files app, then pick them in the setup. It unpacks the game (about 11 GB, so the phone needs that much
+     free beside the `.nsp`). The `.nsp` files can then be deleted.
+   - **Set up from the app's folder:** move the `.nsp` files, `prod.keys` and `title.keys` into **On My iPhone >
+     Open Catbox** in the Files app, and open the app. It unpacks the game, downloads the English patch, and asks
+     to be reopened.
    - **Or copy a set-up game:** on the PC, the launcher's game folder holds `data` (with `data.rom` and `languages`)
      once set up.
      Copy that whole `data` folder to the phone's **Files > On My iPhone > Open Catbox**, best over the cable with
      the file sharing of iTunes or Apple Devices on Windows.
 
    For an existing save, copy `SAVEDATA` (and `settings.json`, if wanted) into a `saves` folder there.
-6. Open the app again.
+6. Open the app again, if it asked.
 
 The log of the last run is `logs/shin.log` in the same folder.
 
@@ -153,3 +157,6 @@ installs through the AltStore source (on some networks GitHub's release download
 and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone, fits its screen, and comes
 back after the game (phases A and B), picks files with the system's picker, shares screenshots, opens folders in Files
 and plays with controllers.
+
+Not yet tested: the releases' source (it starts with the first release that has the iOS code), haptics on a phone,
+and iPads.

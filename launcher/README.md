@@ -1,11 +1,11 @@
 # Open Catbox launcher
 
-A small app for Windows, Linux, macOS and Android that sets the game up from the player's own Switch dump, downloads
+A small app for Windows, Linux, macOS, Android and iOS that sets the game up from the player's own Switch dump, downloads
 the translations, manages the saves and mods and starts the game (`shin`). On Windows it installs, updates and
 uninstalls itself: a release there is one `OpenCatbox-Setup.exe`. On Linux and macOS a package installs it (AppImage,
 `.deb`, `.rpm`, `.dmg`), and it updates itself in place. On Android it is one app with the game inside
-(`OpenCatbox.apk`). Built with [Tauri 2](https://tauri.app); the front end is plain HTML/CSS/JS in `ui/`
-(no npm, no bundler). Setup is fully native Rust: no external tools are needed or started.
+(`OpenCatbox.apk`). On iOS it is the page of the game's own app (`OpenCatbox.ipa`), shown without Tauri. Built with
+[Tauri 2](https://tauri.app); the front end is plain HTML/CSS/JS in `ui/` (no npm, no bundler). Setup is fully native Rust: no external tools are needed or started.
 
 How it works, step by step (for players and contributors): [`research/docs/launcher.md`](../research/docs/launcher.md).
 
@@ -17,6 +17,8 @@ launcher/
                    the saves, installing, uninstalling, updating, version history; `run` (Tauri's entry on Android)
   src/main.rs      the PC program: calls `run`
   src/android.rs   Android: the home, files the player picks (content:// links), starting the game's activity
+  src/ios.rs       iOS: the page's calls from the game's app (shin/src/ios.rs), run without Tauri; ios_tauri.rs
+                   stands in for the few pieces of Tauri the commands use
   src/install/     installing the launcher itself: windows.rs (copy, shortcuts, Installed apps entry, update,
                    uninstall), other.rs (Linux and macOS, where the package installs it), mod.rs (which one)
   src/home.rs      where things live (the portable home), the one-time move in from %APPDATA%, checked copy/move,
@@ -30,12 +32,16 @@ launcher/
     bktr.rs          update RomFS as a patch over the base: IndirectStorage + per-range CTR (AesCtrEx)
   src/langs.rs     translation downloads from the translators' GitHub releases
   src/saves.rs     the save manager: the save's slots, backups, restore/import/export, several saves (profiles)
+  src/progress.rs  a save's progress for the Saves tab: lines read per episode, stories finished, galleries filled
+  src/transfer.rs  moving a save to another device on the same network, with a 6-digit code
+  src/screenshots.rs
+                   the game's screenshots, for the Screenshots tab
   src/mods.rs      mods: the folders in data\mods, their order and on/off, adding from a folder or .zip
   src/music.rs     the music player: the Music Box's tracks from the game data, as Ogg Opus for the page; its settings
                    (music.json)
   src/history.rs   the Version history tab: CHANGELOG.md embedded at build time, plus newer GitHub releases
   ui/              index.html, style.css (design tokens at the top), app.js, music.js (the music player), sky.js
-                   (animated background)
+                   (animated background), ios-bridge.js (iOS: stands in for window.__TAURI__)
   ui/fonts/        Cinzel and Cormorant Garamond (SIL OFL, licence files next to them)
   icon.svg         source of icons/ (`cargo tauri icon icon.svg`, then delete the mobile/Store sizes)
   capabilities/    what the window may call (dialogs, opening links, updater, exit)
@@ -121,7 +127,9 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
 3. Create the GitHub release `vX.Y.Z` and upload those five files. The Linux and macOS packages (and `sdu` for them)
    follow a few minutes later, from the workflow above, and `OpenCatbox.apk` from
    `.github/workflows/release-android.yml` (signed with the Android release key, from the secrets
-   `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`; see `research/docs/android-port.md`, step 6).
+   `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`; see `research/docs/android-port.md`, step 6), and
+   `OpenCatbox.ipa` with its AltStore source `altstore.json` from `.github/workflows/ios.yml` (unsigned: AltStore or
+   SideStore sign it on the player's side; see `research/docs/ios-port.md`).
 
 The private key never goes into the repository; without it (and its password) no update can be published.
 
@@ -147,6 +155,9 @@ On Linux and macOS there is no portable home: the home is `OpenCatbox` in the us
 On Android the home is the app's external files folder (`Android/data/io.github.vvkamivv.opencatbox/files`), with
 `data/`, `saves/` and `logs/` as above, and `launch.txt` and `log-filter.txt`, which the game reads when it starts
 (`research/docs/launcher.md`, Android).
+
+On iOS the home is the app's Documents folder, which the Files app shows, laid out the same way
+(`research/docs/ios-port.md`).
 
 ## Not done yet
 
