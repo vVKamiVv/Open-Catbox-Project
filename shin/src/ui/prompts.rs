@@ -43,7 +43,8 @@ impl Style {
         match family {
             GamepadFamily::Nintendo => Style::Switch,
             GamepadFamily::PlayStation => Style::PlayStation,
-            GamepadFamily::Xbox | GamepadFamily::Generic => Style::Xbox,
+            GamepadFamily::Xbox => Style::Xbox,
+            GamepadFamily::Generic => default_pad(),
         }
     }
 
@@ -268,13 +269,32 @@ static ATLAS: Mutex<Option<Arc<GpuTexture>>> = Mutex::new(None);
 /// The Advanced tab's setting (as [`ButtonPrompts`]) and the device used last
 static MODE: AtomicU8 = AtomicU8::new(0);
 static DEVICE: AtomicU8 = AtomicU8::new(0);
-/// The last gamepad's style, for the Controls screen while the keyboard or touch is in use (before any pad: Xbox, on a
-/// phone the Switch's)
-static LAST_PAD: AtomicU8 = AtomicU8::new(if cfg!(any(target_os = "android", target_os = "ios")) {
-    0
-} else {
-    1
-});
+/// The last gamepad's style, for the Controls screen while the keyboard or touch is in use ([`NO_PAD`] before any)
+static LAST_PAD: AtomicU8 = AtomicU8::new(NO_PAD);
+const NO_PAD: u8 = u8::MAX - 1;
+
+/// The style for a pad of unknown make, and before any pad: the controller RecompLauncher says the player has
+/// (`RECOMPLAUNCHER_PAD`), else Xbox; on a phone the Switch's
+fn default_pad() -> Style {
+    static HINT: std::sync::OnceLock<Option<Style>> = std::sync::OnceLock::new();
+    let hint = HINT.get_or_init(|| match std::env::var("RECOMPLAUNCHER_PAD").as_deref() {
+        Ok("playstation") => Some(Style::PlayStation),
+        Ok("xbox") => Some(Style::Xbox),
+        _ => None,
+    });
+    match hint {
+        Some(style) => *style,
+        None if cfg!(any(target_os = "android", target_os = "ios")) => Style::Switch,
+        None => Style::Xbox,
+    }
+}
+
+fn last_pad() -> Style {
+    match LAST_PAD.load(Ordering::Relaxed) {
+        NO_PAD => default_pad(),
+        i => Style::ALL[i as usize],
+    }
+}
 static TEXT_GENERATION: AtomicU32 = AtomicU32::new(u32::MAX);
 
 thread_local! {
@@ -327,7 +347,7 @@ pub fn style() -> Style {
         4 => Style::Keyboard,
         // with touch, the last pad's style for what still asks (the prompts themselves are not drawn)
         _ => match DEVICE.load(Ordering::Relaxed) {
-            TOUCH => Style::ALL[LAST_PAD.load(Ordering::Relaxed) as usize],
+            TOUCH => last_pad(),
             device => Style::ALL[device as usize],
         },
     }
@@ -341,7 +361,7 @@ pub fn touch() -> bool {
 /// The pad style: the active one, or while the keyboard or touch is in use the last pad's
 pub fn pad_style() -> Style {
     match style() {
-        Style::Keyboard => Style::ALL[LAST_PAD.load(Ordering::Relaxed) as usize],
+        Style::Keyboard => last_pad(),
         style => style,
     }
 }

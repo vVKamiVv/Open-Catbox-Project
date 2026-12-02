@@ -113,7 +113,7 @@ data/
       exefs/main             (no .ips)
       version.txt            "1.0.3"
   mods/<name>/               the installed mods (below), each laid out like the game's data
-  logs/shin.log              output of the last game run
+  logs/shin.log              output of the last game run (shin.1.log to shin.4.log: the runs before)
 ```
 
 ## Languages
@@ -229,7 +229,8 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   sheet, through the app's FileProvider) and iOS (the system's share sheet), and **Show in folder** elsewhere (on iOS
   it opens the folder in the Files app). Run without the launcher, the game puts them
   in `screenshots` next to its save file.
-- The game's output goes to `<data>\logs\shin.log`, overwritten on each start. By default it is run with
+- The game's output goes to `<data>\logs\shin.log`, a new one on each start; the four runs before are kept as
+  `shin.1.log` (the newest) to `shin.4.log`, on phones too. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
   needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its
   filter to `log-filter.txt` next to `launch.txt`, which the game reads.
@@ -460,6 +461,11 @@ line opens the window as before.
   - The language is the first of these that is set up: `--lang`, the last one played, then `en`, `enx`, `ja`.
   - It runs full screen with `--fullscreen`, or in RecompLauncher's Big Picture mode
     (`RECOMPLAUNCHER_MODE=bigpicture`).
+  - RecompLauncher's Stop ends only the process it started, so the game ends with the launcher: on Windows the game
+    is put in a job object that closes it when the launcher ends (`end_with_launcher`); on Linux and macOS the game
+    takes the launcher's place (`exec`), after the story record and `launcher.json` are written.
+  - Button prompts set to Auto start in the style of the controller RecompLauncher names (`RECOMPLAUNCHER_PAD`,
+    `xbox` or `playstation`; `ui/prompts.rs`), until a pad is used; a pad of unknown make gets that style too.
   - Exit code 2: the game or a language isn't set up (no `data.rom`, or no language installed); RecompLauncher's
     message for it says to set the game up again. Any other error starting the game (`shin` missing, it cannot
     start) exits with 1, with the reason on stderr.

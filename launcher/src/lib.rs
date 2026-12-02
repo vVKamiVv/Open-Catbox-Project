@@ -345,11 +345,12 @@ async fn version_history(online: bool) -> history::History {
 
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn launch(lang: String) -> Result<u32, String> {
-    launch_with(lang, None)
+    launch_with(lang, None, false)
 }
 
-/// `fullscreen`: for this start only, over the launcher's setting
-fn launch_with(lang: String, fullscreen: Option<bool>) -> Result<u32, String> {
+/// `fullscreen`: for this start only, over the launcher's setting. `tied`: the game ends with the launcher (RecompLauncher's
+/// Play, whose Stop ends only the process it started; see `start_game`)
+fn launch_with(lang: String, fullscreen: Option<bool>, tied: bool) -> Result<u32, String> {
     let mut settings = load_settings();
     let data = data_dir(&settings);
     if !data.join("data.rom").is_file() {
@@ -393,8 +394,8 @@ fn launch_with(lang: String, fullscreen: Option<bool>) -> Result<u32, String> {
         args.push("--mod".into());
         args.push(dir.into());
     }
-    let id = start_game(&data, &args, settings.debug_logging)?;
-    // the story mods this save is now played with (see `story_check`)
+    // the story mods this save is now played with (see `story_check`); before the start, which can replace this
+    // process (`tied` on Linux and macOS)
     let story = mods::story_mods(&data, &settings.mods, || script_hash(&data, &lang));
     let record = mods::story_record(&savedata);
     if story.is_empty() {
@@ -402,17 +403,52 @@ fn launch_with(lang: String, fullscreen: Option<bool>) -> Result<u32, String> {
     } else {
         let _ = fs::write(record, story);
     }
+    let debug_logging = settings.debug_logging;
     settings.language = Some(lang);
     store_settings(&settings)?;
-    Ok(id)
+    start_game(&data, &args, debug_logging, tied)
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+/// Keeps the last 5 runs' logs: `shin.log` is the newest, then `shin.1.log` to `shin.4.log`
+fn rotate_logs(logs: &Path) {
+    for i in (1..4).rev() {
+        let _ = fs::rename(logs.join(format!("shin.{i}.log")), logs.join(format!("shin.{}.log", i + 1)));
+    }
+    let _ = fs::rename(logs.join("shin.log"), logs.join("shin.1.log"));
+}
+
+/// Puts the game in a job Windows ends when the launcher ends, its handle being closed then
+#[cfg(windows)]
+fn end_with_launcher(child: &Child) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    // SAFETY: plain Win32 calls on a job made here and the child's live process handle; the job handle is kept open
+    // on purpose until the process ends
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if job.is_null() {
+            return;
+        }
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let size = std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32;
+        if SetInformationJobObject(job, JobObjectExtendedLimitInformation, &info as *const _ as *const _, size) != 0 {
+            AssignProcessToJobObject(job, child.as_raw_handle() as _);
+        }
+    }
 }
 
 /// Starts shin with `args`. It is a console app: it runs hidden, so its output goes to a log for diagnosing problems.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32, String> {
+fn start_game(data: &Path, args: &[OsString], debug_logging: bool, tied: bool) -> Result<u32, String> {
     let shin = find_shin().ok_or("The game (shin) was not found next to the launcher.")?;
     let logs = data.join("logs");
     fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
+    rotate_logs(&logs);
     use std::{fs::File, process::{Command, Stdio}};
     let log = File::create(logs.join("shin.log")).map_err(|e| e.to_string())?;
     let mut cmd = Command::new(&shin);
@@ -423,9 +459,19 @@ fn start_game(data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32
         .stdout(log.try_clone().map_err(|e| e.to_string())?)
         .stderr(log);
     setup::no_window(&mut cmd);
+    // tied: the game takes this process's place, so ending it ends the game; returns only on failure
+    #[cfg(unix)]
+    if tied {
+        use std::os::unix::process::CommandExt;
+        return Err(format!("Cannot start the game: {}", cmd.exec()));
+    }
     let child = cmd
         .spawn()
         .map_err(|e| format!("Cannot start the game: {e}"))?;
+    #[cfg(windows)]
+    if tied {
+        end_with_launcher(&child);
+    }
     let id = child.id();
     *GAME.lock().unwrap() = Some(child);
     Ok(id)
@@ -454,7 +500,7 @@ fn log_filter(debug_logging: bool, normal: &str) -> String {
 /// home, where it reads it, and the "Debug logging" setting's filter in `log-filter.txt` (none: its own, `info`). It
 /// writes its own log (`logs/shin.log` in the home).
 #[cfg(target_os = "android")]
-fn start_game(_data: &Path, args: &[OsString], debug_logging: bool) -> Result<u32, String> {
+fn start_game(_data: &Path, args: &[OsString], debug_logging: bool, _tied: bool) -> Result<u32, String> {
     let home = &home::get().dir;
     let lines: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     fs::write(home.join("launch.txt"), lines.join("\n") + "\n").map_err(|e| e.to_string())?;
@@ -470,7 +516,7 @@ fn start_game(_data: &Path, args: &[OsString], debug_logging: bool) -> Result<u3
 
 /// iOS: the game runs in this same app; the app starts it with `args` once the command returns (see `ios.rs`)
 #[cfg(target_os = "ios")]
-fn start_game(_data: &Path, args: &[OsString], _debug_logging: bool) -> Result<u32, String> {
+fn start_game(_data: &Path, args: &[OsString], _debug_logging: bool, _tied: bool) -> Result<u32, String> {
     ios::start_game(args.to_vec());
     Ok(0)
 }

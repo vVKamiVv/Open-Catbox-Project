@@ -122,7 +122,7 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
     line would.
   - **Folders**, in the app's external files folder (`/sdcard/Android/data/io.github.vvkamivv.opencatbox/files`):
     `data/` laid out as the PC launcher's data folder, `language.txt` (optional: `en`, `enx` or `ja`; else the first
-    installed), `saves/` (`SAVEDATA`, `settings.json`) and `logs/shin.log`, this run's log, panics included.
+    installed), `saves/` (`SAVEDATA`, `settings.json`) and `logs/shin.log`, this run's log, panics included (the 4 before: `shin.1.log` to `shin.4.log`).
   - **The APK** (`android/build-apk.ps1`): cargo-ndk builds the library for `arm64-v8a` and `x86_64` (minimum API
     28), with the NDK's `libc++_shared.so`, since the sound output is C++. Until step 5, aapt2 packed it alone with
     Android's own NativeActivity; since step 5 it goes into the launcher's app (see there).
