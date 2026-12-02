@@ -13,19 +13,25 @@ pub enum GamepadAxis {
     RightTrigger,
 }
 
-impl GamepadAxis {
-    pub fn from_gilrs(axis: gilrs::Axis) -> Option<Self> {
-        use gilrs::Axis::*;
-        Some(match axis {
-            LeftStickX => GamepadAxis::LeftStickX,
-            LeftStickY => GamepadAxis::LeftStickY,
-            RightStickX => GamepadAxis::RightStickX,
-            RightStickY => GamepadAxis::RightStickY,
-            LeftZ => GamepadAxis::LeftTrigger,
-            RightZ => GamepadAxis::RightTrigger,
-            _ => return None,
-        })
-    }
+/// A pad's button by where it sits (South is the bottom face button), as SDL, Android and Apple name them
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum PadButton {
+    South,
+    East,
+    West,
+    North,
+    Start,
+    Select,
+    LeftShoulder,
+    RightShoulder,
+    LeftTrigger,
+    RightTrigger,
+    LeftStick,
+    RightStick,
+    DPadUp,
+    DPadDown,
+    DPadLeft,
+    DPadRight,
 }
 
 #[derive(Debug, Hash, Ord, PartialOrd, PartialEq, Eq, Clone, Copy, Enum)]
@@ -75,10 +81,10 @@ pub fn bottom_confirms() -> bool {
 }
 
 impl GamepadButton {
-    pub fn from_gilrs(button: gilrs::Button) -> Option<Self> {
-        use gilrs::Button::*;
+    pub fn from_position(button: PadButton) -> Self {
+        use PadButton::*;
         let swap = bottom_confirms();
-        Some(match button {
+        match button {
             South if swap => GamepadButton::A,
             East if swap => GamepadButton::B,
             South => GamepadButton::B,
@@ -87,18 +93,17 @@ impl GamepadButton {
             North => GamepadButton::X,
             Start => GamepadButton::Plus,
             Select => GamepadButton::Minus,
-            LeftTrigger => GamepadButton::L,
-            RightTrigger => GamepadButton::R,
-            LeftTrigger2 => GamepadButton::ZL,
-            RightTrigger2 => GamepadButton::ZR,
-            LeftThumb => GamepadButton::StickL,
-            RightThumb => GamepadButton::StickR,
+            LeftShoulder => GamepadButton::L,
+            RightShoulder => GamepadButton::R,
+            LeftTrigger => GamepadButton::ZL,
+            RightTrigger => GamepadButton::ZR,
+            LeftStick => GamepadButton::StickL,
+            RightStick => GamepadButton::StickR,
             DPadUp => GamepadButton::Up,
             DPadDown => GamepadButton::Down,
             DPadLeft => GamepadButton::Left,
             DPadRight => GamepadButton::Right,
-            _ => return None,
-        })
+        }
     }
 }
 
@@ -117,7 +122,7 @@ pub enum GamepadFamily {
 }
 
 impl GamepadFamily {
-    /// From what gilrs reports: the USB vendor first (Nintendo 0x057E, Sony 0x054C, Microsoft 0x045E), then the name
+    /// From a pad's name and ids (on desktop only where SDL doesn't know its type): the USB vendor first (Nintendo 0x057E, Sony 0x054C, Microsoft 0x045E), then the name
     pub fn detect(name: &str, vendor: Option<u16>, _product: Option<u16>) -> Self {
         match vendor {
             Some(0x057e) => return Self::Nintendo,
@@ -189,7 +194,7 @@ mod tests {
             PlayStation
         );
         assert_eq!(detect("Controller", Some(0x045e), Some(0x02ea)), Xbox);
-        // the XInput backend reports no ids
+        // pads that report no ids
         assert_eq!(detect("Xbox Controller", None, None), Xbox);
         assert_eq!(detect("XInput Controller #1", None, None), Xbox);
         assert_eq!(

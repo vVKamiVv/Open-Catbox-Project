@@ -123,7 +123,8 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
    checkout path, signs the Setup with `cargo tauri signer sign` and the key in
    `%USERPROFILE%\.open-catbox\updater.key` (+ `.password`), and writes `OpenCatbox-Setup.exe`,
    `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-windows.zip` and `SHA256SUMS.txt`. Needs the Tauri CLI
-   (`cargo install tauri-cli --version "^2" --locked`).
+   (`cargo install tauri-cli --version "^2" --locked`) and CMake on the `PATH` (`winget install Kitware.CMake`),
+   which builds SDL3 into `shin.exe` for controllers.
 3. Create the GitHub release `vX.Y.Z` and upload those five files. The Linux and macOS packages (and `sdu` for them)
    follow a few minutes later, from the workflow above, and `OpenCatbox.apk` from
    `.github/workflows/release-android.yml` (signed with the Android release key, from the secrets

@@ -46,6 +46,11 @@ licence) and LibHac by Alex Barney, which document the NCA, PFS0, RomFS and BKTR
 `third_party/winit` is a copy of [winit](https://github.com/rust-windowing/winit) 0.30.9 by its contributors
 (Apache-2.0, its `LICENSE` kept beside it), with small changes for Android listed in its `PATCHED.md`.
 
+## SDL
+
+On Windows, Linux and macOS the game reads controllers through [SDL3](https://www.libsdl.org/) by Sam Lantinga and
+its contributors (zlib licence), built into the game.
+
 ## Fonts
 
 The port's own menu texts use [Gelasio](https://github.com/SorkinType/Gelasio) by Eben Sorkin and
