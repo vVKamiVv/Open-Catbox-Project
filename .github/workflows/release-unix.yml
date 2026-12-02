@@ -2,7 +2,8 @@
 # from launcher/scripts/release.ps1), this builds the AppImage, .deb and .rpm on Linux and the .dmg (and the updater's
 # .app.tar.gz) on macOS, signs the update files with the updater key, uploads them to the release under stable names,
 # and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, as sdu-linux.tar.gz and
-# sdu-macos.tar.gz (the Windows sdu-windows.zip comes from release.ps1).
+# sdu-macos.tar.gz (the Windows sdu-windows.zip comes from release.ps1), and RecompLauncher's downloads,
+# OpenCatbox-<version>-linux-x86_64.tar.gz and OpenCatbox-<version>-macos-arm64.zip, with recomplauncher.json inside.
 #
 # Secrets: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD, the updater key that release.ps1 uses.
 
@@ -55,6 +56,26 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         # bundle.linux.json: packaging only, so plain builds need no copy of shin in binaries/
         run: npx --yes @tauri-apps/cli@2 build --config bundle.linux.json --bundles appimage,deb,rpm
+      # RecompLauncher reads recomplauncher.json from the AppImage's top folder, where the bundler puts nothing of ours
+      # (it copies usr/ only): the AppImage is unpacked, given the file and packed again with its own runtime, then
+      # signed again for the updater. The unpacked folder is also the tarball RecompLauncher installs where an AppImage
+      # can't be unpacked (see launcher/src/recomp.rs).
+      - name: recomplauncher.json in the AppImage
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          image=$(echo target/release/bundle/appimage/*.AppImage)
+          mkdir repack && cd repack
+          "../$image" --appimage-extract > /dev/null
+          cp ../launcher/recomplauncher.json squashfs-root/
+          head -c "$("../$image" --appimage-offset)" "../$image" > runtime
+          curl -sSfL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run --runtime-file runtime squashfs-root "../$image"
+          rm -f "../$image.sig"
+          npx --yes @tauri-apps/cli@2 signer sign "../$image"
       - name: Stable names
         run: |
           mkdir out
@@ -65,6 +86,7 @@ jobs:
           cp $b/deb/*.deb.sig out/OpenCatbox-amd64.deb.sig
           cp $b/rpm/*.rpm out/OpenCatbox-x86_64.rpm
           cp $b/rpm/*.rpm.sig out/OpenCatbox-x86_64.rpm.sig
+          tar -czf "out/OpenCatbox-${TAG#v}-linux-x86_64.tar.gz" -C repack/squashfs-root .
       - name: sdu, the modding tool
         run: |
           cargo build --profile dist -p sdu
@@ -105,6 +127,12 @@ jobs:
           cp $b/dmg/*.dmg out/OpenCatbox-macOS.dmg
           cp $b/macos/*.app.tar.gz out/OpenCatbox-macOS.app.tar.gz
           cp $b/macos/*.app.tar.gz.sig out/OpenCatbox-macOS.app.tar.gz.sig
+          # RecompLauncher's download: the app with recomplauncher.json beside it. The app is universal; the name says
+          # Apple Silicon, the Macs RecompLauncher runs on
+          mkdir recomp
+          cp -R $b/macos/*.app recomp/
+          cp launcher/recomplauncher.json recomp/
+          ditto -c -k --sequesterRsrc recomp "out/OpenCatbox-${TAG#v}-macos-arm64.zip"
       - name: sdu, the modding tool, for Apple Silicon and Intel
         run: |
           cargo build --profile dist -p sdu --target aarch64-apple-darwin
