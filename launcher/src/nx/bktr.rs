@@ -31,7 +31,8 @@ fn bucket_entries(table: &[u8], entry_size: usize, count: usize) -> io::Result<(
             "BKTR tables with two list levels are not supported",
         ));
     }
-    let mut entries = Vec::with_capacity(count);
+    // (not sized by `count`: it comes from the dump, and a corrupt one would ask for gigabytes)
+    let mut entries = Vec::new();
     for s in 0..sets {
         let node = table.get(NODE * (1 + s)..NODE * (2 + s)).ok_or_else(bad)?;
         let n = le_u32(node, 4) as usize;

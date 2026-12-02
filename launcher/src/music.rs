@@ -86,9 +86,7 @@ impl Settings {
     }
 
     pub fn store(&self, launcher_settings: &Path) -> Result<(), String> {
-        let path = Self::path(launcher_settings);
-        fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
-        fs::write(&path, serde_json::to_string_pretty(self).unwrap()).map_err(|e| e.to_string())
+        crate::write_safely(&Self::path(launcher_settings), &serde_json::to_string_pretty(self).unwrap())
     }
 }
 
@@ -187,6 +185,10 @@ mod tests {
             Settings::load(&launcher),
             settings,
             "music.json wins once it exists"
+        );
+        assert!(
+            !dir.join("music.json.tmp").exists(),
+            "written through a temporary file, renamed over it"
         );
         fs::remove_dir_all(&dir).unwrap();
     }

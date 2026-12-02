@@ -376,13 +376,17 @@ pub fn copy_game_folder(from: &Path, to: &Path, progress: Progress) -> Result<()
     Ok(())
 }
 
-/// Deletes what the launcher and the game put in the data folder and the save folder, then those folders if that
-/// leaves them empty. Nothing else in them is touched: the data folder may be one of the player's.
+/// Deletes what the launcher and the game put in the data folder, the save folder and the home (settings,
+/// screenshots), then the first two if that leaves them empty. Nothing else in them is touched: the data folder may be
+/// one of the player's.
 pub fn delete_user_data(home: &Home, data: &Path) -> Result<(), String> {
     let saves = home.savedata();
     let saves = saves.parent().unwrap();
     for (dir, names) in [
-        (data, &["data.rom", "languages", "logs", ".setup"][..]),
+        (
+            data,
+            &["data.rom", "languages", "logs", ".setup", "mods"][..],
+        ),
         (
             saves,
             &[
@@ -394,9 +398,14 @@ pub fn delete_user_data(home: &Home, data: &Path) -> Result<(), String> {
                 "backups",
                 "profiles",
                 "settings.json",
+                "settings.tmp",
+                "story-mods.txt",
             ][..],
         ),
-        (&home.dir, &["launcher.json", "music.json"][..]),
+        (
+            &home.dir,
+            &["launcher.json", "launcher.json.tmp", "music.json", "music.json.tmp", "screenshots"][..],
+        ),
     ] {
         for path in names.iter().map(|n| dir.join(n)).filter(|p| p.exists()) {
             let result = if path.is_dir() {
@@ -615,8 +624,11 @@ mod tests {
         put(&data.join("languages/en/patch.rom"), "p");
         put(&data.join("my notes.txt"), "keep");
         put(&home.savedata(), "save");
+        put(&home.savedata().with_file_name("story-mods.txt"), "Story:1");
         put(&home.settings(), "{}");
         put(&home.dir.join("music.json"), "{}");
+        put(&data.join("mods/Blue/picture/title.pic"), "b");
+        put(&home.dir.join("screenshots/2026-12-01 10-00-00.png"), "png");
         delete_user_data(&home, &data).unwrap();
         assert_eq!(
             fs::read_dir(&data).unwrap().count(),
@@ -626,6 +638,7 @@ mod tests {
         assert!(!home.dir.join("saves").exists());
         assert!(!home.settings().exists());
         assert!(!home.dir.join("music.json").exists());
+        assert!(!home.dir.join("screenshots").exists());
         fs::remove_dir_all(root).unwrap();
     }
 }

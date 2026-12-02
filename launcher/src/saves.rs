@@ -295,7 +295,12 @@ fn free_name<'a>(main: &Path, name: &'a str) -> Result<&'a str, String> {
 pub fn create(main: &Path, name: &str) -> Result<String, String> {
     let name = free_name(main, name)?;
     let dir = profiles_dir(main).join(name);
-    fs::create_dir_all(&dir).map_err(|e| format!("Cannot create {}: {e}", dir.display()))?;
+    let _ = fs::create_dir_all(profiles_dir(main));
+    // a folder already there (a name differing only in a non-ASCII letter's case, on Windows or macOS) is another save
+    fs::create_dir(&dir).map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => "A save with this name already exists.".to_string(),
+        _ => format!("Cannot create {}: {e}", dir.display()),
+    })?;
     Ok(name.to_string())
 }
 
@@ -480,6 +485,15 @@ mod tests {
         let fresh_save = profile_save(&main, Some(&fresh)).unwrap();
         assert!(!fresh_save.exists(), "a new save starts empty");
         assert!(create(&main, "new RUN").is_err(), "names are unique");
+        #[cfg(windows)]
+        {
+            create(&main, "Émilie").unwrap();
+            assert!(
+                create(&main, "émilie").is_err(),
+                "the same folder on Windows"
+            );
+            remove(&main, "Émilie").unwrap();
+        }
         for bad in ["", "a/b", "..", "x:y", &"n".repeat(41)] {
             assert!(create(&main, bad).is_err(), "{bad:?}");
         }
