@@ -6,7 +6,7 @@
 
 use std::{borrow::Cow, collections::BTreeMap, io};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use binrw::{Endian, prelude::*};
 use bitflags::bitflags;
 use bytemuck::{Pod, Zeroable};
@@ -351,35 +351,48 @@ pub fn read_texture(
     target_image: &mut RgbaImage,
     use_dict_encoding: bool,
     use_inline_alpha: bool,
-) {
+) -> Result<()> {
     let width = target_image.width();
     let height = target_image.height();
+    // nothing to draw (and a zero stride below)
+    if width == 0 || height == 0 {
+        return Ok(());
+    }
 
     // TODO: maybe replace this bit alignment magic with easier to understand operations?
     let differential_stride = ((width * 4 + 0xf) & 0xfffffff0) as usize;
     let dictionary_stride = ((width + 3) & 0xfffffffc) as usize;
 
+    let decompressed_size = if use_dict_encoding {
+        let mut out_size = dictionary_stride * height as usize;
+        if !use_inline_alpha {
+            out_size *= 2;
+        }
+        out_size += 0x400; // for the dictionary
+        out_size
+    } else {
+        differential_stride * height as usize
+    };
     let data = if compressed_size != 0 {
         // need to decompress...
-        let decompressed_size = if use_dict_encoding {
-            let mut out_size = dictionary_stride * height as usize;
-            if !use_inline_alpha {
-                out_size *= 2;
-            }
-            out_size += 0x400; // for the dictionary
-            out_size
-        } else {
-            differential_stride * height as usize
-        };
         let mut out_buffer = Vec::with_capacity(decompressed_size);
-        let compressed = &data[..compressed_size];
+        let compressed = data
+            .get(..compressed_size)
+            .context("Compressed texture out of its block")?;
         super::lz77::decompress::<12>(compressed, &mut out_buffer);
 
-        assert_eq!(decompressed_size, out_buffer.len());
+        ensure!(
+            decompressed_size == out_buffer.len(),
+            "Texture decompressed to {} bytes, expected {decompressed_size}",
+            out_buffer.len()
+        );
 
         Cow::Owned(out_buffer)
     } else {
-        Cow::Borrowed(data)
+        Cow::Borrowed(
+            data.get(..decompressed_size)
+                .context("Texture out of its block")?,
+        )
     };
 
     if use_dict_encoding {
@@ -415,6 +428,7 @@ pub fn read_texture(
     } else {
         decode_differential(target_image, &data, width as usize, differential_stride)
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -428,7 +442,11 @@ mod tests {
         data[..8].copy_from_slice(&[0x10, 0x20, 0x30, 0xff, 0x01, 0x02, 0x03, 0xff]);
         data[16..24].copy_from_slice(&[0x01, 0x00, 0xff, 0x00, 0xfe, 0x00, 0x00, 0x00]);
         let mut image = RgbaImage::new(2, 2);
-        read_texture(&data, 0, &mut image, false, true);
+        read_texture(&data, 0, &mut image, false, true).unwrap();
+        // data cut short or decompressing to the wrong size is an error, not a panic
+        assert!(read_texture(&data[..31], 0, &mut image, false, true).is_err());
+        assert!(read_texture(&[0x00, 1, 2], 3, &mut image, false, true).is_err());
+        assert!(read_texture(&data, 64, &mut image, true, false).is_err());
         assert_eq!(image.get_pixel(0, 0).0, [0x10, 0x20, 0x30, 0xff]);
         assert_eq!(image.get_pixel(1, 0).0, [0x01, 0x02, 0x03, 0xff]);
         assert_eq!(image.get_pixel(0, 1).0, [0x11, 0x20, 0x2f, 0xff]);
@@ -475,12 +493,14 @@ pub fn read_picture_block(block_data: &[u8]) -> Result<PicBlock> {
     );
 
     read_texture(
-        &block_data[reader.position() as usize..],
+        block_data
+            .get(reader.position() as usize..)
+            .context("Block padding past its end")?,
         header.compressed_size as usize,
         &mut block.data,
         header.use_dict_encoding(),
         header.use_inline_alpha(),
-    );
+    )?;
 
     Ok(block)
 }
@@ -491,6 +511,10 @@ pub fn read_picture_block(block_data: &[u8]) -> Result<PicBlock> {
 pub fn draw_block(image: &mut RgbaImage, block: &PicBlock, x: i64, y: i64, blend: bool) {
     use image::Pixel as _;
     let (width, height) = block.data.dimensions();
+    // a block with rects but no texture has no pixels to take
+    if width == 0 || height == 0 {
+        return;
+    }
     for rect in block.opaque_rects.iter().chain(&block.transparent_rects) {
         for py in rect.from_y as u32..rect.to_y as u32 {
             for px in rect.from_x as u32..rect.to_x as u32 {

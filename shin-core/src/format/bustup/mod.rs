@@ -301,6 +301,17 @@ pub fn read_bustup<B: BustupBuilder>(source: &[u8], builder_args: B::Args) -> Re
         ExpressionDescriptors::read,
     )?;
 
+    // only the faces may be missing (null)
+    let mut required = base_block_descriptors.descriptors.iter().chain(
+        expression_descriptors
+            .descriptors
+            .iter()
+            .flat_map(|e| e.mouth_blocks.iter().chain(&e.eye_blocks)),
+    );
+    if required.any(BustupBlockDesc::is_null) {
+        bail!("A base, mouth or eye block of the bustup is missing");
+    }
+
     // collect all the non-null blocks
     let mut block_descriptors = Vec::new();
     for &desc in base_block_descriptors.descriptors.iter() {
@@ -406,4 +417,26 @@ pub fn read_bustup<B: BustupBuilder>(source: &[u8], builder_args: B::Args) -> Re
     let output = B::build(&builder_args, skeleton, token)?;
 
     Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::default_builder::{DefaultBustupBuilder, Tidy};
+
+    #[test]
+    fn a_missing_base_block_is_an_error() {
+        // the header, then one null base block (at 52) and no expressions (at 68)
+        let mut file = b"BUP4".to_vec();
+        for value in [4u32, 72, 0, 0, 1, 0, 0, 52, 16, 0, 68, 4] {
+            file.extend(value.to_le_bytes());
+        }
+        for value in [1u32, 0, 0, 0, 0] {
+            file.extend(value.to_le_bytes());
+        }
+        assert_eq!(file.len(), 72);
+        let Err(error) = super::read_bustup::<DefaultBustupBuilder>(&file, Tidy(true)) else {
+            panic!("a null base block was read");
+        };
+        assert!(error.to_string().contains("missing"), "{error}");
+    }
 }

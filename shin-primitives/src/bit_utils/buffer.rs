@@ -195,6 +195,8 @@ pub enum BitReadError {
         /// the number of bits left in the buffer
         bits_left: usize,
     },
+    /// The bits read hold a value the format does not allow
+    InvalidData(&'static str),
 }
 
 impl Display for BitReadError {
@@ -208,6 +210,7 @@ impl Display for BitReadError {
                 "Not enough data in the buffer to read all requested bits, requested to read {} bits while only {} bits are left",
                 requested, bits_left
             ),
+            BitReadError::InvalidData(what) => write!(f, "Invalid data: {}", what),
         }
     }
 }

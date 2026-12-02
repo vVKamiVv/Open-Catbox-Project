@@ -121,7 +121,8 @@ pub fn read_ogg_opus(bytes: &[u8]) -> Result<AudioFile> {
         data.extend_from_slice(&packet.data);
         granule = packet.absgp_page();
     }
-    if packets.is_empty() {
+    // packets of no samples are no audio either (and seeking divides by their length)
+    if packets.is_empty() || frame_samples == 0 {
         bail!("No audio in the Ogg file");
     }
     // the last page's granule position is where the sound ends, counted with the encoder's lead-in
@@ -245,6 +246,18 @@ mod tests {
             &mut decoder,
             &mut buffer
         ));
+
+        // a corrupt packet decodes as silence, not a panic
+        let mut broken = tone();
+        broken.data[broken.packets[0].start] = 0xff;
+        broken.data[broken.packets[0].start + 1] = 0xff;
+        let mut decoder = broken.decode().unwrap();
+        let mut buffer = super::super::AudioBuffer::with_capacity(960);
+        assert!(super::super::AudioFrameSource::read_frame(
+            &mut decoder,
+            &mut buffer
+        ));
+        assert_eq!(buffer.len(), 960);
     }
 
     #[test]

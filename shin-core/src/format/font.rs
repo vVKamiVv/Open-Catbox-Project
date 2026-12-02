@@ -172,8 +172,9 @@ impl LazyGlyph {
             data: &mut io::Cursor<impl AsRef<[u8]>>,
         ) -> GrayImage {
             let mut image_data = vec![0u8; width as usize * height as usize];
-            data.read_exact(&mut image_data)
-                .expect("Failed to read glyph texture");
+            // a glyph whose data is cut short (a broken font) keeps zeros for the rest rather than stopping the game;
+            // a cursor reads all it has in one call
+            let _ = data.read(&mut image_data);
 
             GrayImage::from_raw(width as u32, height as u32, image_data).unwrap()
         }
@@ -446,4 +447,31 @@ pub fn read_lazy_font<R: Read + Seek>(reader: &mut R) -> BinResult<FontLazy> {
 
 pub fn read_font_metrics<R: Read + Seek>(reader: &mut R) -> BinResult<FontInfo> {
     Font::read_le(reader)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_glyph_cut_short_decompresses_with_zeros() {
+        let info = GlyphInfo {
+            bearing_x: 0,
+            bearing_y: 0,
+            advance_width: 4,
+            actual_width: 4,
+            actual_height: 4,
+            texture_width: 8,
+            texture_height: 8,
+        };
+        let glyph = LazyGlyph {
+            info,
+            texture_size: (8, 8),
+            data: GlyphData::Raw(vec![9; 3]),
+        };
+        let glyph = glyph.decompress();
+        let image = glyph.get_image(GlyphMipLevel::Level0);
+        assert_eq!(image.get_pixel(2, 0).0, [9]);
+        assert_eq!(image.get_pixel(3, 0).0, [0]);
+    }
 }

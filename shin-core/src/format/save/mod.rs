@@ -113,7 +113,7 @@ impl SaveData {
             return Ok(Self::new());
         }
         if some_ctr > 1 {
-            panic!("Invalid Savedata: some_ctr > 1")
+            return Err(BitReadError::InvalidData("save version above 1"));
         }
 
         let save_menu_position = reader.read_int(7)?;
@@ -196,17 +196,14 @@ impl PersistData {
     }
 
     fn read(reader: &mut BitBuffer) -> bit_read::Result<Self> {
+        // any length is taken and written back as it is, as the original does (`0x71000d2380`)
         let data = bit_read::read_vec(reader, bit_read::read_u16, bit_read::read_i16)?;
-
-        assert_eq!(data.len() % Self::ALLOC_AHEAD, 0);
 
         Ok(Self(data))
     }
 
     fn write(&self, writer: &mut BitBuffer) {
         let data = &self.0;
-
-        assert_eq!(data.len() % Self::ALLOC_AHEAD, 0);
 
         bit_write::write_vec(data, writer, bit_write::write_u16, bit_write::write_i16);
     }
@@ -451,8 +448,11 @@ pub struct GameData {
 impl GameData {
     fn read(reader: &mut BitBuffer) -> bit_read::Result<Self> {
         let date = read_date_time(reader)?;
+        // the original reads this count plus one entries (`0x710006aba0`); only one is ever written
         let v6_arr_count: u32 = reader.read_int(1)?;
-        assert_eq!(v6_arr_count, 0);
+        if v6_arr_count != 0 {
+            return Err(BitReadError::InvalidData("a save slot with two entries"));
+        }
 
         let entry = GameDataEntry::read(reader)?;
 
@@ -479,11 +479,9 @@ fn read_date_time(reader: &mut BitBuffer) -> bit_read::Result<NaiveDateTime> {
     let minute = reader.read_int(6)?;
     let second = reader.read_int(6)?;
 
-    let datetime = NaiveDate::from_ymd_opt(year as i32, month, day)
+    NaiveDate::from_ymd_opt(year as i32, month, day)
         .and_then(|date| date.and_hms_opt(hour, minute, second))
-        .expect("invalid date");
-
-    Ok(datetime)
+        .ok_or(BitReadError::InvalidData("a save slot's date"))
 }
 
 fn write_date_time(value: &NaiveDateTime, writer: &mut BitBuffer) {
@@ -580,6 +578,55 @@ mod tests {
         assert!(SaveData::decode_raw(vec![0]).unwrap().auto_save_slot.is_none());
         // a file cut shorter than its CRC is refused
         assert!(SaveData::decode(&[1, 2]).is_err());
+    }
+
+    /// A save with an auto-save slot dated in `month`, `entries` as the slot's entry count bit, and `route_len` as its
+    /// route's length (with no route bytes after it)
+    fn raw_with_slot(month: u32, entries: u32, route_len: u32) -> Vec<u8> {
+        use super::*;
+        let save = SaveData::new();
+        let mut w = BitBuffer::empty();
+        w.write_int(8, 1u8);
+        w.write_int(7, 0u8);
+        w.write_int(32, 0u32);
+        w.align();
+        save.persist_data.write(&mut w);
+        save.save_vectors.write(&mut w);
+        save.settings.write(&mut w);
+        w.write_bool(true);
+        for (bits, value) in [(12, 2024), (4, month), (5, 1), (5, 0), (6, 0), (6, 0)] {
+            w.write_int(bits, value);
+        }
+        w.write_int(1, entries);
+        w.align();
+        for value in [0, 0, 0, route_len] {
+            w.write_int(32, value);
+        }
+        for _ in 0..100 {
+            w.write_bool(false);
+        }
+        w.into_data().0
+    }
+
+    #[test]
+    fn corrupt_saves_are_errors_not_panics() {
+        assert!(SaveData::decode_raw(raw_with_slot(1, 0, 0)).is_ok());
+        // month 13, two entries in a slot, a route of 4 GiB
+        for raw in [
+            raw_with_slot(13, 0, 0),
+            raw_with_slot(1, 1, 0),
+            raw_with_slot(1, 0, u32::MAX),
+        ] {
+            assert!(SaveData::decode_raw(raw).is_err());
+        }
+
+        // vectors of any length load and write back unchanged, as in the original
+        let mut save = SaveData::new();
+        save.persist_data.0 = vec![5; 3];
+        let raw = save.encode_raw();
+        let decoded = SaveData::decode_raw(raw.clone()).unwrap();
+        assert_eq!(decoded.persist_data.get(2), 5);
+        assert_eq!(decoded.encode_raw(), raw);
     }
 
     #[test]

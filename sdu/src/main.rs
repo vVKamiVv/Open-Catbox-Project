@@ -157,6 +157,16 @@ enum SysseCommand {
     },
 }
 
+/// `name`, taken from the data being extracted, if it is one plain file name: a crafted one (`..`, a root or a drive)
+/// would write outside the output folder
+fn file_name(name: &str) -> Result<&str> {
+    let mut parts = std::path::Path::new(name).components();
+    match (parts.next(), parts.next()) {
+        (Some(std::path::Component::Normal(_)), None) => Ok(name),
+        _ => anyhow::bail!("{name:?} is not a plain file name"),
+    }
+}
+
 fn generate_command(command: GenerateCommand) -> Result<()> {
     let mut cmd = Args::command();
     eprintln!("Generating completion file for {:?}...", command.shell);
@@ -320,7 +330,7 @@ fn texture_archive_command(command: TextureArchiveCommand) -> Result<()> {
 
             for (texture_name, index) in texture_archive.name_to_index.iter() {
                 let texture = &texture_archive.textures[*index];
-                texture.save(output_path.join(format!("{}.png", texture_name)))?;
+                texture.save(output_path.join(file_name(&format!("{}.png", texture_name))?))?;
             }
 
             Ok(())
@@ -344,7 +354,7 @@ fn sysse_command(command: SysseCommand) -> Result<()> {
             for (name, sound) in sysse.sounds {
                 let sample_rate = sound.sample_rate();
 
-                let writer = File::create(output_path.join(format!("{}.wav", name)))
+                let writer = File::create(output_path.join(file_name(&format!("{}.wav", name))?))
                     .context("Creating output file")?;
                 let writer = BufWriter::new(writer);
                 let mut writer = hound::WavWriter::new(
@@ -394,5 +404,20 @@ fn main() -> Result<()> {
         SduAction::Savedata(cmd) => savedata_command(cmd),
         SduAction::Assembler(cmd) => assembler_command(cmd),
         SduAction::Sysse(cmd) => sysse_command(cmd),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn names_from_the_data_stay_in_the_output_folder() {
+        assert!(super::file_name("bg_001.png").is_ok());
+        for bad in ["", ".", "..", "../x.png", "a/b.png", "/x.png"] {
+            assert!(super::file_name(bad).is_err(), "{bad:?}");
+        }
+        #[cfg(windows)]
+        for bad in ["..\\x.png", "C:x.png", "C:\\x.png"] {
+            assert!(super::file_name(bad).is_err(), "{bad:?}");
+        }
     }
 }

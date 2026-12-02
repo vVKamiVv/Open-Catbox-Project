@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, io::Read};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use binrw::{BinRead, BinWrite};
 use bytes::Buf;
 
@@ -49,7 +49,7 @@ impl Sound {
     fn new(data: &[u8]) -> Result<Self> {
         let mut cur = std::io::Cursor::new(data);
         let header = SoundHeader::read_le(&mut cur)?;
-        assert_eq!(header.file_size, data.len() as u32);
+        ensure!(header.file_size == data.len() as u32, "ADP1 size mismatch");
 
         let mut sample_data = Vec::with_capacity(cur.remaining());
         cur.read_to_end(&mut sample_data)?;
@@ -156,7 +156,7 @@ pub struct SysSe {
 pub fn read_sys_se(data: &[u8]) -> Result<SysSe> {
     let mut cur = std::io::Cursor::new(data);
     let header = SysseHeader::read_le(&mut cur).context("Failed to read header")?;
-    assert_eq!(header.file_size, data.len() as u32);
+    ensure!(header.file_size == data.len() as u32, "SYSE size mismatch");
 
     let mut sounds = BTreeMap::new();
     for entry in header.entries {
@@ -168,10 +168,36 @@ pub fn read_sys_se(data: &[u8]) -> Result<SysSe> {
             .context("Failed to parse sysse name as UTF-8 string")?
             .to_string();
 
-        let data = &data[entry.offset as usize..][..entry.size as usize];
+        let data = data
+            .get(entry.offset as usize..)
+            .and_then(|data| data.get(..entry.size as usize))
+            .context("Sound out of the file")?;
         let sound = Sound::new(data).context("Failed to read sound")?;
         sounds.insert(name, sound);
     }
 
     Ok(SysSe { sounds })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{kernel::DecoderKernel, *};
+
+    #[test]
+    fn broken_files_are_errors_and_cut_blocks_decode() {
+        // one entry pointing past the end of the file
+        let mut file = b"SYSE".to_vec();
+        for value in [36u32, 1] {
+            file.extend(value.to_le_bytes());
+        }
+        file.extend([0u8; 16]);
+        for value in [1000u32, 10] {
+            file.extend(value.to_le_bytes());
+        }
+        assert!(read_sys_se(&file).is_err());
+
+        // 17 bytes: a whole block, then one cut short
+        let mut kernel = kernel::EitherDecoderKernel::new(vec![0; 17], ChannelCount::Mono);
+        assert_eq!(std::iter::from_fn(|| kernel.decode_block()).count(), 2);
+    }
 }

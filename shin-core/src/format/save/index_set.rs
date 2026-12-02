@@ -70,16 +70,13 @@ impl IndexSet {
     }
 
     pub fn read(reader: &mut BitBuffer) -> bit_read::Result<Self> {
+        // any length is taken and written back as it is, as the original does (`0x71000d1c90`, `0x71000d1ae0`)
         let bits = bit_read::read_vec(reader, bit_read::read_u16, bit_read::read_u32)?;
-
-        assert_eq!(bits.len() % Self::ALLOC_AHEAD, 0);
 
         Ok(Self { bits })
     }
 
     pub fn write(&self, writer: &mut BitBuffer) {
-        assert_eq!(self.bits.len() % Self::ALLOC_AHEAD, 0);
-
         bit_write::write_vec(
             &self.bits,
             writer,

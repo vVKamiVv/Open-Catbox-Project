@@ -81,15 +81,18 @@ impl<S: AudioFrameSource + Send> SampleProvider<S> {
         let frame = match self.source.read_sample() {
             Some((left, right)) => Frame { left, right },
             None => {
-                if let Some(loop_start) = self.loop_start {
-                    self.source
-                        .samples_seek(loop_start)
-                        .expect("Could not seek to loop start");
-
-                    return self.push_frame_to_resampler();
-                } else {
-                    self.reached_eof = true;
-                    Frame::ZERO
+                // back to the loop start once: a loop with no samples in it (a broken mod's track) ends the track
+                // instead of seeking back forever
+                let looped = self.loop_start.and_then(|loop_start| {
+                    self.source.samples_seek(loop_start).ok()?;
+                    self.source.read_sample()
+                });
+                match looped {
+                    Some((left, right)) => Frame { left, right },
+                    None => {
+                        self.reached_eof = true;
+                        Frame::ZERO
+                    }
                 }
             }
         };

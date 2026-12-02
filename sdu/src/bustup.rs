@@ -41,6 +41,8 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
                 shin_core::format::bustup::read_bustup::<DefaultBustupBuilder>(&bustup, Tidy(true))?;
 
             std::fs::create_dir_all(&output_path)?;
+            // the names come from the file
+            let out = |name: String| crate::file_name(&name).map(|name| output_path.join(name));
 
             let mut metadata = String::new();
             writeln!(metadata, "expressions:")?;
@@ -83,25 +85,25 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
                 if let Some(face1) = &expression.face1 {
                     face1
                         .data
-                        .save(output_path.join(format!("{}_face1.png", expression_name)))?;
+                        .save(out(format!("{}_face1.png", expression_name))?)?;
                 }
                 if let Some(face2) = &expression.face2 {
                     face2
                         .data
-                        .save(output_path.join(format!("{}_face2.png", expression_name)))?;
+                        .save(out(format!("{}_face2.png", expression_name))?)?;
                 }
 
                 for (i, mouth) in expression.mouths.iter().enumerate() {
                     if !mouth.is_empty() {
-                        mouth.data.save(
-                            output_path.join(format!("{}_mouth_{}.png", expression_name, i)),
-                        )?;
+                        mouth
+                            .data
+                            .save(out(format!("{}_mouth_{}.png", expression_name, i))?)?;
                     }
                 }
                 for (i, eye) in expression.eyes.iter().enumerate() {
                     if !eye.is_empty() {
                         eye.data
-                            .save(output_path.join(format!("{}_eye_{}.png", expression_name, i)))?;
+                            .save(out(format!("{}_eye_{}.png", expression_name, i))?)?;
                     }
                 }
             }
@@ -117,6 +119,8 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
                 shin_core::format::bustup::read_bustup::<DefaultBustupBuilder>(&bustup, Tidy(true))?;
 
             std::fs::create_dir_all(&output_path)?;
+            // the names come from the file
+            let out = |name: String| crate::file_name(&name).map(|name| output_path.join(name));
 
             let base = bustup.base_image;
 
@@ -153,7 +157,7 @@ pub fn bustup_command(command: BustupCommand) -> anyhow::Result<()> {
                         overlay(&mut image, mouth);
                         overlay(&mut image, eye);
 
-                        image.save(output_path.join(name))?;
+                        image.save(out(name)?)?;
                     }
                 }
             }

@@ -90,11 +90,19 @@ impl GpuPictureBlock {
             Some(&format!("{}/index", label)),
         );
 
+        // wgpu refuses an empty texture: a block with no pixels (a broken mod's picture, with no rects to draw) gets
+        // one transparent texel
+        let empty = image::RgbaImage::new(1, 1);
+        let data = if block.data.width() == 0 || block.data.height() == 0 {
+            &empty
+        } else {
+            &block.data
+        };
         let texture = GpuTexture::new_static_from_rgba_image(
             context.wgpu_device,
             context.wgpu_queue,
             Some(label),
-            &block.data,
+            data,
         );
 
         GpuPictureBlock {

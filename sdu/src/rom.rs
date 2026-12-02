@@ -94,7 +94,10 @@ pub fn rom_command(command: RomCommand) -> Result<()> {
             for (name, file_entry) in files {
                 // Construct output path
                 let mut output_path = output_dir.clone();
-                output_path.extend(name.split('/'));
+                // each part a plain name, so a crafted ROM cannot write outside the output folder
+                for part in name.split('/').filter(|part| !part.is_empty()) {
+                    output_path.push(crate::file_name(part)?);
+                }
 
                 let mut file = reader
                     .open_file(file_entry)
