@@ -48,7 +48,7 @@ body {
 a { color: var(--gold-light); text-decoration-color: rgba(247, 227, 166, 0.4); text-underline-offset: 3px; }
 a:hover { color: #fff; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.8em; color: var(--gold-light); }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.8em; color: var(--gold-light); overflow-wrap: anywhere; }
 /* the modding guide's code blocks and table */
 .guide pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; color: var(--gold-light);
   background: rgba(0, 0, 0, 0.35); border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px 14px;
@@ -160,6 +160,30 @@ section.block { padding-bottom: 56px; }
 .viewer-close { cursor: pointer; background: rgba(4, 6, 18, 0.8); }
 .viewer-caption { margin: 0; padding: 10px 16px; color: var(--ink-dim); font-size: 17px; }
 
+/* 7c. Page parts shared by Downloads and Modding: the page title, jump links, numbered steps, a folded panel */
+.page-title { font-size: clamp(36px, 7vw, 56px); }
+.section-title { font-size: 26px; margin: 44px 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.chips a {
+  font-family: var(--font-display); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
+  color: var(--ink-dim); padding: 7px 14px; border: 1px solid var(--panel-border); border-radius: 999px;
+  background: rgba(4, 6, 18, 0.5);
+}
+.chips a:hover { color: var(--gold-light); border-color: var(--gold); }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.trio .panel { padding: 22px; }
+.trio .panel p { color: var(--ink-dim); font-size: 18px; margin: 0; }
+.trio .panel p.num { font-family: var(--font-display); font-size: 36px; line-height: 1; color: var(--gold); margin: 0 0 10px; }
+.stack > * + * { margin-top: 16px; }
+.buttons.tight { margin: 14px 0 0; }
+[id] { scroll-margin-top: 16px; }
+.fold summary {
+  cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 22px; letter-spacing: 0.08em;
+  color: var(--gold-light);
+}
+.fold summary::marker { color: var(--gold); }
+.fold[open] summary { margin-bottom: 12px; }
+
 /* 8. Downloads */
 .hero.short { padding-bottom: 32px; }
 .systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; align-items: start; }
@@ -198,6 +222,7 @@ footer p { margin: 4px 0; }
 }
 @media (max-width: 720px) {
   .gallery { grid-template-columns: 1fr; }
+  .trio { grid-template-columns: 1fr; }
   :root { --pad: 16px; }
   body { font-size: 18px; }
   .topbar { flex-direction: column; align-items: flex-start; }
