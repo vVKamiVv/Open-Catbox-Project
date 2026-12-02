@@ -197,8 +197,7 @@ Bottom.
 
 > [!IMPORTANT]
 > **Wanted: a designer.** The look of the launcher and of the website was made with AI as a placeholder. Anyone who
-> knows how is free, and encouraged, to replace it: the launcher is in `launcher/ui/`, the website in `site/`. It
-> must be original art, with nothing taken from the game or the translations.
+> knows how is free, and encouraged, to replace it: the launcher is in `launcher/ui/`, the website in `site/`.
 
 <details>
 <summary><b>🗝️ Inside the mansion: the code</b></summary>

@@ -555,4 +555,4 @@ inside:
 The launcher's look (the night sea, the moon, the butterflies, the layout) was made with AI as a working
 placeholder. Designers are very welcome to replace it: everything lives in `launcher/ui/` (`index.html`,
 `style.css` with the colours and fonts as CSS variables at the top, `app.js`, and `sky.js`, the canvas script for
-the sky). It must stay original art: no images or logos from the game or the translations.
+the sky).
