@@ -6,9 +6,13 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Umineko no Naku Koro ni Saku base game (.nsp)",
+      "label": "Your Umineko no Naku Koro ni Saku game (.nsp, .xci or .nup)",
       "help": "Dumped from your own Switch (title ID 01006A300BA2C000).",
-      "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["prod", "title"] }]
+      "formats": [
+        { "type": "file", "extensions": ["nup"] },
+        { "type": "file", "extensions": ["xci"], "requires": ["update", "prod"] },
+        { "type": "file", "extensions": ["nsp"], "requires": ["update", "prod", "title"] }
+      ]
     },
     {
       "id": "update",
@@ -16,7 +20,7 @@
       "help": "Needed only for the Japanese text.",
       "role": "update",
       "optional": true,
-      "formats": [{ "type": "file", "extensions": ["nsp"] }]
+      "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["title"] }]
     },
     {
       "id": "prod",
