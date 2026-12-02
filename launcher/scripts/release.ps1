@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Builds a launcher release: OpenCatbox-Setup.exe, its updater signature, latest.json, sdu-windows.zip (the modding
-  tool) and SHA-256 sums.
+  Builds a launcher release: OpenCatbox-Setup.exe, its updater signature, latest.json, sdu-extractor-windows-x64.zip
+  (the modding tool), the portable zip for RecompLauncher and SHA-256 sums.
 
 .DESCRIPTION
   OpenCatbox-Setup.exe is the launcher with shin.exe inside: run, it installs itself (see launcher/src/install/windows.rs).
@@ -13,13 +13,13 @@
   2. The Setup is signed for the updater with the key in -KeyDir (updater.key and updater.key.password). They are read
      into environment variables for the signing command only and never printed.
   3. make-latest-json.ps1 writes latest.json for the GitHub release v<version>; sdu.exe, built and checked as shin.exe,
-     is zipped as sdu-windows.zip; then SHA256SUMS.txt lists the files.
+     is zipped as sdu-extractor-windows-x64.zip; then SHA256SUMS.txt lists the files.
   4. OpenCatbox-<version>-windows-x64.zip is the same launcher as Open Catbox.exe with shin.exe and
      launcher/recomplauncher.json beside it: what RecompLauncher installs, as it runs no installers (see
      launcher/src/recomp.rs). Unzipped by hand, it is a portable copy.
 
   The version is the one in launcher/Cargo.toml; the notes are its "## v<version>" section of CHANGELOG.md.
-  Upload OpenCatbox-Setup.exe, OpenCatbox-Setup.exe.sig, latest.json, sdu-windows.zip,
+  Upload OpenCatbox-Setup.exe, OpenCatbox-Setup.exe.sig, latest.json, sdu-extractor-windows-x64.zip,
   OpenCatbox-<version>-windows-x64.zip and SHA256SUMS.txt to the release v<version>.
 
 .EXAMPLE
@@ -108,7 +108,7 @@ try {
 
 & (Join-Path $PSScriptRoot "make-latest-json.ps1") -Version $version -NotesFile $NotesFile -OutDir $OutDir
 
-Compress-Archive -LiteralPath (Join-Path $built "sdu.exe") -DestinationPath (Join-Path $OutDir "sdu-windows.zip") -Force
+Compress-Archive -LiteralPath (Join-Path $built "sdu.exe") -DestinationPath (Join-Path $OutDir "sdu-extractor-windows-x64.zip") -Force
 
 # RecompLauncher's download: the files at the top of the zip, as an installed copy has them
 $portable = "OpenCatbox-$version-windows-x64.zip"
@@ -119,7 +119,7 @@ Copy-Item -LiteralPath (Join-Path $built "shin.exe"), (Join-Path $root "launcher
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath (Join-Path $OutDir $portable) -Force
 Remove-Item -LiteralPath $stage -Recurse -Force
 
-$files = "OpenCatbox-Setup.exe", "OpenCatbox-Setup.exe.sig", "latest.json", "sdu-windows.zip", $portable
+$files = "OpenCatbox-Setup.exe", "OpenCatbox-Setup.exe.sig", "latest.json", "sdu-extractor-windows-x64.zip", $portable
 $sums = $files | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $OutDir $_)).Hash.ToLower())  $_" }
 [IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $OutDir) "SHA256SUMS.txt"), ($sums -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
 Write-Output "Release v$version in $OutDir`: $($files -join ', '), SHA256SUMS.txt. Upload them to the GitHub release v$version."

@@ -204,9 +204,11 @@ Work happened on the `modkit` branch until all five steps were done (decision 1)
   the Pages build offers it zipped as `example-mod.zip`. Checked in the game with the English script: the title
   shows the new logo in the game logo's place, and line 110 the new text.
 - **`sdu` in the releases (2026-11-29).** So modders need no Rust, each release carries `sdu` too:
-  `sdu-windows.zip` (built and checked by `launcher/scripts/release.ps1` as `shin.exe` is), and `sdu-linux.tar.gz`
-  and `sdu-macos.tar.gz` (a universal binary) from `.github/workflows/release-unix.yml`. The guide and the Downloads
-  page link the latest ones.
+  `sdu-extractor-windows-x64.zip` (built and checked by `launcher/scripts/release.ps1` as `shin.exe` is), and
+  `sdu-extractor-linux-x86_64.tar.gz` and `sdu-extractor-macos-universal.tar.gz` (a universal binary) from
+  `.github/workflows/release-unix.yml`. The guide and the Downloads page link the latest ones. Up to v1.0.2 they were
+  `sdu-windows.zip`, `sdu-linux.tar.gz` and `sdu-macos.tar.gz`; "extractor" in the name tells RecompLauncher they are
+  a tool, not the game.
 
 ## Risks
 
