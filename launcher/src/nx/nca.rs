@@ -78,6 +78,12 @@ impl Nca {
         (0..4).find(|&i| le_u32(&self.h, 0x240 + i * 0x10) != 0 && self.fs_header(i)[2] == fs_type)
     }
 
+    /// An update's program: its RomFS is a BKTR patch over the base game's (the indirect table at FS header 0x100).
+    pub fn is_patch(&self) -> bool {
+        self.find_section(FS_ROMFS)
+            .is_some_and(|i| &self.fs_header(i)[0x110..0x114] == b"BKTR")
+    }
+
     /// The section key: the title key (encrypted with `titlekek_XX`) when the NCA has a rights ID,
     /// otherwise key area entry 2 (encrypted with `key_area_key_<kind>_XX`).
     pub fn content_key(&self, keys: &Keys, title_key: Option<[u8; 16]>) -> io::Result<[u8; 16]> {
@@ -178,6 +184,25 @@ mod tests {
         }
         decrypt_header(&mut h, &key);
         assert_eq!(h, plain);
+    }
+
+    #[test]
+    fn update_programs_have_a_bktr_romfs() {
+        let path = std::env::temp_dir().join(format!("catbox-test-{}-nca", std::process::id()));
+        std::fs::write(&path, [0u8; 16]).unwrap();
+        let mut nca = Nca {
+            raw: FileRegion::whole(&path).unwrap(),
+            h: vec![0u8; 0xC00],
+        };
+        let _ = std::fs::remove_file(&path);
+        // section 1: present, a RomFS
+        nca.h[0x250] = 1;
+        nca.h[0x600 + 2] = FS_ROMFS;
+        assert!(!nca.is_patch());
+        nca.h[0x600 + 0x110..0x600 + 0x114].copy_from_slice(b"BKTR");
+        assert!(nca.is_patch());
+        nca.h[0x600 + 2] = FS_PFS0;
+        assert!(!nca.is_patch());
     }
 
     #[test]

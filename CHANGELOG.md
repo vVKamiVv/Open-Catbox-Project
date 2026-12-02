@@ -5,8 +5,10 @@ What changed in each release.
 ## Unreleased
 
 - **RecompLauncher:** Open Catbox can be installed, set up and played from
-  [RecompLauncher](https://recomplauncher.com). It sets the game up from your own NSP and keys, keeps Open Catbox up
+  [RecompLauncher](https://recomplauncher.com). It sets the game up from your own dump, keeps Open Catbox up
   to date and backs up your saves. Not yet tested on Linux and macOS.
+- **Setup:** besides an NSP, the game can be an XCI or a `.nup`. A `.nup` needs no keys, and Japanese comes from the
+  update inside the dump when it holds one.
 - **Portable downloads:** each release also has a `.zip` for Windows and macOS and a `.tar.gz` for Linux, which
   RecompLauncher uses, and the AppImage is there a second time as `OpenCatbox-<version>-linux-x86_64.AppImage`. On
   Windows, the unzipped folder also runs on its own, keeping everything inside it.

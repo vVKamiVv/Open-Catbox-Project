@@ -142,7 +142,7 @@ function installButton(lang, size = "") {
   btn.className = `btn ${size}`;
   if (lang.id === "ja") {
     btn.textContent = state.languages.ja ? "Set up again" : "Set up";
-    btn.title = "Japanese needs the 1.0.3 update NSP from your dump";
+    btn.title = "Japanese needs the 1.0.3 update from your dump";
     btn.addEventListener("click", (e) => { e.preventDefault(); showSetup = true; render(); });
     return btn;
   }
@@ -894,11 +894,22 @@ async function loadHistory() {
 // --- Setup screen ---
 
 const FILTERS = {
-  base: [{ name: "Switch package (NSP)", extensions: ["nsp"] }],
+  base: [{ name: "Switch game (NSP, XCI, NUP)", extensions: ["nsp", "xci", "nup"] }, { name: "All files", extensions: ["*"] }],
   update: [{ name: "Switch package (NSP)", extensions: ["nsp"] }],
   prodKeys: [{ name: "Key file", extensions: ["keys", "txt"] }, { name: "All files", extensions: ["*"] }],
   titleKeys: [{ name: "Key file", extensions: ["keys", "txt"] }, { name: "All files", extensions: ["*"] }],
 };
+
+// "nsp", "xci" or "nup", read from the game file picked: a .nup needs no keys and holds its own update,
+// an XCI needs title.keys only for an update NSP
+let gameKind = null;
+const fileRow = (key) => $(`[data-path="${key}"]`).closest(".file-row");
+const used = (key) => !fileRow(key).hidden && picks[key];
+function showFileRows() {
+  const nup = gameKind === "nup";
+  fileRow("update").hidden = fileRow("prodKeys").hidden = nup;
+  fileRow("titleKeys").hidden = nup || (gameKind === "xci" && !picks.update);
+}
 
 $$("[data-pick]").forEach((btn) => btn.addEventListener("click", async () => {
   const key = btn.dataset.pick;
@@ -909,14 +920,17 @@ $$("[data-pick]").forEach((btn) => btn.addEventListener("click", async () => {
   out.textContent = path;
   out.title = path;
   out.classList.add("set");
+  if (key === "base") gameKind = await invoke("game_kind", { path });
+  showFileRows();
 }));
 
 $("#setup-cancel").addEventListener("click", () => { showSetup = false; render(); });
 
 $("#setup-start").addEventListener("click", async () => {
   const msg = $("#setup-msg");
-  if (!picks.base || !picks.prodKeys) {
-    say(msg, "Choose the base game NSP and prod.keys.", "error");
+  const needsKeys = gameKind !== "nup";
+  if (!picks.base || (needsKeys && !picks.prodKeys)) {
+    say(msg, needsKeys ? "Choose your game and prod.keys." : "Choose your game.", "error");
     return;
   }
   if (ANDROID && !(await dialog.ask(
@@ -928,7 +942,9 @@ $("#setup-start").addEventListener("click", async () => {
   $("#setup-progress").hidden = false;
   say(msg, "This takes a few minutes. Keep the launcher open.");
   try {
-    const warnings = await invoke("run_setup", { base: picks.base, update: picks.update, prodKeys: picks.prodKeys, titleKeys: picks.titleKeys });
+    const warnings = await invoke("run_setup", {
+      base: picks.base, update: used("update") || null, prodKeys: used("prodKeys") || null, titleKeys: used("titleKeys") || null,
+    });
     $("#setup-progress").hidden = true;
     say(msg, ["The game data is ready.", ...warnings].join("\n"), warnings.length ? "warn" : "ok");
     await refresh();

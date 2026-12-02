@@ -4,11 +4,12 @@
 //! (see `home.rs`); the updater, installing, uninstalling and moving the data out of that folder are off. Two command
 //! lines have no window:
 //!
-//! - `--prepare --game=<base NSP> [--update=<1.0.3 update NSP>] --prod-keys=<file> [--title-keys=<file>]
-//!   [--translation=<id>]...`, its setup step: what a stopped run left is removed, then the setup screen's setup
-//!   (`setup.rs`), then the translations ticked. It prints `progress <0 to 1> <text>` lines, `wrong-input <input>
-//!   <reason>` for a file of the player's that is wrong, and the reason last when it fails. When the game is already
-//!   unpacked it needs no copy, except to add Japanese.
+//! - `--prepare --game=<base NSP, XCI or .nup> [--update=<1.0.3 update NSP>] [--prod-keys=<file>]
+//!   [--title-keys=<file>] [--translation=<id>]...`, its setup step: what a stopped run left is removed, then the
+//!   setup screen's setup (`setup.rs`), then the translations ticked. It prints `progress <0 to 1> <text>` lines,
+//!   `wrong-input <input> <reason>` for a file of the player's that is wrong, and the reason last when it fails.
+//!   When the game is already unpacked it needs no copy, except to add Japanese (from the update, or from the game
+//!   file when it holds the update).
 //! - `--play [--lang=<id>] [--fullscreen]`: the Play button's start (`launch`), waiting for the game and exiting with
 //!   its code; 2 when the game or a language isn't set up, 1 when it can't start. Full screen too in RecompLauncher's
 //!   Big Picture mode. RecompLauncher's Stop ends only this process, so the game ends with it: on Windows through a
@@ -97,9 +98,15 @@ fn prepare(args: &[OsString]) -> i32 {
 
     // the setup runs again after every release of RecompLauncher's: what it unpacked before is still good
     let unpacked = data.join("data.rom").is_file();
-    let japanese_missing = update.is_some() && langs::installed(&data, "ja").is_none();
+    let (game, prod_keys) = (value(args, "--game"), value(args, "--prod-keys"));
+    // the update picked on its own, or one inside the game file (a .nup or a merged dump)
+    let japanese_missing = langs::installed(&data, "ja").is_none()
+        && (update.is_some()
+            || game
+                .as_deref()
+                .is_some_and(|g| setup::holds_update(g, prod_keys.as_deref())));
     if !unpacked || japanese_missing {
-        let Some(base) = value(args, "--game") else {
+        let Some(base) = game else {
             if unpacked {
                 // the update was added after RecompLauncher let go of the copy: Japanese is built from both
                 println!("wrong-input game Japanese is unpacked from the base game and the update together.");
@@ -107,10 +114,7 @@ fn prepare(args: &[OsString]) -> i32 {
             }
             return fail("The game isn't unpacked yet: choose your copy of the game.");
         };
-        let Some(prod_keys) = value(args, "--prod-keys") else {
-            println!("wrong-input prod Choose the prod.keys dumped from your Switch.");
-            return fail("prod.keys is needed to unpack the game.");
-        };
+        // (prod.keys missing for an .nsp or .xci is setup's error, which names prod.keys)
         let input = setup::Input {
             base,
             update,
@@ -175,17 +179,16 @@ fn prepare(args: &[OsString]) -> i32 {
 }
 
 /// Which of the player's files an error of the setup is about: by what it names, else by the step it stopped in
-/// (only the reading steps: a failed extraction is the disk's, not the file's)
+/// (only the reading steps, which also read an update inside the game file: a failed extraction is the disk's, not
+/// the file's, unless the game file is damaged)
 fn wrong_input(error: &str, step: &str) -> Option<&'static str> {
     if error.contains("prod.keys") {
         Some("prod")
     } else if error.contains("title.keys") {
         Some("title")
-    } else if error.starts_with("The base game NSP was not found")
-        || step == "Reading the base game"
-    {
+    } else if error.starts_with("The game file") || step == "Reading the base game" {
         Some("game")
-    } else if error.starts_with("The update NSP was not found") || step == "Reading the update" {
+    } else if error.starts_with("The update file was not found") || step == "Reading the update" {
         Some("update")
     } else {
         None
@@ -248,12 +251,34 @@ mod tests {
             Some("prod")
         );
         assert_eq!(
-            wrong_input("This is the 1.0.3 update NSP.", "Reading the base game"),
+            wrong_input(
+                "prod.keys is needed for an .nsp or .xci file.",
+                "Reading the base game"
+            ),
+            Some("prod")
+        );
+        assert_eq!(
+            wrong_input("This is the 1.0.3 update.", "Reading the base game"),
             Some("game")
         );
         assert_eq!(
-            wrong_input("This is the base game NSP.", "Reading the update"),
+            wrong_input("This is the base game.", "Reading the update"),
             Some("update")
+        );
+        // an update inside the game file is read in the base game's step
+        assert_eq!(
+            wrong_input(
+                "The update's RomFS has no patch.rom.",
+                "Reading the base game"
+            ),
+            Some("game")
+        );
+        assert_eq!(
+            wrong_input(
+                "The game file is damaged: its data.rom doesn't match its checksum. Copy it again.",
+                "Extracting data.rom"
+            ),
+            Some("game")
         );
         assert_eq!(
             wrong_input(
