@@ -73,8 +73,9 @@ The formats follow switchbrew.org (NCA, PFS0, RomFS, Ticket).
   run of 32 or more hex digits is replaced with `<redacted>` before an error reaches the window.
 - Nothing is uploaded. The launcher's only network traffic is reading the translations' GitHub releases and
   downloading them, when you ask, checking this project's latest release for a launcher update (on start, while it
-  stays open, and from its buttons; on Android by listing the releases), and listing this project's releases when the
-  Version history tab is first opened.
+  stays open, and from its buttons; on Android by listing the releases; never on iOS), listing this project's
+  releases when the Version history tab is first opened, and, only when you send or receive a save, the save itself
+  between two devices on your local network (below).
 
 ## Data layout
 
@@ -90,6 +91,7 @@ for builds from source) `%APPDATA%\OpenCatbox`.
   saves/SAVEDATA             the main save, and settings.json (the PC settings, shared by all saves)
   saves/backups/<time>/      the save manager's backups of SAVEDATA (`… auto` for the automatic ones)
   saves/profiles/<name>/     the other saves, each a SAVEDATA with its own backups/
+  screenshots/               the game's screenshots, with thumbs/ (below)
   webview/                   the window's WebView2 data
 ```
 
@@ -137,7 +139,7 @@ The English translations are never bundled; they are downloaded from their autho
 The launcher runs, from `shin.exe`'s own folder:
 
 ```
-shin.exe --assets-dir <data> --patch-dir <data>\languages\<lang> --exefs <data>\languages\<lang>\exefs --savedata <the picked save> --settings <home>\saves\settings.json [--fullscreen] [--mod <data>\mods\<name> ...]
+shin.exe --assets-dir <data> --patch-dir <data>\languages\<lang> --exefs <data>\languages\<lang>\exefs --savedata <the picked save> --settings <home>\saves\settings.json --screenshot-dir <home>\screenshots [--fullscreen] [--mod <data>\mods\<name> ...]
 ```
 
 `--fullscreen` is added when the launcher's Fullscreen setting is on: the game then starts in borderless fullscreen
@@ -156,7 +158,7 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
 
 - **Add folder…** copies a folder in; **Add .zip…** unpacks an archive, dropping a single folder that holds
   everything (as zipping a mod's folder makes). Archive paths that would leave the mod's folder are refused; a `\`
-  in them is read as a folder separator, as Windows' own zipping writes them. On Android only **Add .zip…** is
+  in them is read as a folder separator, as Windows' own zipping writes them. On Android and iOS only **Add .zip…** is
   offered. The mod is named after the folder or archive, copied into a staging folder and moved in when complete,
   and goes on top, turned on.
 - Each mod can be turned off, moved up or down, or removed (its folder is deleted, after asking; not while the game
@@ -176,7 +178,8 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
 ## Settings and logs
 
 - Settings are stored in `<home>\launcher.json`: the last language, fullscreen, debug logging, an optional `data_dir`
-  (absolute, or relative to the home) and `migrated_from` after the one-time move below.
+  (absolute, or relative to the home), the picked save (`save_profile`), the mods' order and on/off (`mods`) and
+  `migrated_from` after the one-time move below.
 - **Saves** (`src/saves.rs`): several saves can be kept, one picked on the Play screen (`save_profile` in
   launcher.json, none for the main one); **New save…** makes an empty one, with which the game starts from the
   beginning, and the Saves view renames or deletes the others. Each is its own `SAVEDATA`; the PC settings stay one
@@ -208,7 +211,16 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   to one receiver only, and none after **Stop**. The received save must decode; the player sees its summary and
   confirms, and it then replaces the picked save as a restore does (backed up first, refused while the game runs).
   Devices name themselves only by kind ("Windows PC", "Android device", "iPhone or iPad"). On Windows the first
-  **Send…** may make the firewall ask whether the launcher may use the network.
+  **Send…** may make the firewall ask whether the launcher may use the network; on iOS the system asks once for the
+  local network (`NSLocalNetworkUsageDescription` in `ios/Info.plist`).
+
+  Known weakness, left as it is: the receiver's broadcast carries the code in the clear, so another device on the same
+  network could answer first and offer a save of its own. The risk is small: the player sees the save's summary and
+  must confirm it, the save it replaces is backed up first, and a damaged or crafted save is refused (the decoder
+  returns an error instead of panicking). The fix, if it is ever needed, is to broadcast without the code and have the
+  sender prove it knows the code (a challenge with an HMAC of it); old and new versions would then not talk to each
+  other. Also untested: finding the sender by code on iOS, where a UDP broadcast needs Apple's multicast entitlement,
+  which a sideloaded app does not have; typing the sender's address works there as well.
 - **Screenshots** (`src/screenshots.rs`, the Screenshots view): the game saves one on F12 (rebindable on its
   Controls screen; in the story with touch, also a Screenshot button in the touch bar), as `<date> <time>.png` in the
   folder the launcher passes (`--screenshot-dir`, `screenshots` in the home), with a 480 px wide JPEG of it in
@@ -231,6 +243,11 @@ the selected language's script (`/main.snr` in its `patch.rom`, else `data.rom`)
 `/bgm/<name>.nxa` from the same archives and hands the page its Opus frames repackaged as Ogg Opus (not
 re-encoded; `shin_core::format::audio::to_ogg_opus`, shared with `sdu audio remux`), after 12 bytes with the loop
 start, loop end (samples after the pre-skip, as the game seeks) and sample rate. The page decodes it with Web Audio.
+Phones let sound start only during a tap, so the player makes and resumes its audio output in the tap that picks a
+track, before the track has loaded (`wakeAudio`). On every system, if the player's clock has not moved 2 seconds
+after a track starts, it resumes the audio once more and says "The music didn't start (audio <state>). Pick the
+track again." On iOS the sound goes out through an `<audio>` element, so it plays on when the phone locks, and the
+lock screen shows the track ([ios-port.md](ios-port.md), Music in the background).
 Nothing of the game is in the launcher: it all comes from the data set up on this computer.
 
 The player is apart from the rest of the launcher: its code is `ui/music.js` (the launcher's `app.js` only tells it
@@ -322,9 +339,10 @@ updates the version in Installed apps, starts the new launcher and has its tempo
 example while the game is running), nothing is half replaced: the launcher starts again and says why in the banner.
 
 **Uninstall.** From Installed apps, or **Settings → Uninstall…**. The Uninstall screen asks whether to **Also delete the
-game data, languages and saves** (off by default). If ticked, only known files are deleted (`data.rom`, the languages,
-the logs, `.setup`, `SAVEDATA*`, `settings.json`, the save backups and the other saves (`backups/`, `profiles/`),
-`launcher.json`, `music.json`) and folders only when left empty, so other files in a data
+game data, languages, mods, saves and screenshots** (off by default). If ticked, only known files are deleted
+(`data.rom`, the languages, the mods the launcher added (`mods/`), the logs, `.setup`, `SAVEDATA*`, `settings.json` and
+its `settings.tmp`, `story-mods.txt`, the save backups and the other saves (`backups/`, `profiles/`), `launcher.json`,
+`music.json`, `screenshots/`) and folders only when left empty, so other files in a data
 folder of your own survive. Uninstalling then removes the shortcuts and the Installed apps entry, closes, and a hidden PowerShell then deletes
 `Open Catbox.exe` and `shin.exe` (a running program cannot delete itself), the web view's data
 (`<home>\webview`, and the older `%LOCALAPPDATA%\io.github.vvkamivv.opencatbox`) and the program folder if nothing else
@@ -390,6 +408,7 @@ page in a web view and runs its commands, the same ones as elsewhere, through `l
 - **Play** starts the game in the same app, in the launcher's place; the title's Exit brings the launcher back.
 - **Laid out and limited as on Android** (the page's `android` class), except that **Show folder** opens the folder in
   the Files app.
+- **Music:** plays on when the phone locks, with the track and its buttons on the lock screen (Music above).
 - **Updates:** AltStore or SideStore update the app from the release's `altstore.json`, so the launcher's own update
   check is off.
 - **Packages:** `OpenCatbox.ipa`, unsigned, built by `.github/workflows/ios.yml` once a release is published.

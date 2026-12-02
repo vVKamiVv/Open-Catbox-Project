@@ -54,6 +54,9 @@ comments at the top of the named file.
 | Discord status (`discord.rs`, v0.3.2) | EI §18; module doc; README | – | documented |
 | Touch buttons, touch as an input device (`ui/touch_bar.rs`, v0.5.0) | EI §18 (Touch buttons); [android-fixes.md](android-fixes.md) §2; module doc | – | documented |
 | Android: start-up, folders, settings, gallery exports, graphics backend (`android.rs`, `shin-android`, v0.5.0) | [android-port.md](android-port.md); EI §18, §19; module docs | – | documented |
+| Quick save and quick load (`adv/mod.rs`, v0.6.0) | EI §14, §18 (Bindings) | – | documented |
+| Screenshots (`App::save_screenshot`, `capture.rs`, v1.0.0) | EI §18 (Screenshots), §21; launcher.md (Screenshots) | – | documented |
+| iOS: start-up, folders, settings, the launcher's page, the document picker, the share sheet, haptics, the lock screen's player, files from other apps (`ios.rs`, `ios/`, `phone.rs`, v1.0.0) | [ios-port.md](ios-port.md); EI §18, §19, §20; module docs | – | documented |
 | Frame-rate independence | EI §18 | documented | documented |
 | `--capture-messages` (`capture.rs`) | EI §21; alignment-plan.md; reverse-engineering-guide.md; module doc | partial | documented |
 | Dev overlays and time control (`--dev`, `render/overlay.rs`) | EI §21; README | partial | documented |
@@ -77,6 +80,7 @@ comments at the top of the named file.
 | `shin-input` | module doc; [architecture.md](architecture.md) | missing | documented |
 | `shin-input` on Android: touch, pinch, the Back button, controllers (`raw_input_state.rs`, `android.rs`, v0.5.0) | android-port.md (steps 2, 3, 5); EI §17, §18; `android.rs` module doc | – | documented |
 | `shin-window` | module doc; [architecture.md](architecture.md) | missing | documented |
+| The engine crates on iOS: controllers through GameController (`shin-input/src/ios.rs`), an output that can be paused (`shin-audio/src/ios_output.rs`), the launcher in the game's event loop (`shin-window`'s `Prelude`, `run_window_after`, `end_game`), v1.0.0 and v1.0.1 | ios-port.md; EI §8, §18; architecture.md; module docs and doc comments | – | documented |
 | `shin-tasks` and the threads | `shin-tasks/README.md`; module doc; [architecture.md](architecture.md) (Threads) | partial | documented |
 | `shin-primitives` | crate doc; [architecture.md](architecture.md) | partial | documented |
 | `shin-derive` | per-macro docs; crate doc | partial | documented |
@@ -101,6 +105,10 @@ comments at the top of the named file.
 | Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables, script patches (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`, `script_text.rs`; v0.4.0) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
 | Linux and macOS: packages, home, updates (`install/other.rs`, `release-unix.yml`, v0.3.0) | launcher.md (Linux and macOS); [linux-macos-port.md](linux-macos-port.md); launcher/README.md | – | documented |
 | Android: one app with the game, picked files, home, the update notice after v0.5.0 (`android.rs`, `gen/android`, `android/build-apk.ps1`, `release-android.yml`, v0.5.0) | android-port.md (steps 5, 6); launcher.md (Android); launcher/README.md | – | documented |
+| Save progress for the Saves tab (`progress.rs`, v1.0.0) | launcher.md (Settings and logs, Progress); launcher/README.md; module doc | – | documented |
+| Moving a save to another device (`transfer.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
+| Screenshots tab (`screenshots.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
+| iOS: the page without Tauri, its bridge and the AltStore sources (`ios.rs`, `ios_tauri.rs`, `ui/ios-bridge.js`, `.github/workflows/ios.yml`, v1.0.0) | ios-port.md; launcher.md (iOS); launcher/README.md; module docs | – | documented |
 | UI (`ui/`) and design | launcher.md (Design); README ("Wanted: a designer") | documented | documented |
 
 ## Research tooling
@@ -115,9 +123,9 @@ comments at the top of the named file.
 | | Documented | Partial | Missing |
 |---|---|---|---|
 | Before | 42 | 20 | 6 |
-| Now | 77 | 1 | 0 |
+| Now | 85 | 1 | 0 |
 
-78 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
+86 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
 stale).
 
 ## Not implemented, and documented as such

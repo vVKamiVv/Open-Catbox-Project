@@ -7,7 +7,7 @@ Status checked against the code on 2026-11-07.
 > accuracy and what was compared with the original: [alignment-plan.md](../alignment-plan.md).
 
 Scope: everything outside the adventure screen's commands, layers and text. Original = Switch v1.0.3 `main`
-(Ghidra base 0x7100000000). shin = `H:\Umineko PC Port\shin`. Logs and decompiles:
+(Ghidra base 0x7100000000). shin = this repository. Logs and decompiles:
 `$S\audit\systems\` (a1.c .. a8.c, d1.txt, lambdas.txt, py\xref.py and py\calls.py: ADRP+ADD and BL scanners over
 the NSO, used where Ghidra had no references).
 
