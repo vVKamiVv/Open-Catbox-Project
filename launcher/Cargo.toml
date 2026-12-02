@@ -51,6 +51,8 @@ ndk-context = "0.1"
 [target.'cfg(windows)'.dependencies]
 # the installer's Installed apps entry (src/install/windows.rs)
 windows-registry = "0.6"
+# --play: the game ends with the launcher (a job object, lib.rs `end_with_launcher`)
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [features]
 # Release builds (scripts/release.ps1): shin.exe built in, read at compile time from the path in the

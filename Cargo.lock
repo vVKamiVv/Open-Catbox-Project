@@ -4841,6 +4841,7 @@ dependencies = [
  "tauri-plugin-updater",
  "ureq",
  "windows-registry",
+ "windows-sys 0.59.0",
  "xts-mode",
  "zip 2.6.1",
 ]

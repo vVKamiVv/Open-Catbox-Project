@@ -207,7 +207,7 @@ You need the IPA and a sideloading tool on a Windows PC or Mac. A free Apple ID 
    For an existing save, copy `SAVEDATA` (and `settings.json`, if wanted) into a `saves` folder there.
 6. Open the app again, if it asked.
 
-The log of the last run is `logs/shin.log` in the same folder.
+The log of the last run is `logs/shin.log` in the same folder; `shin.1.log` to `shin.4.log` are the runs before.
 
 ## Status
 

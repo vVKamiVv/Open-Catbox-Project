@@ -160,7 +160,7 @@ On Windows:
 | game data | `<home>\data`, or `data_dir` in the settings (absolute, or relative to the home) |
 | saves | `<home>\saves\SAVEDATA` (the main save) and `settings.json` (home in `%APPDATA%`: `%APPDATA%\shin`); other saves in `profiles\<name>\`, backups in `backups\` beside each save |
 | web view data | `<home>\webview` |
-| game log | `<data>\logs\shin.log` |
+| game log | `<data>\logs\shin.log` (the 4 runs before: `shin.1.log` to `shin.4.log`) |
 
 On Linux and macOS there is no portable home: the home is `OpenCatbox` in the user's data folder
 (`$XDG_DATA_HOME`, else `~/.local/share`, on Linux; `~/Library/Application Support` on macOS), and the saves are in

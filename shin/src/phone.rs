@@ -44,9 +44,14 @@ pub fn args(files: &Path) -> Vec<std::ffi::OsString> {
     args
 }
 
-/// Logs to `logs/shin.log` (a new one each run), panics included: phones show programs no console
+/// Logs to `logs/shin.log` (a new one each run, the last 4 kept), panics included: phones show programs no console
 pub fn init_logging(logs: &Path) {
     let _ = fs::create_dir_all(logs);
+    // the last 5 runs' logs: shin.log is the newest, then shin.1.log to shin.4.log
+    for i in (1..4).rev() {
+        let _ = fs::rename(logs.join(format!("shin.{i}.log")), logs.join(format!("shin.{}.log", i + 1)));
+    }
+    let _ = fs::rename(logs.join("shin.log"), logs.join("shin.1.log"));
     let Ok(file) = fs::File::create(logs.join("shin.log")) else {
         return;
     };

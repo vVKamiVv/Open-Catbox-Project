@@ -11,7 +11,8 @@
 //!   unpacked it needs no copy, except to add Japanese.
 //! - `--play [--lang=<id>] [--fullscreen]`: the Play button's start (`launch`), waiting for the game and exiting with
 //!   its code; 2 when the game or a language isn't set up, 1 when it can't start. Full screen too in RecompLauncher's
-//!   Big Picture mode.
+//!   Big Picture mode. RecompLauncher's Stop ends only this process, so the game ends with it: on Windows through a
+//!   job object, on Linux and macOS by taking this process's place.
 
 use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
@@ -207,7 +208,7 @@ fn play(args: &[OsString]) -> i32 {
     };
     let fullscreen = args.iter().any(|a| a == "--fullscreen")
         || std::env::var_os("RECOMPLAUNCHER_MODE").is_some_and(|m| m == "bigpicture");
-    match crate::launch_with(lang, fullscreen.then_some(true)) {
+    match crate::launch_with(lang, fullscreen.then_some(true), true) {
         Ok(_) => crate::wait_for_game(),
         // not 2: RecompLauncher's message for 2 tells the player to set the game up again
         Err(e) => {

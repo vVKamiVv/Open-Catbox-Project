@@ -12,6 +12,10 @@ What changed in each release.
 - **sdu downloads renamed:** `sdu-extractor-windows-x64.zip`, `sdu-extractor-linux-x86_64.tar.gz` and
   `sdu-extractor-macos-universal.tar.gz` (were `sdu-windows.zip`, `sdu-linux.tar.gz` and `sdu-macos.tar.gz`), so
   RecompLauncher never takes the modding tool for the game.
+- **Logs of the last 5 runs:** the game keeps `shin.1.log` to `shin.4.log` beside `shin.log`, so a crash's log
+  survives starting again.
+- **From RecompLauncher:** stopping the game there closes it too, and button prompts start in the style of the
+  controller RecompLauncher reports.
 
 ## v1.0.2 — 2026-12-02
 
