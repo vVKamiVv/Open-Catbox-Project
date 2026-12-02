@@ -183,6 +183,7 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             arg(a, "copy")?,
         ))?),
         "release_notes" => json(release_notes(arg(a, "body")?)),
+        "game_kind" => json(game_kind(arg(a, "path")?)),
         "run_setup" => json(now(run_setup(
             app,
             arg(a, "base")?,
