@@ -4,6 +4,9 @@ What changed in each release.
 
 ## Unreleased
 
+- **RecompLauncher achievements:** started from RecompLauncher, the game reports the PS4 version's trophies, such as
+  finishing an episode or completing a gallery, as achievements.
+
 ## v1.0.2 — 2026-12-02
 
 - **iPhone and iPad:**
