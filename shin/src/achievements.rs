@@ -22,7 +22,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
         mpsc::{self, RecvTimeoutError},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use serde_json::{Value, json};
@@ -35,6 +35,8 @@ const GAME: &str = "";
 const VERSION: &str = env!("OPEN_CATBOX_VERSION");
 /// How often the thread reads what the launcher sent, when the game has nothing to send
 const DRAIN: Duration = Duration::from_secs(1);
+/// The least time between two `presence` messages (the channel's rule)
+const PRESENCE: Duration = Duration::from_secs(5);
 
 static CHANNEL: Mutex<Option<Channel>> = Mutex::new(None);
 /// The frames played, which each message carries; the launcher uses them to judge an unlock's pace
@@ -46,6 +48,8 @@ struct Channel {
     /// The events already sent: a chapter replayed fires its trophy again
     fired: HashSet<String>,
     presence: String,
+    /// When `presence` was last sent: the channel takes it at most about every 5 seconds
+    presence_sent: Option<Instant>,
 }
 
 impl Channel {
@@ -62,8 +66,10 @@ impl Channel {
         }
     }
 
+    /// A change held back by the 5 seconds goes out on a later call (the game calls once a second)
     fn presence(&mut self, text: &str) {
-        if self.presence != text {
+        if self.presence != text && self.presence_sent.is_none_or(|t| t.elapsed() >= PRESENCE) {
+            self.presence_sent = Some(Instant::now());
             text.clone_into(&mut self.presence);
             self.send(json!({ "t": "presence", "text": text }));
         }
@@ -127,6 +133,7 @@ fn open(session: Option<OsString>) -> Option<Channel> {
         tx,
         fired: HashSet::new(),
         presence: String::new(),
+        presence_sent: None,
     };
     channel.send(hello());
     std::thread::Builder::new()
@@ -283,6 +290,7 @@ mod tests {
             tx,
             fired: HashSet::new(),
             presence: String::new(),
+            presence_sent: None,
         };
         (channel, rx)
     }
@@ -294,6 +302,9 @@ mod tests {
         c.event("trophy_1");
         c.presence("Episode1 - Tea party");
         c.presence("Episode1 - Tea party");
+        // held back until 5 seconds have passed
+        c.presence("In the menus");
+        c.presence_sent = c.presence_sent.map(|t| t - PRESENCE);
         c.presence("In the menus");
         c.event("trophy_2");
         let sent = lines(&rx);

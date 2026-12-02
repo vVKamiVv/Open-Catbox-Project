@@ -274,7 +274,7 @@ static LAST_PAD: AtomicU8 = AtomicU8::new(NO_PAD);
 const NO_PAD: u8 = u8::MAX - 1;
 
 /// The style for a pad of unknown make, and before any pad: the controller RecompLauncher says the player has
-/// (`RECOMPLAUNCHER_PAD`), else Xbox; on a phone the Switch's
+/// (`RECOMPLAUNCHER_PAD`), else Xbox (before any pad on a phone: the Switch's, see [`last_pad`])
 fn default_pad() -> Style {
     static HINT: std::sync::OnceLock<Option<Style>> = std::sync::OnceLock::new();
     let hint = HINT.get_or_init(|| match std::env::var("RECOMPLAUNCHER_PAD").as_deref() {
@@ -282,15 +282,12 @@ fn default_pad() -> Style {
         Ok("xbox") => Some(Style::Xbox),
         _ => None,
     });
-    match hint {
-        Some(style) => *style,
-        None if cfg!(any(target_os = "android", target_os = "ios")) => Style::Switch,
-        None => Style::Xbox,
-    }
+    hint.unwrap_or(Style::Xbox)
 }
 
 fn last_pad() -> Style {
     match LAST_PAD.load(Ordering::Relaxed) {
+        NO_PAD if cfg!(any(target_os = "android", target_os = "ios")) => Style::Switch,
         NO_PAD => default_pad(),
         i => Style::ALL[i as usize],
     }
