@@ -3,8 +3,11 @@
 # .app.tar.gz) on macOS, signs the update files with the updater key, uploads them to the release under stable names,
 # and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, as
 # sdu-extractor-linux-x86_64.tar.gz and sdu-extractor-macos-universal.tar.gz (the Windows sdu-extractor-windows-x64.zip
-# comes from release.ps1), and RecompLauncher's downloads,
-# OpenCatbox-<version>-linux-x86_64.tar.gz and OpenCatbox-<version>-macos-arm64.zip, with recomplauncher.json inside.
+# comes from release.ps1), and RecompLauncher's downloads, OpenCatbox-<version>-linux-x86_64.tar.gz and
+# OpenCatbox-<version>-macos-arm64.zip with recomplauncher.json inside, and OpenCatbox-<version>-linux-x86_64.AppImage.
+#
+# A dry run (workflow_dispatch with dry_run) builds everything for any branch or tag and keeps the files as the run's
+# artifacts, to test them (with RecompLauncher's "Add a build", say) before a release; it uploads nothing.
 #
 # Secrets: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD, the updater key that release.ps1 uses.
 
@@ -16,8 +19,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to build for (e.g. v0.3.0)
+        description: Release tag to build for (e.g. v0.3.0); for a dry run, any branch or tag
         required: true
+      dry_run:
+        description: Build only, keeping the files as this run's artifacts; nothing is uploaded to a release
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,6 +89,9 @@ jobs:
           mkdir out
           b=target/release/bundle
           cp $b/appimage/*.AppImage out/OpenCatbox-x86_64.AppImage
+          # the same AppImage named as RecompLauncher's standard asks (name, version, system); the stable name above is
+          # what the updater, the website and older links use
+          cp $b/appimage/*.AppImage "out/OpenCatbox-${TAG#v}-linux-x86_64.AppImage"
           cp $b/appimage/*.AppImage.sig out/OpenCatbox-x86_64.AppImage.sig
           cp $b/deb/*.deb out/OpenCatbox-amd64.deb
           cp $b/deb/*.deb.sig out/OpenCatbox-amd64.deb.sig
@@ -148,6 +158,7 @@ jobs:
 
   publish:
     needs: [linux, macos]
+    if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

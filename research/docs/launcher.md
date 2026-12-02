@@ -502,8 +502,13 @@ inside:
   `AppRun` and `recomplauncher.json` at the top.
 - `OpenCatbox-<version>-macos-arm64.zip`, from the same workflow: `Open Catbox.app` with `recomplauncher.json` beside
   it. The app is universal; the name says Apple Silicon, the Macs RecompLauncher runs on.
+- `OpenCatbox-<version>-linux-x86_64.AppImage`: the AppImage again, named as RecompLauncher's standard asks; the
+  updater, the website and older links keep using `OpenCatbox-x86_64.AppImage`, and the website's list of older
+  versions leaves the copy out.
 - The AppImage itself has `recomplauncher.json` at its root: the workflow unpacks it, adds the file, packs it again
   with appimagetool 1.9.1 (checksum pinned) and the image's own runtime, and signs it again for the updater.
+- Before a release, the workflow can be run by hand with `dry_run` for any branch: it builds the Linux and macOS
+  files and keeps them as the run's artifacts, uploading nothing, so they can be tried in RecompLauncher first.
 
 **Known limits.**
 

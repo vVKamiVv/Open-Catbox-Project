@@ -192,7 +192,8 @@
     const mb = (bytes) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
     const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     // the files a player downloads, not the updater's signatures, archives and lists
-    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm|apk|ipa)$/.test(name);
+    // (OpenCatbox-<version>-linux-x86_64.AppImage is a second copy of the AppImage, for RecompLauncher)
+    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm|apk|ipa)$/.test(name) && !/^OpenCatbox-\d/.test(name);
 
     const api = (path) =>
       fetch(`https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/${path}`)
