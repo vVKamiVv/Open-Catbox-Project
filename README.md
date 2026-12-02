@@ -8,6 +8,8 @@
 
 **[Website](https://vvkamivv.github.io/Open-Catbox-Project/)** · **[Download](https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest)**
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 </div>
 
 > [!IMPORTANT]
