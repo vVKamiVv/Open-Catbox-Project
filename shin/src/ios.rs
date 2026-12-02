@@ -336,6 +336,11 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {
                         Ok(cli) => {
+                            // a text field's keyboard belongs to the window, not the page: it would stay up over
+                            // the game
+                            if let Some(view) = self.controller().and_then(|(_, c)| c.view()) {
+                                view.endEditing(true);
+                            }
                             // the page and its window go before the game's (hidden first: winit leaves a dropped
                             // window on screen)
                             self.view = None;
