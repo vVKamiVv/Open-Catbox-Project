@@ -1,8 +1,9 @@
 # The Linux and macOS packages of a release: once the release is published (with the Windows Setup and latest.json
 # from launcher/scripts/release.ps1), this builds the AppImage, .deb and .rpm on Linux and the .dmg (and the updater's
 # .app.tar.gz) on macOS, signs the update files with the updater key, uploads them to the release under stable names,
-# and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, as sdu-linux.tar.gz and
-# sdu-macos.tar.gz (the Windows sdu-windows.zip comes from release.ps1), and RecompLauncher's downloads,
+# and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, as
+# sdu-extractor-linux-x86_64.tar.gz and sdu-extractor-macos-universal.tar.gz (the Windows sdu-extractor-windows-x64.zip
+# comes from release.ps1), and RecompLauncher's downloads,
 # OpenCatbox-<version>-linux-x86_64.tar.gz and OpenCatbox-<version>-macos-arm64.zip, with recomplauncher.json inside.
 #
 # Secrets: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD, the updater key that release.ps1 uses.
@@ -90,7 +91,7 @@ jobs:
       - name: sdu, the modding tool
         run: |
           cargo build --profile dist -p sdu
-          tar -czf out/sdu-linux.tar.gz -C target/dist sdu
+          tar -czf out/sdu-extractor-linux-x86_64.tar.gz -C target/dist sdu
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -139,7 +140,7 @@ jobs:
           cargo build --profile dist -p sdu --target x86_64-apple-darwin
           mkdir universal
           lipo -create -output universal/sdu target/aarch64-apple-darwin/dist/sdu target/x86_64-apple-darwin/dist/sdu
-          tar -czf out/sdu-macos.tar.gz -C universal sdu
+          tar -czf out/sdu-extractor-macos-universal.tar.gz -C universal sdu
       - uses: actions/upload-artifact@v4
         with:
           name: macos
