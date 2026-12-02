@@ -21,6 +21,8 @@ What changed in each release.
   controller RecompLauncher reports.
 - **RecompLauncher achievements:** started from RecompLauncher, the game reports the PS4 version's trophies, such as
   finishing an episode or completing a gallery, as achievements.
+- **Controllers (Windows, Linux, macOS):** many more controllers are recognised, and the game ignores the controller
+  while its window is in the background.
 
 ## v1.0.2 — 2026-12-02
 

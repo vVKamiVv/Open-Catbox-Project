@@ -138,7 +138,8 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
    `%USERPROFILE%\.open-catbox\updater.key` (+ `.password`), and writes `OpenCatbox-Setup.exe`,
    `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-extractor-windows-x64.zip`, `OpenCatbox-X.Y.Z-windows-x64.zip`
    (RecompLauncher's download, above) and `SHA256SUMS.txt`. Needs the Tauri CLI
-   (`cargo install tauri-cli --version "^2" --locked`).
+   (`cargo install tauri-cli --version "^2" --locked`) and CMake on the `PATH` (`winget install Kitware.CMake`),
+   which builds SDL3 into `shin.exe` for controllers.
 3. Create the GitHub release `vX.Y.Z` and upload those six files. The Linux and macOS packages (and `sdu` for them,
    and RecompLauncher's `OpenCatbox-X.Y.Z-linux-x86_64.tar.gz` and `OpenCatbox-X.Y.Z-macos-arm64.zip`) follow a few
    minutes later, from the workflow above, and `OpenCatbox.apk` from

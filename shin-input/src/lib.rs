@@ -1,8 +1,8 @@
 //! Input: the raw state of the keyboard, mouse and gamepads, and per-action states over time.
 //!
-//! [`RawInputAccumulator`] collects winit's keyboard and mouse events and polls gilrs for gamepads (buttons, and stick
-//! directions as virtual buttons, pressed past 0.7 and released below 0.4); [`RawInputAccumulator::start_frame`]
-//! gives the frame's
+//! [`RawInputAccumulator`] collects winit's keyboard and mouse events and, on desktop, polls SDL3 for gamepads
+//! (`sdl.rs`: buttons, and stick directions as virtual buttons, pressed past 0.7 and released below 0.4; pads are
+//! ignored while the window is out of focus); [`RawInputAccumulator::start_frame`] gives the frame's
 //! [`RawInputState`], which also records the device used last (for the button prompts). An app's [`Action`] type
 //! lowers that state to its actions (the game does it through its bindings table, `shin/src/bindings.rs`), and
 //! [`ActionsState`] tracks each action's held, clicked and repeat states. Gamepad buttons are named by the Switch
@@ -10,8 +10,9 @@
 //! where they enter ([`inputs::set_bottom_confirms`]).
 //!
 //! Touch: the first finger acts as the mouse's left button and makes touch the last device (the prompts give way to
-//! the touch buttons); a second finger gives [`Pointer::pinch`]. On Android (no gilrs backend there) controllers come
-//! through winit as keys and axes, named by family from Android's InputDevice (`android.rs`), and Back is `BrowserBack`.
+//! the touch buttons); a second finger gives [`Pointer::pinch`]. On Android controllers come through winit as keys and
+//! axes, named by family from Android's InputDevice (`android.rs`), and Back is `BrowserBack`; on iOS through
+//! GameController (`ios.rs`).
 
 pub mod inputs;
 
@@ -21,6 +22,8 @@ mod android;
 #[cfg(target_os = "ios")]
 mod ios;
 mod raw_input_state;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod sdl;
 
 pub use action::{Action, ActionSignal, ActionState, ActionsState, DummyAction};
 pub use raw_input_state::{RawInputAccumulator, RawInputState};

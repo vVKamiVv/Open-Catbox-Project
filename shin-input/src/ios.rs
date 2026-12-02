@@ -1,9 +1,9 @@
-//! iOS: controllers through Apple's GameController framework (gilrs has no backend there), read once a frame. Apple
-//! names the face buttons by position as gilrs does (A at the bottom, B on the right, X on the left, Y on top), so
-//! they map through [`GamepadButton::from_gilrs`] like any other pad's, with the same bottom-confirms setting. A
-//! controller's light bar (DualSense, DualShock 4) glows in the launcher's gold.
+//! iOS: controllers through Apple's GameController framework, read once a frame. Apple names the face buttons by
+//! position (A at the bottom, B on the right, X on the left, Y on top), so they map through
+//! [`GamepadButton::from_position`] like any other pad's, with the same bottom-confirms setting. A controller's light
+//! bar (DualSense, DualShock 4) glows in the launcher's gold.
 
-use gilrs::Button;
+use crate::inputs::PadButton as Button;
 use objc2::AllocAnyThread as _;
 use objc2_game_controller::{GCColor, GCController, GCControllerButtonInput, GCDevice as _};
 
@@ -50,10 +50,10 @@ pub fn poll(pad: &mut UnifiedGamepadState) -> Option<GamepadFamily> {
                 (Button::East, gamepad.buttonB()),
                 (Button::West, gamepad.buttonX()),
                 (Button::North, gamepad.buttonY()),
-                (Button::LeftTrigger, gamepad.leftShoulder()),
-                (Button::RightTrigger, gamepad.rightShoulder()),
-                (Button::LeftTrigger2, gamepad.leftTrigger()),
-                (Button::RightTrigger2, gamepad.rightTrigger()),
+                (Button::LeftShoulder, gamepad.leftShoulder()),
+                (Button::RightShoulder, gamepad.rightShoulder()),
+                (Button::LeftTrigger, gamepad.leftTrigger()),
+                (Button::RightTrigger, gamepad.rightTrigger()),
                 (Button::Start, gamepad.buttonMenu()),
                 (Button::DPadUp, dpad.up()),
                 (Button::DPadDown, dpad.down()),
@@ -64,19 +64,17 @@ pub fn poll(pad: &mut UnifiedGamepadState) -> Option<GamepadFamily> {
             buttons.extend(
                 gamepad
                     .leftThumbstickButton()
-                    .map(|b| (Button::LeftThumb, b)),
+                    .map(|b| (Button::LeftStick, b)),
             );
             buttons.extend(
                 gamepad
                     .rightThumbstickButton()
-                    .map(|b| (Button::RightThumb, b)),
+                    .map(|b| (Button::RightStick, b)),
             );
 
             let mut just_used = false;
             for (button, input) in buttons {
-                let Some(button) = GamepadButton::from_gilrs(button) else {
-                    continue;
-                };
+                let button = GamepadButton::from_position(button);
                 if input.isPressed() {
                     just_used |= !before.buttons[button];
                     pad.buttons[button] = true;

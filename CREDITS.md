@@ -53,6 +53,11 @@ The game reports achievements to [RecompLauncher](https://recomplauncher.com) ov
 Rust code; none of its library is included). Its license, the Recomp Achievements License 1.0, is in
 `third_party/recomp-achievements/LICENSE`.
 
+## SDL
+
+On Windows, Linux and macOS the game reads controllers through [SDL3](https://www.libsdl.org/) by Sam Lantinga and
+its contributors (zlib licence), built into the game.
+
 ## Fonts
 
 The port's own menu texts use [Gelasio](https://github.com/SorkinType/Gelasio) by Eben Sorkin and
