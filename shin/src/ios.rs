@@ -110,23 +110,31 @@ fn set_up(data: &Path, input: &setup::Input, show: &dyn Fn(String)) {
             show(text);
         }
     };
+    let started = std::time::Instant::now();
     match setup::run(data, input, &step) {
-        Ok(warnings) => warnings.iter().for_each(|w| warn!("{w}")),
+        Ok(warnings) => {
+            info!("Setup took {:?}", started.elapsed());
+            warnings.iter().for_each(|w| warn!("{w}"));
+        }
         Err(e) => {
             error!("Setup failed: {e}");
             return show(format!("Setup failed.\n\n{e}"));
         }
     }
+    let started = std::time::Instant::now();
     let english = crate::langs::install(data, "en", &|done| {
         step("Downloading the English patch", done)
     });
     let english = match english {
         Ok(tag) => {
-            info!("The English patch {tag} is installed");
+            info!(
+                "The English patch {tag} is installed, in {:?}",
+                started.elapsed()
+            );
             ""
         }
         Err(e) => {
-            warn!("The English patch: {e}");
+            warn!("The English patch, after {:?}: {e}", started.elapsed());
             "\n\nThe English patch could not be downloaded, so the game is in Japanese."
         }
     };
