@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Downloads · Open Catbox Project</title>
-  <meta name="description" content="Open Catbox for Windows, macOS, Linux (AppImage, .deb, .rpm) and Android, and every earlier version.">
+  <meta name="description" content="Open Catbox for Windows, macOS, Linux (AppImage, .deb, .rpm), Android and iOS, and every earlier version.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -109,9 +109,28 @@
               version is out, the app offers it: tap <strong>Update now</strong> and open the APK, which installs over the old
               one. <a href="https://obtainium.imranr.dev/">Obtainium</a> can watch the releases too.</p>
           </div>
+
+          <div class="panel system" data-os="ios" id="ios">
+            <p class="yours" hidden>Your system</p>
+            <h2 class="display">iPhone and iPad</h2>
+            <p class="dim">iOS 15 or later. The game data takes about 11 GB.</p>
+            <div class="buttons">
+              <a class="btn" data-file="OpenCatbox.ipa"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox.ipa">IPA<span class="size"></span></a>
+            </div>
+            <p class="dim">Installed with <a href="https://altstore.io">AltStore</a> or SideStore, which sign it with your
+              own Apple ID. A free one works; the app is then refreshed every 7 days.</p>
+            <ol class="steps">
+              <li>Install AltStore (or SideStore) as its website explains.</li>
+              <li>In AltStore, go to <strong>Sources → +</strong> and add
+                <code>https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json</code>.</li>
+              <li>Install Open Catbox from <strong>Browse</strong>. New versions show there as updates.</li>
+              <li>Copy the NSP and <code>prod.keys</code> to the Files app, then pick them in the app's setup.</li>
+            </ol>
+          </div>
         </div>
-        <p class="dim caution">Linux, macOS and Android should work, but have not been tested as much as Windows. The macOS
-          version has not been tried on a real Mac yet. Problems are welcome as
+        <p class="dim caution">Linux, macOS, Android and iOS should work, but have not been tested as much as Windows. The
+          macOS version has not been tried on a real Mac yet, and the iOS one not on an iPad. Problems are welcome as
           <a href="https://github.com/vVKamiVv/Open-Catbox-Project/issues/new/choose">issues</a>.</p>
       </section>
 
@@ -164,7 +183,7 @@
   <script src="sky.js"></script>
   <script>
     const ua = navigator.userAgent;
-    const os = /Android/.test(ua) ? "android" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     const panel = document.querySelector(`.system[data-os="${os}"]`);
     panel.classList.add("mine");
     panel.querySelector(".yours").hidden = false;
@@ -172,7 +191,7 @@
     const mb = (bytes) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
     const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     // the files a player downloads, not the updater's signatures, archives and lists
-    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm|apk)$/.test(name);
+    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm|apk|ipa)$/.test(name);
 
     const api = (path) =>
       fetch(`https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/${path}`)

@@ -1219,11 +1219,11 @@ the file given by `--savedata`), or the file given by `--settings` (the launcher
 JSON, read at startup and rewritten whenever a value changes; `SAVEDATA` keeps the
 original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`), `window_size` (logical
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
-(0 = none, 30/60/120/144/240; on Android 30/60/90/120; a value the system does not offer, such as a file from the
+(0 = none, 30/60/120/144/240; on Android and iOS 30/60/90/120; a value the system does not offer, such as a file from the
 other system's list, becomes the default when the settings load), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
 `switch`, `keyboard`), `bottom_confirms` (the "Confirm button" row, below), `bindings` (the remapped controls,
-below), `discord` (Discord status, below), and on Android `keep_screen_on`, `status_bar`, `background_sound`,
-`resolution`, `black_bars` and `quick_buttons` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
+below), `discord` (Discord status, below), on Android and iOS `keep_screen_on`, `resolution`, `black_bars` and
+`quick_buttons`, on Android also `status_bar` and `background_sound`, and on iOS `haptics` (below). Missing fields take their defaults. `--fullscreen` forces borderless fullscreen for the run without
 writing it; F11 toggles windowed/borderless and is saved. The touch effects stay the save's own setting (v17, the
 Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` (`DisplaySettings`).
 
@@ -1231,8 +1231,15 @@ Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` 
 it, so "Exit" is drawn in Gelasio bold with the art's drop shadow, right-aligned with the art's labels, over the
 plate's last row; its description panel is Config's with the text left out (its edges and its plain lower half
 stretched) and the heading and text in Gelasio. Choosing it writes the save and closes the game, as closing the window
-does. With every item unlocked the list has 12 rows, which still fit: the original's layout moves the list up and the
+does; on iOS, where an app cannot quit itself, it returns to the launcher in the same app (`shin_window::end_game`). With every item unlocked the list has 12 rows, which still fit: the original's layout moves the list up and the
 logo left.
+
+**Screenshots.** The Screenshot action (`screenshot`, F12 by default, in the story and the menus; in the story with
+touch, also a touch bar button, below) draws the scene and any fade into a canvas-sized texture at the next render,
+through the same readback as `--capture-messages` (`shin/src/capture.rs`), and `App::save_screenshot` writes it on a
+thread of its own as `<date> <time>.png`, with a 480 px wide JPEG of it in `thumbs/` for the launcher's list, then
+plays the decide sound. The folder is `--screenshot-dir` (the launcher passes its own), else `screenshots` next to
+the save file. The touch bar and the touch effect are not in the picture.
 
 **The Advanced tab** (called the PC tab until 2026-11-30, when the port reached Android). A fourth Config tab
 (`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at `960 - 150 * 4 + 300 * page`), the
@@ -1258,6 +1265,14 @@ another app is in front (`App::suspended`; the log says whether the sound was mu
 (Art by default, or Black: `black_bars`) and **Quick buttons** (Show by default, or Hide: `quick_buttons`) are
 described with the canvas and the touch buttons below; both apply at once. Code: `shin/src/android.rs`
 (`apply_settings`).
+
+**On iOS** the same phone rows apply (`PHONE_ONLY`: Resolution, Keep screen on, Borders, Quick buttons, and the
+phone frame caps), but not Status bar and Sound in the background (`ANDROID_ONLY`): iOS hides the status bar and
+pauses an app in the background. Keep screen on sets `UIApplication.idleTimerDisabled` (`shin/src/ios.rs`,
+`apply_settings`). **Vibration** (`IOS_ONLY`, `haptics`, on by default) adds a tap to the game's menu sounds while
+playing by touch (`shin/src/ios/haptics.rs`, called from `audio/sys_se.rs`'s `play_sys_se`): a selection tick for
+moving and turning pages, a light tap for choosing, a soft one for going back, and the error buzz; none while a
+controller is in use. Not yet felt on a phone. The rest of the iOS app is in `ios-port.md`.
 
 **The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
 `shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
@@ -1291,7 +1306,7 @@ X, `PadL1`/`PadR1` = L/R, `PadL2`/`PadR2` = ZL/ZR, `PadStart`/`PadSelect` = +/�
 and stick directions (`LStickUp`, `RStickDown`...). The defaults are the bindings the port always had, plus Save
 on P and ZR (F5 kept), a Quick load action on F9, L and ZL (§14) and a separate Roll back action (the story's up,
 defaulting to the menus' up). `bindings` in `settings.json` maps an action (`confirm`, `cancel`, `system_menu`,
-`backlog`, `auto`, `skip`, `hold_skip`, `next_chapter`, `previous_chapter`, `save`, `quick_load`, `roll_back`, `page_up`, `page_down`, `fullscreen`) to its whole input
+`backlog`, `auto`, `skip`, `hold_skip`, `next_chapter`, `previous_chapter`, `save`, `quick_load`, `screenshot`, `roll_back`, `page_up`, `page_down`, `fullscreen`) to its whole input
 list; unknown names are skipped with a warning, and an action left with no valid input, or sharing an input with
 another action read in the same place (story or menus), keeps its defaults. Menu navigation (arrows, d-pad, left
 stick) and the `--dev` keys are fixed. The galleries' Save is the Save action; − still saves there too. Android's Back
@@ -1311,7 +1326,8 @@ through `prompts::draw`: the Switch glyph stands for an action (A confirm, B can
 auto/skip, + −, ZR the galleries' Save), and the button or key bound to it now is drawn in the active style. The
 style is the Advanced tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
 family from gilrs, or on Android from its `InputDevice` (`shin-input/src/android.rs`): vendor 0x057E Nintendo,
-0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as Xbox). Switch pads use the game's own glyphs;
+0x054C Sony, 0x045E Microsoft, else the name; unknown pads count as Xbox; on iOS, where gilrs has no backend, from
+GameController's `vendorName` and `productCategory`, `shin-input/src/ios.rs`, which reads every pad once a frame). Switch pads use the game's own glyphs;
 Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
 grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3/R3) are painted at startup into a
 96 px-per-cell atlas from distance fields, in the game's grey with a dark outline; the keyboard shows a key cap
@@ -1319,14 +1335,14 @@ with the key's short name in Gelasio, or arrow caps for the d-pad glyphs. The bu
 position, so a pad plays the same whatever the prompts say (Xbox B and PlayStation ○ confirm, as the Switch's A).
 
 **Touch buttons** (`shin/src/ui/touch_bar.rs`). A finger is an input device of its own (`InputDevice::Touch`, set by
-the first finger down; the device at start-up on Android). While it is the last input, `prompts::draw` draws
+the first finger down; the device at start-up on Android and iOS). While it is the last input, `prompts::draw` draws
 nothing, whatever the Button prompts row says, and the screens' key help entries go through
 `touch_bar::help_entry` instead: an entry with a glyph that stands for an action (`prompts::action_of`) is offered as
 a button with the entry's own label (its slice of the help art, or the port's text label for the galleries' Save),
 and entries that only name a button (move, switch pages) are dropped, as gestures do that by touch. The culprit
 game's Scroll hint is hidden too. In the story, wherever the system menu could open, `Adv::offer_quick_buttons`
 adds Quick save, Quick load and Screenshot buttons (text labels, §14), unless the Advanced tab's Quick buttons row
-(Android, `quick_buttons`) hides them; hidden, they are not drawn and take no taps. The screens' own buttons stay. The buttons are drawn in the empty bars around the canvas by
+(Android and iOS, `quick_buttons`) hides them; hidden, they are not drawn and take no taps. The screens' own buttons stay. The buttons are drawn in the empty bars around the canvas by
 `ShinApp::render_margins`, a pass over the whole drawable area whose coordinates extend the canvas's
 (`Margins`, in canvas units); `Pointer::extended` gives presses there. Wider than 16:9: a column up from the right
 bar's bottom, Back (Cancel) at the top of the left bar, when both side bars are at least 120 units wide; otherwise a
@@ -1394,6 +1410,8 @@ Android's MediaStore into the shared Pictures, Music or Movies folder (MP4s go t
 it (`Pictures/Umineko/Pictures`, `Music/Umineko`, `Movies/Umineko`), where the Gallery and Files apps show it
 (`shin::android::publish`). It is created pending and marked finished once written, so Android records its real
 size; where MediaStore refuses, the file stays in `exports/` and the notice names that folder.
+
+On iOS the files go to `Umineko` in the app's Documents, which the Files app shows, with the same paths under it.
 
 ## 20. Port-only: finding the assets, languages and the executable's texts (**not in the original**)
 

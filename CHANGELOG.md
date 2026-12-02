@@ -4,15 +4,25 @@ What changed in each release.
 
 ## Unreleased
 
+## v1.0.0 — 2026-12-02
+
+**Known issue:** music in the launcher's music player doesn't play. This will be fixed in the next release.
+
+- **iPhone and iPad** (iOS 15 or later): one app with the launcher and the game, installed with AltStore or
+  SideStore. Add the source from the downloads page, and each new version shows there as an update. Setup takes your
+  NSP and `prod.keys` from the Files app. Touch and controllers work, and menus give a light tap you can feel
+  (**Vibration** in Config → Advanced turns it off). Exit in the title brings you back to the launcher.
 - **Launcher:** the Saves tab shows how far a save has got: how much of each episode is read and which are finished,
   how many of the Tea Party, ????, Tsubasa, Hane and Saku stories are finished, and how full the Picture, Music and
   Movie Boxes are.
 - **Screenshots:** F12 saves the screen (in the story on a phone, a Screenshot button beside the picture). The
-  launcher's new Screenshots tab shows them; tap one to see it large, delete it, or share it on Android.
+  launcher's new Screenshots tab shows them; tap one to see it large, delete it, or share it on a phone.
 - **Moving a save to another device:** in the Saves tab, **Send…** shows a code, and **Receive…** on the other
   computer or phone, on the same network, fetches the save with it. It asks first, and backs up the save it replaces.
 - **Android:** two new rows in Config → Advanced. **Borders** makes the space beside the picture plain black
   instead of art, and **Quick buttons** hides the Quick save, Quick load and Screenshot buttons there.
+- **Launcher on phones:** the music player has a tab of its own, **Music**, and the launcher fits a phone held
+  sideways.
 
 ## v0.6.0 — 2026-12-01
 
