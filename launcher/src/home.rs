@@ -5,6 +5,9 @@
 //!
 //! On the first start of a portable home, settings, data and saves from `%APPDATA%` are brought in once (see
 //! [`plan`]). `OPEN_CATBOX_APPDATA` replaces `%APPDATA%` for all of this, so tests never touch the real one.
+//!
+//! Under RecompLauncher the home is the data folder it gives the game (`RECOMPLAUNCHER_DATA`, see `recomp.rs`), laid
+//! out the same way, and nothing is brought in from `%APPDATA%`.
 
 use std::fs::{self, File};
 use std::io::{Read, Write};
@@ -25,6 +28,9 @@ pub struct Home {
     pub portable: bool,
     /// `%APPDATA%`, or `OPEN_CATBOX_APPDATA`.
     pub appdata: PathBuf,
+    /// Started by RecompLauncher, which installs, updates and removes Open Catbox; the home is then the data folder
+    /// it gives the game (see `recomp.rs`).
+    pub managed: bool,
 }
 
 impl Home {
@@ -34,12 +40,14 @@ impl Home {
                 dir: exe_dir.to_path_buf(),
                 portable: true,
                 appdata,
+                managed: false,
             }
         } else {
             Home {
                 dir: appdata.join("OpenCatbox"),
                 portable: false,
                 appdata,
+                managed: false,
             }
         }
     }
@@ -82,6 +90,7 @@ pub fn get() -> &'static Home {
                 dir: dir.clone(),
                 portable: true,
                 appdata: dir,
+                managed: false,
             };
         }
         // iOS: the app's Documents, which the Files app shows, laid out the same way
@@ -92,13 +101,24 @@ pub fn get() -> &'static Home {
                 dir: dir.clone(),
                 portable: true,
                 appdata: dir,
+                managed: false,
             };
         }
         #[allow(unreachable_code)]
         let appdata = std::env::var_os("OPEN_CATBOX_APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(user_data_dir);
-        Home::choose(&crate::exe_dir(), crate::install::is_installed(), appdata)
+        #[allow(unused_mut)]
+        let mut home = Home::choose(&crate::exe_dir(), crate::install::is_installed(), appdata);
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if crate::recomp::active() {
+            home.managed = true;
+            if let Some(dir) = crate::recomp::data_dir() {
+                home.dir = dir;
+                home.portable = true;
+            }
+        }
+        home
     })
 }
 
@@ -140,9 +160,10 @@ pub struct Plan {
     pub copy_saves: Option<PathBuf>,
 }
 
-/// `None` unless this is a portable home without `launcher.json` and `%APPDATA%` has something to bring in.
+/// `None` unless this is a portable home without `launcher.json` and `%APPDATA%` has something to bring in. Never
+/// under RecompLauncher: the data and saves there belong to the player's own Open Catbox.
 pub fn plan(home: &Home) -> Option<Plan> {
-    if !home.portable || home.settings().exists() {
+    if !home.portable || home.managed || home.settings().exists() {
         return None;
     }
     let old = home.appdata.join("OpenCatbox");
