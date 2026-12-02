@@ -2,7 +2,8 @@
 //! Documents, which the Files app shows (`UIFileSharingEnabled`). Without game data there, the app sets the game up
 //! from the player's NSPs and keys put in the same folder, with the launcher's setup and English patch download
 //! (`launcher/src/setup.rs`, `langs.rs`), or a data folder set up on a PC can be copied in instead. With the data
-//! there, the app opens on the launcher's page in a web view ([`Launcher`]); its Play starts the game in its place.
+//! there, the app opens on the launcher's page in a web view ([`Launcher`]); its Play starts the game in its place,
+//! and the title's Exit brings the launcher back (`shin_window::end_game`).
 
 use std::{
     borrow::Cow,
@@ -72,7 +73,7 @@ pub fn main() {
         });
         return;
     }
-    shin_window::run_window_after::<crate::app::App, _>(Launcher::default());
+    shin_window::run_window_after::<crate::app::App, _>(Launcher::new());
 }
 
 /// The player's dump in `files`: the largest NSP is the base game, the next the update; prod.keys is required
@@ -220,13 +221,29 @@ impl ApplicationHandler<String> for Message {
     fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, _: WindowEvent) {}
 }
 
-/// The launcher's page (`launcher/ui`, copied next to the app's binary) in a web view, until its Play starts the game
-#[derive(Default)]
+/// The launcher's page (`launcher/ui`, copied next to the app's binary) in a web view, while the game is not running
 struct Launcher {
     window: Option<Window>,
     view: Option<wry::WebView>,
     /// Scripts for the page, from the threads that answer its calls; only the main thread may run them
-    scripts: Option<mpsc::Receiver<String>>,
+    send: mpsc::Sender<String>,
+    scripts: mpsc::Receiver<String>,
+}
+
+impl Launcher {
+    fn new() -> Self {
+        let (send, scripts) = mpsc::channel();
+        let page = send.clone();
+        launcher::set_page(move |script| {
+            let _ = page.send(script);
+        });
+        Self {
+            window: None,
+            view: None,
+            send,
+            scripts,
+        }
+    }
 }
 
 impl shin_window::Prelude<crate::app::App> for Launcher {
@@ -241,11 +258,15 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
             .ok()
             .and_then(|exe| Some(exe.parent()?.join("ui")))
             .unwrap_or_default();
-        let (send, scripts) = mpsc::channel();
-        let page = send.clone();
-        launcher::set_page(move |script| {
-            let _ = page.send(script);
-        });
+        // answers meant for the last page, from before the game, would go to the new one, and a second Play from it
+        // (a double tap) would start the game again at once
+        self.scripts.try_iter().for_each(drop);
+        drop(launcher::take_requests());
+        // the game's "keep the screen on" ends with it
+        if let Some(mtm) = MainThreadMarker::new() {
+            UIApplication::sharedApplication(mtm).setIdleTimerDisabled(false);
+        }
+        let send = self.send.clone();
         let view = wry::WebViewBuilder::new()
             .with_url("catbox://localhost/index.html")
             .with_initialization_script(launcher::BRIDGE)
@@ -264,7 +285,6 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
             Ok(view) => self.view = Some(view),
             Err(e) => error!("The launcher's page: {e}"),
         }
-        self.scripts = Some(scripts);
         self.window = Some(window);
     }
 
@@ -275,8 +295,8 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
         event_loop.set_control_flow(ControlFlow::WaitUntil(
             Instant::now() + Duration::from_millis(30),
         ));
-        if let (Some(view), Some(scripts)) = (&self.view, &self.scripts) {
-            for script in scripts.try_iter() {
+        if let Some(view) = &self.view {
+            for script in self.scripts.try_iter() {
                 if let Err(e) = view.evaluate_script(&script) {
                     warn!("A script for the launcher's page: {e}");
                 }
@@ -289,9 +309,12 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
                     let args = std::iter::once(OsString::from("shin")).chain(args);
                     match Cli::try_parse_from(args) {
                         Ok(cli) => {
-                            // the page and its window go before the game's
+                            // the page and its window go before the game's (hidden first: winit leaves a dropped
+                            // window on screen)
                             self.view = None;
-                            self.window = None;
+                            if let Some(window) = self.window.take() {
+                                window.set_visible(false);
+                            }
                             event_loop.set_control_flow(ControlFlow::Wait);
                             crate::prepare();
                             return Some(cli);

@@ -6,21 +6,22 @@
 
 use std::{
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{Arc, RwLock},
 };
 
 use anyhow::{Context, Result};
 use shin_core::format::executable::Executable;
 use tracing::{info, warn};
 
-static EXECUTABLE: OnceLock<Option<Executable>> = OnceLock::new();
+/// Replaced at each game start: on iOS the launcher can start the game again, with another language
+static EXECUTABLE: RwLock<Option<Arc<Executable>>> = RwLock::new(None);
 
-/// The executable loaded at startup, if one was found
-pub fn executable() -> Option<&'static Executable> {
-    EXECUTABLE.get().and_then(Option::as_ref)
+/// The executable loaded at the game's start, if one was found
+pub fn executable() -> Option<Arc<Executable>> {
+    EXECUTABLE.read().unwrap().clone()
 }
 
-/// Loads `main` and its patches from the first folder that has them; call once at startup
+/// Loads `main` and its patches from the first folder that has them; called at each game start
 pub fn load(candidates: &[PathBuf]) {
     let loaded = candidates
         .iter()
@@ -38,7 +39,7 @@ pub fn load(candidates: &[PathBuf]) {
     if loaded.is_none() {
         info!("No game executable found (tried {candidates:?}); its texts stay empty");
     }
-    let _ = EXECUTABLE.set(loaded);
+    *EXECUTABLE.write().unwrap() = loaded.map(Arc::new);
 }
 
 fn load_from(dir: &Path) -> Result<Executable> {

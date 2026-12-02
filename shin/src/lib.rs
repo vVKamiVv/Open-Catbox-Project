@@ -50,8 +50,14 @@ mod update;
 mod wiper;
 // mod window;
 
-/// What the game starts once, before its window: the deadlock check and the task pools
+/// What the game starts once, before its first window: the deadlock check and the task pools (on iOS the launcher
+/// can start the game again in the same process)
 fn prepare() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(start_once);
+}
+
+fn start_once() {
     // Create a background thread which checks for deadlocks every 10s
     std::thread::spawn(move || {
         loop {
