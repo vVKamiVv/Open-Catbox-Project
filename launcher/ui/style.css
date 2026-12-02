@@ -388,7 +388,9 @@ select {
 }
 
 /* Android (app.js): no folders to show or move, no window */
-.android #move-data, .android #saves-open, .android #mods-open, .android #mod-add-folder,
+/* the folder buttons: an iPhone opens the folder in its Files app (ios-bridge.js), Android has no such place */
+html.android:not(.ios) .folder-btn { display: none !important; }
+.android #move-data, .android #mod-add-folder,
 .android .group:has(#fullscreen),
 .android .file-row:has(#existing-pick), .android #existing-choice { display: none !important; }
 /* the phone's status and navigation bars overlap the page (Android draws apps edge to edge): keep clear of them */
