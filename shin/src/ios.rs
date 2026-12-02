@@ -294,6 +294,8 @@ impl shin_window::Prelude<crate::app::App> for Launcher {
         let view = wry::WebViewBuilder::new()
             .with_url("catbox://localhost/index.html")
             .with_initialization_script(launcher::BRIDGE)
+            // the music player's <audio> element starts after the tap, once its track is loaded (`music.js`)
+            .with_autoplay(true)
             .with_custom_protocol("catbox".into(), move |_, request| {
                 serve(&ui, request.uri().path())
             })

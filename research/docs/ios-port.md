@@ -105,17 +105,19 @@ only) turns them off.
 The app may play on in the background (`UIBackgroundModes` `audio`), and the lock screen and Control Center show
 the track playing, with its buttons (`shin/src/ios/now_playing.rs`, Apple's MediaPlayer framework):
 
-- **The launcher's player** keeps playing (Web Audio in the web view). `music.js` tells the app the track, whether
-  it plays, how far in and how long it plays (`now_playing`); play, pause, next and previous press the player's own
-  buttons (`window.__catboxMedia`).
+- **The launcher's player** keeps playing. The web view stops Web Audio when the phone locks but not an `<audio>`
+  element, so on iOS the player's graph goes out through a media stream that one plays (`music.js`'s `lockedOutput`),
+  only while a track plays; the web view starts it without a tap (`with_autoplay`), as it starts once the track is
+  loaded. `music.js` tells the app the track, whether it plays, how far in and how long it plays (`now_playing`);
+  play, pause, next and previous press the player's own buttons (`window.__catboxMedia`).
 - **The game:** with the Advanced tab's "Sound in the background" on (phones; off by default), its sound plays on and
   the lock screen shows the BGM's title (`audio/bgm_player.rs`), with play and pause. Off, the sound is paused there.
   Paused, not muted: iOS keeps an app with background audio awake while its output runs, even silent, so the iOS
   output is shin-audio's own (`ios_output.rs`, otherwise as kira's cpal backend, whose stream cannot be paused).
   Coming back to the app starts it again, also after a pause from the lock screen.
 
-No artwork yet: objc2-media-player binds `MPMediaItemArtwork`'s initializer for macOS only. Written and built by CI,
-not yet tried on a phone.
+No artwork yet: objc2-media-player binds `MPMediaItemArtwork`'s initializer for macOS only. The game's side works on
+a phone; the launcher's `<audio>` output is not yet tried there.
 
 ### 4. Releases
 
