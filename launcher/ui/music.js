@@ -337,23 +337,32 @@ function setVolume() {
   if (music.gain) music.gain.gain.value = (value / 100) ** 2;
 }
 
+// Phones let audio start only during the tap that asks for it, not once a track has loaded after it: the output is
+// made and started here, before any await. A paused track is stopped first, so it does not play on while the next loads.
+function wakeAudio() {
+  music.ctx ??= new AudioContext();
+  if (!music.gain) {
+    music.gain = music.ctx.createGain();
+    music.gain.connect(IOS ? lockedOutput() : music.ctx.destination);
+    setVolume();
+  }
+  if (music.paused) stopMusic();
+  music.ctx.resume().catch(() => {});
+  music.element?.play().catch(() => {});
+}
+
 // Plays track `i` of music.tracks; the queue is the caller's
 async function playTrack(i) {
   const track = music.tracks[i];
   if (!track) return;
   const token = ++music.token;
+  wakeAudio();
   if (music.source) music.source.onended = null; // the old track ending while this one loads moves on no further
   music.index = i;
   renderTracks();
   try {
     const bytes = await invoke("music_track", { lang: music.lang, file: track.file });
     if (token !== music.token) return;
-    music.ctx ??= new AudioContext();
-    if (!music.gain) {
-      music.gain = music.ctx.createGain();
-      music.gain.connect(IOS ? lockedOutput() : music.ctx.destination);
-      setVolume();
-    }
     // 12 bytes of loop points in samples, then the Ogg Opus stream (see launcher/src/music.rs)
     // the raw response arrives as an ArrayBuffer, a typed array or a plain array depending on the transport
     const data = bytes instanceof ArrayBuffer ? new Uint8Array(bytes)
