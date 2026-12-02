@@ -62,7 +62,11 @@ $flags = @(
   "--remap-path-prefix=$rustupHome=rustup"
 )
 $saved = $env:CARGO_ENCODED_RUSTFLAGS
+$savedC = $env:CFLAGS, $env:CXXFLAGS
 $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1F
+# SDL's assertions (C, which the remapping above can't reach) would carry its sources' full paths; Visual Studio
+# builds SDL's C files with its C++ flags too
+$env:CFLAGS = $env:CXXFLAGS = "-DSDL_ASSERT_LEVEL=0"
 try {
   Push-Location $root
   Invoke-Native "Building shin" { cargo build --profile dist --target-dir $targetDir -p shin }
@@ -73,6 +77,7 @@ try {
 } finally {
   Pop-Location
   $env:CARGO_ENCODED_RUSTFLAGS = $saved
+  $env:CFLAGS, $env:CXXFLAGS = $savedC
   Remove-Item Env:OPEN_CATBOX_SHIN -ErrorAction SilentlyContinue
 }
 
