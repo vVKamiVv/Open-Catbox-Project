@@ -176,7 +176,8 @@ pub struct MonoDecoderKernel {
 
 impl MonoDecoderKernel {
     fn new(data: Vec<u8>) -> Self {
-        let data = bytemuck::cast_vec(data);
+        // a last block cut short is padded with zeros (`cast_vec` panics on it)
+        let data = bytemuck::pod_collect_to_vec(&data);
 
         Self {
             data: data.into_iter(),
@@ -202,7 +203,8 @@ pub struct StereoDecoderKernel {
 
 impl StereoDecoderKernel {
     fn new(data: Vec<u8>) -> Self {
-        let data = bytemuck::cast_vec(data);
+        // a last block cut short is padded with zeros (`cast_vec` panics on it)
+        let data = bytemuck::pod_collect_to_vec(&data);
 
         Self {
             data: data.into_iter(),

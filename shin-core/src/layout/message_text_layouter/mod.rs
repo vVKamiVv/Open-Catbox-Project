@@ -653,13 +653,12 @@ impl<Font: FontMetrics> MessageTextLayouterImpl<Font> {
             return;
         }
 
+        // only the characters: a wait or voice inside the base (a mod's text can have one) is not part of it
         let rubi_base_commands = self.commands[self.rubi_start_cmd_index..]
             .iter_mut()
-            .map(|command| {
-                let Command::Char(char) = command else {
-                    unreachable!();
-                };
-                char
+            .filter_map(|command| match command {
+                Command::Char(char) => Some(char),
+                _ => None,
             })
             .collect::<Vec<_>>();
         let mut rubi_commands = Vec::with_capacity(self.rubi_text.chars().count());

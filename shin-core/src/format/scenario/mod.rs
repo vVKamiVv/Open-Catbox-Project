@@ -74,6 +74,10 @@ impl Scenario {
         if header.size as usize != data.len() {
             bail!("SNR file size mismatch");
         }
+        // the code is read (and patched) from there on
+        if header.code_offset as usize > data.len() {
+            bail!("SNR code offset past the end of the file");
+        }
 
         Ok(Self {
             info_tables,

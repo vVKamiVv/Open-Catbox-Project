@@ -69,7 +69,7 @@ fn decode_texture(
         &mut image,
         use_dict_encoding,
         true,
-    );
+    )?;
 
     Ok(image)
 }

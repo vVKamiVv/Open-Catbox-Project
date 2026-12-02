@@ -186,17 +186,11 @@ impl<F: AsRef<AudioFile>> AudioFrameSource for AudioDecoder<F> {
             return false;
         };
 
-        assert_eq!(
-            self.decoder.get_nb_samples(data).unwrap(),
-            frame_samples as usize
-        );
-
-        let decoded = self
-            .decoder
-            .decode_float(data, &mut self.buffer, false)
-            .unwrap();
-
-        assert_eq!(decoded, frame_samples as usize);
+        // a corrupt packet, or one of another length, plays as a frame of silence rather than stopping the game
+        let decoded = self.decoder.decode_float(data, &mut self.buffer, false);
+        if decoded.ok() != Some(frame_samples as usize) {
+            self.buffer.fill(0.0);
+        }
 
         match channels {
             1 => {
@@ -257,6 +251,14 @@ pub fn read_audio(data: &[u8]) -> Result<AudioFile> {
     let frame_size = header.info.frame_size as usize;
     if frame_size == 0 {
         bail!("NXA frame size is 0");
+    }
+    // the decoder takes only these (and divides by the frame's samples)
+    if !matches!(header.info.channel_count, 1 | 2) || header.info.frame_samples == 0 {
+        bail!(
+            "NXA with {} channels and {} samples a frame is not supported",
+            header.info.channel_count,
+            header.info.frame_samples
+        );
     }
     let packets = (0..data.len() / frame_size)
         .map(|i| i * frame_size..(i + 1) * frame_size)

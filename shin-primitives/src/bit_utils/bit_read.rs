@@ -32,7 +32,8 @@ pub fn read_vec<T, L: TryInto<usize>>(
         .try_into()
         .map_err(|_| ())
         .expect("failed to convert the read length type into usize");
-    let mut vec = Vec::with_capacity(len);
+    // the length comes from the data: reserve no more items than there are bits left (each item takes at least one)
+    let mut vec = Vec::with_capacity(len.min(reader.bits_left()));
     for _ in 0..len {
         vec.push(parse_item(reader)?);
     }

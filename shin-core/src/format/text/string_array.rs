@@ -72,7 +72,14 @@ impl BinWrite for StringArray {
         }
         buffer.push(0u8);
 
-        let size: u16 = buffer.len().try_into().expect("StringArray too large");
+        // a choice from a mod's script patch can be too long: an error, as for strings
+        let size: u16 = buffer
+            .len()
+            .try_into()
+            .map_err(|_| binrw::Error::AssertFail {
+                pos: writer.stream_position().unwrap_or(0),
+                message: format!("StringArray too large: {} bytes", buffer.len()),
+            })?;
         size.write_options(writer, endian, ())?;
 
         writer.write_all(&buffer)?;

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use binrw::{BinRead, BinWrite};
 use image::{GrayImage, Luma};
 use itertools::Itertools;
@@ -43,18 +43,32 @@ fn read_texels(texels_data: &[u8], width: u32, height: u32) -> Result<GrayImage>
     let data = if compressed_size != 0 {
         // need to decompress...
         let mut out_buffer = Vec::with_capacity(decompressed_size);
-        let compressed = &data[..compressed_size];
+        let compressed = data
+            .get(..compressed_size)
+            .context("Compressed mask out of its section")?;
         super::lz77::decompress::<12>(compressed, &mut out_buffer);
 
-        assert_eq!(out_buffer.len(), decompressed_size);
+        ensure!(
+            out_buffer.len() == decompressed_size,
+            "Mask decompressed to {} bytes, expected {decompressed_size}",
+            out_buffer.len()
+        );
 
         Cow::Owned(out_buffer)
     } else {
-        assert_eq!(data.len(), decompressed_size);
+        ensure!(
+            data.len() == decompressed_size,
+            "Mask has {} bytes, expected {decompressed_size}",
+            data.len()
+        );
         Cow::Borrowed(data)
     };
 
     let mut result = GrayImage::new(width, height);
+    // no columns (and a zero stride below)
+    if stride == 0 {
+        return Ok(result);
+    }
 
     for (row_data, result_row) in data.chunks_exact(stride).zip_eq(result.rows_mut()) {
         for (src, dst) in row_data
@@ -128,4 +142,21 @@ pub fn read_mask(source: &[u8]) -> Result<MaskTexture> {
         regions,
         texels,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn texels_cut_short_are_errors() {
+        // 2x1: one row of 16 bytes (the stride), uncompressed
+        let mut data = 0u32.to_le_bytes().to_vec();
+        data.extend([7; 16]);
+        let texels = super::read_texels(&data, 2, 1).unwrap();
+        assert_eq!(texels.get_pixel(1, 0).0, [7]);
+        assert!(super::read_texels(&data[..10], 2, 1).is_err());
+        // a compressed size past the data
+        let mut data = 100u32.to_le_bytes().to_vec();
+        data.extend([0; 4]);
+        assert!(super::read_texels(&data, 2, 1).is_err());
+    }
 }

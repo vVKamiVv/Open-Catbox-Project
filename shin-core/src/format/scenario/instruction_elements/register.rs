@@ -92,7 +92,12 @@ impl FromStr for Register {
     type Err = RegisterReprParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        RegisterRepr::from_str(s).map(RegisterRepr::register)
+        // one out of range cannot be written (`$a16`, `$v5000`) or would be another register (`$v4096` is `$a0`)
+        match RegisterRepr::from_str(s)? {
+            RegisterRepr::Regular(index) => Self::try_from_regular_register(index),
+            RegisterRepr::Argument(index) => Self::try_from_argument(index),
+        }
+        .ok_or(RegisterReprParseError::OutOfRange)
     }
 }
 
@@ -122,6 +127,7 @@ impl Display for RegisterRepr {
 pub enum RegisterReprParseError {
     InvalidPrefix,
     InvalidIndex(ParseIntError),
+    OutOfRange,
 }
 
 impl FromStr for RegisterRepr {
@@ -182,7 +188,10 @@ mod tests {
         assert_register_value("$a1", 0x1001);
         assert_register_value("$a2", 0x1002);
         assert_register_value("$a3", 0x1003);
-        assert_register_value("$a4095", 0x1fff);
+        assert_register_value("$a15", 0x100f);
+        for out_of_range in ["$a16", "$a4095", "$v4096", "$v8000"] {
+            assert!(out_of_range.parse::<Register>().is_err(), "{out_of_range}");
+        }
     }
 
     fn assert_constructor(r: Register, s: &str) {
