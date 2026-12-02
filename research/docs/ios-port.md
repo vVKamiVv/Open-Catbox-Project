@@ -130,9 +130,10 @@ on a phone; the launcher's lock-screen player (the silent output) is not yet tri
 (`public.data`, as a `SAVEDATA` has no extension), at the Alternate rank so the app is never the default. winit owns
 the app delegate, so its copy here answers `application:openURL:options:` (`third_party/winit/PATCHED.md`); the
 launcher's host passes the files to the page (`launcher::ios::opened`, the `files-opened` event and `opened_files`),
-which adds a `.zip` as a mod and, once asked, imports anything else as the save, backing up the old one
-(`app.js`'s `openFiles`). Files opened during the game wait for the launcher; ones opened before the game is set up
-wait until it is.
+which adds a `.zip` as a mod and, once asked, imports a `SAVEDATA` (or a file without an extension) as the save,
+backing up the old one; anything else only gets a message, as iOS offers every file (`app.js`'s `openFiles`, one file
+at a time). Files opened during the game wait for the launcher; ones opened before the game is set up wait until it
+is.
 
 ### Low Power Mode
 
