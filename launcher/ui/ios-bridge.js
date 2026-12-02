@@ -61,6 +61,7 @@
 
   window.__TAURI__ = {
     core: { invoke },
+    app: { getVersion: () => invoke("app_version") },
     event: {
       async listen(event, handler) {
         if (!listeners.has(event)) listeners.set(event, []);
