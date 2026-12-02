@@ -45,7 +45,7 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
   only the safe area, while touches and `Resized` use the whole screen. The 16:9 canvas clears the notch anyway (its
   side bars are wider than the notch). `CADisableMinimumFrameDurationOnPhone` lets the 90 and 120 frame caps run on
   ProMotion screens.
-- An iOS app cannot quit itself (winit ignores it): the title's Exit returns to the title, after writing the save.
+- An iOS app cannot quit itself (winit ignores it): the title's Exit writes the save and returns to the launcher (see 2).
   Exports (the galleries' pictures, music and movies) go to `Documents/Umineko`.
 - CI (`.github/workflows/ios.yml`) builds an unsigned `OpenCatbox.ipa` on each push to `ios`, kept as the run's
   artifact.
@@ -67,11 +67,14 @@ the launcher's Rust commands run without Tauri.
   (`ios_tauri.rs`), and `launcher/Cargo.toml` leaves Tauri and its plugins out. Dialogs are boxes drawn by the page
   (the web view shows no `confirm`), links open in Safari, and AltStore or SideStore update the app, so the launcher's
   update check is off. Not there yet: picking files and folders (the Files app shows the app's folder instead), and
-  revealing a file. Play starts the game; the launcher does not come back until the app is reopened.
-- **Phase B:** back to the launcher when the game ends. The game keeps state that lives once per process: the
-  `OnceLock`s for the executable, script patches and texts (`asset/executable.rs`, `script_patches.rs`, `texts.rs`),
-  the prompts' atlas (`ui/prompts.rs`) and the task pools (`shin_tasks::create_task_pools`, a global rayon pool).
-  These have to be reset or kept for a second game in the same process.
+  revealing a file.
+- **Phase B (done):** the title's Exit (after writing the save) calls `shin_window::end_game`, and the host drops the
+  game, its window and its GPU device and shows the launcher's page again; Play can start the game again, with
+  another language or mods. What the game kept once per process is now per game: the executable, the mods' script
+  patches and text tables (`asset/executable.rs`, `script_patches.rs`, `texts.rs`) are replaced at each start, the
+  button prompts' atlas and key names (`ui/prompts.rs`) are made again with the new device, and the deadlock check and
+  task pools (`lib.rs`'s `prepare`) start once. winit on iOS has no window teardown, so a window is hidden before it is
+  dropped.
 
 ### 3. Controllers
 
@@ -118,5 +121,6 @@ The log of the last run is `logs/shin.log` in the same folder.
 ## Status
 
 The game runs on an iPhone, at 60 frames a second, set up on the phone from the player's NSPs and keys, and
-installs and updates through the AltStore source. The launcher in the same app (phase A) is written and built by CI,
-but not yet tried on a phone.
+installs through the AltStore source (on some networks GitHub's release downloads crawl; downloading the IPA in Safari
+and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone and fits its screen
+(phase A); returning to it after the game (phase B) is written and built by CI, not yet tried on a phone.

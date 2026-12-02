@@ -649,13 +649,12 @@ impl ShinApp for App {
         if quit {
             // as closing the window: the save is written first
             self.exiting();
-            // an iOS app cannot quit itself (winit ignores it): back to the title instead
-            if cfg!(target_os = "ios") {
-                next = Some(Next::Title);
-            } else {
-                context.event_loop.exit();
-                return;
-            }
+            // an iOS app cannot quit itself (winit ignores it): back to the launcher in the same app instead
+            #[cfg(target_os = "ios")]
+            shin_window::end_game();
+            #[cfg(not(target_os = "ios"))]
+            context.event_loop.exit();
+            return;
         }
         if let Some(next) = next {
             self.switch_scene(&mut pre_render_context, next);

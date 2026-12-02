@@ -1261,70 +1261,94 @@ fn margins(
     }
 }
 
-/// iOS: what runs in the game's event loop before the game, the launcher (`shin/src/ios.rs`). iOS gives an app one
-/// event loop, so the game cannot start one of its own after it.
+/// iOS: what runs in the game's event loop around the game, the launcher (`shin/src/ios.rs`). iOS gives an app one
+/// event loop, so the game cannot start one of its own after it, and the app cannot quit: the game ends with
+/// [`end_game`] and the prelude comes back.
 #[cfg(target_os = "ios")]
 pub trait Prelude<A: ShinApp> {
+    /// Shows the prelude's window: at the start, after the game ends, and when the app comes back to the foreground
     fn resumed(&mut self, event_loop: &ActiveEventLoop);
     fn window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent);
-    /// After each round of events: the game's parameters, once it is to start in place of the prelude
+    /// After each round of events: the game's parameters, once it is to start in place of the prelude (whose window
+    /// is gone by then)
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) -> Option<A::Parameters>;
 }
 
 #[cfg(target_os = "ios")]
-enum Hosted<A: ShinApp, P> {
-    Prelude(P, EventLoopProxy<ShinAppEventImpl<A::EventType>>),
-    Game(WinitAppState<A>),
+static GAME_ENDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// iOS: the game is over (its save written); after this round of events its window closes and the prelude's returns
+#[cfg(target_os = "ios")]
+pub fn end_game() {
+    GAME_ENDED.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[cfg(target_os = "ios")]
+struct Hosted<A: ShinApp, P> {
+    prelude: P,
+    proxy: EventLoopProxy<ShinAppEventImpl<A::EventType>>,
+    game: Option<WinitAppState<A>>,
 }
 
 #[cfg(target_os = "ios")]
 impl<A: ShinApp, P: Prelude<A>> ApplicationHandler<ShinAppEventImpl<A::EventType>> for Hosted<A, P> {
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
-        if let Self::Game(game) = self {
+        if let Some(game) = &mut self.game {
             game.exiting(event_loop);
         }
     }
 
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        match self {
-            Self::Prelude(prelude, _) => prelude.resumed(event_loop),
-            Self::Game(game) => game.resumed(event_loop),
+        match &mut self.game {
+            Some(game) => game.resumed(event_loop),
+            None => self.prelude.resumed(event_loop),
         }
     }
 
     fn suspended(&mut self, event_loop: &ActiveEventLoop) {
-        if let Self::Game(game) = self {
+        if let Some(game) = &mut self.game {
             game.suspended(event_loop);
         }
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: ShinAppEventImpl<A::EventType>) {
-        if let Self::Game(game) = self {
+        if let Some(game) = &mut self.game {
             game.user_event(event_loop, event);
         }
     }
 
     fn device_event(&mut self, event_loop: &ActiveEventLoop, device_id: DeviceId, event: DeviceEvent) {
-        if let Self::Game(game) = self {
+        if let Some(game) = &mut self.game {
             game.device_event(event_loop, device_id, event);
         }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, window_id: WindowId, event: WindowEvent) {
-        match self {
-            Self::Prelude(prelude, _) => prelude.window_event(event_loop, event),
-            Self::Game(game) => game.window_event(event_loop, window_id, event),
+        match &mut self.game {
+            Some(game) => game.window_event(event_loop, window_id, event),
+            None => self.prelude.window_event(event_loop, event),
         }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        match self {
-            Self::Game(game) => game.about_to_wait(event_loop),
-            Self::Prelude(prelude, proxy) => {
-                if let Some(params) = prelude.about_to_wait(event_loop) {
-                    let game = WinitAppState::new(proxy.clone(), params);
-                    // the prelude (and its window) goes first
-                    *self = Self::Game(game);
+        match &mut self.game {
+            Some(game) => {
+                game.about_to_wait(event_loop);
+                if GAME_ENDED.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    // the game, its window and its GPU device go before the prelude's window comes back; winit leaves
+                    // a dropped window on screen (UIKit may keep it), so it is hidden first
+                    if let Some(WinitAppState::Operational { context, .. }) = &self.game {
+                        context.winit.window.set_visible(false);
+                    }
+                    self.game = None;
+                    self.prelude.resumed(event_loop);
+                    // a round soon, for the prelude to set its own pace (the game's may be waiting on a frame)
+                    event_loop.set_control_flow(winit::event_loop::ControlFlow::Poll);
+                }
+            }
+            None => {
+                if let Some(params) = self.prelude.about_to_wait(event_loop) {
+                    self.game = Some(WinitAppState::new(self.proxy.clone(), params));
                     self.resumed(event_loop);
                 }
             }
@@ -1332,7 +1356,7 @@ impl<A: ShinApp, P: Prelude<A>> ApplicationHandler<ShinAppEventImpl<A::EventType
     }
 }
 
-/// iOS: runs `prelude` until it gives the game's parameters, then the game, in the one event loop
+/// iOS: runs `prelude`, and the game in its place each time it gives the game's parameters, in the one event loop
 #[cfg(target_os = "ios")]
 pub fn run_window_after<A: ShinApp, P: Prelude<A>>(prelude: P) {
     let event_loop = EventLoop::<ShinAppEventImpl<A::EventType>>::with_user_event()
@@ -1340,7 +1364,11 @@ pub fn run_window_after<A: ShinApp, P: Prelude<A>>(prelude: P) {
         .unwrap();
     let proxy = event_loop.create_proxy();
     event_loop
-        .run_app(&mut Hosted::<A, P>::Prelude(prelude, proxy))
+        .run_app(&mut Hosted::<A, P> {
+            prelude,
+            proxy,
+            game: None,
+        })
         .unwrap();
 }
 

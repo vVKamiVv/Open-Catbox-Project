@@ -9,7 +9,7 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     sync::{
-        Arc, OnceLock,
+        Arc, Mutex,
         atomic::{AtomicU8, AtomicU32, Ordering},
     },
 };
@@ -263,7 +263,8 @@ fn resolve(glyph: u8, style: Style, table: &bindings::Table) -> Drawn {
     }
 }
 
-static ATLAS: OnceLock<GpuTexture> = OnceLock::new();
+/// Made with each game's GPU device (on iOS the launcher can start the game again, with a new one)
+static ATLAS: Mutex<Option<Arc<GpuTexture>>> = Mutex::new(None);
 /// The Advanced tab's setting (as [`ButtonPrompts`]) and the device used last
 static MODE: AtomicU8 = AtomicU8::new(0);
 static DEVICE: AtomicU8 = AtomicU8::new(0);
@@ -285,16 +286,16 @@ fn style_index(style: Style) -> u8 {
     Style::ALL.iter().position(|&s| s == style).unwrap() as u8
 }
 
-/// Paints the atlas (once, at startup)
+/// Paints the atlas for this game's device (at its start), and has the key names laid out again with it
 pub fn init(device: &wgpu::Device, queue: &wgpu::Queue) {
-    ATLAS.get_or_init(|| {
-        GpuTexture::new_static_from_rgba_image(
-            device,
-            queue,
-            Some("button prompts"),
-            &paint_atlas(),
-        )
-    });
+    let atlas = GpuTexture::new_static_from_rgba_image(
+        device,
+        queue,
+        Some("button prompts"),
+        &paint_atlas(),
+    );
+    *ATLAS.lock().unwrap() = Some(Arc::new(atlas));
+    TEXT_GENERATION.store(u32::MAX, Ordering::Relaxed);
 }
 
 /// [`DEVICE`] while touch is the last input
@@ -449,12 +450,14 @@ fn draw_drawn(
             sprite(keys, [u, v, u + 0.125, v + 0.5]).draw(pass, builder, transform);
         }
         Drawn::Painted(cell) => {
-            if let Some(atlas) = ATLAS.get() {
-                sprite(atlas, cell_uv(cell)).draw(pass, builder, transform);
+            if let Some(atlas) = ATLAS.lock().unwrap().clone() {
+                sprite(&atlas, cell_uv(cell)).draw(pass, builder, transform);
             }
         }
         Drawn::Key(name) => {
-            let Some(atlas) = ATLAS.get() else { return };
+            let Some(atlas) = ATLAS.lock().unwrap().clone() else {
+                return;
+            };
             KEY_TEXTS.with_borrow(|texts| {
                 let text = texts.get(&name);
                 // a long name ("Space", "BkSp") widens its cap to the left instead of shrinking out of sight: the
@@ -466,7 +469,7 @@ fn draw_drawn(
                     let needed = size.x * (height * 0.5 / size.y) / 0.84;
                     rect[0] = rect[0].min(rect[2] - needed);
                 }
-                let mut cap = Sprite::new(atlas, rect).uv(cell_uv(KEY_CAP));
+                let mut cap = Sprite::new(&atlas, rect).uv(cell_uv(KEY_CAP));
                 cap.color = color;
                 cap.draw(pass, builder, transform);
                 if let Some(text) = text {
