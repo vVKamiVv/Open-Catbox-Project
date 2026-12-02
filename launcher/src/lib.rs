@@ -285,12 +285,18 @@ fn release_notes(body: String) -> Vec<String> {
     history::notes(&body)
 }
 
+/// The kind of game file picked on the setup screen ("nsp", "xci", "nup"), read from its contents; null for anything else
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
+fn game_kind(path: PathBuf) -> Option<&'static str> {
+    setup::game_kind(&path)
+}
+
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn run_setup(
     app: AppHandle,
     base: PathBuf,
     update: Option<PathBuf>,
-    prod_keys: PathBuf,
+    prod_keys: Option<PathBuf>,
     title_keys: Option<PathBuf>,
 ) -> Result<Vec<String>, String> {
     not_while_playing()?;
@@ -1025,6 +1031,7 @@ pub fn run() {
             check_game_folder,
             use_game_folder,
             release_notes,
+            game_kind,
             run_setup,
             install_language,
             check_updates,
