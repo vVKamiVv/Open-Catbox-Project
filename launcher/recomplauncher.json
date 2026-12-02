@@ -1,0 +1,184 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Open Catbox",
+  "repo": "vVKamiVv/Open-Catbox-Project",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Umineko no Naku Koro ni Saku base game (.nsp)",
+      "help": "Dumped from your own Switch (title ID 01006A300BA2C000).",
+      "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["prod", "title"] }]
+    },
+    {
+      "id": "update",
+      "label": "The 1.0.3 update (.nsp)",
+      "help": "Needed only for the Japanese text.",
+      "role": "update",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["nsp"] }]
+    },
+    {
+      "id": "prod",
+      "label": "Your Switch's prod.keys",
+      "role": "key",
+      "formats": [{ "type": "file", "extensions": ["keys"] }]
+    },
+    {
+      "id": "title",
+      "label": "Your Switch's title.keys",
+      "role": "key",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["keys"] }]
+    }
+  ],
+  "prepare": {
+    "program": ["Open Catbox.exe", "Open Catbox.app", "OpenCatbox-x86_64.AppImage", "AppRun"],
+    "args": [
+      "--prepare",
+      "--game={input:game}",
+      "--update={input:update}",
+      "--prod-keys={input:prod}",
+      "--title-keys={input:title}"
+    ],
+    "label": "Unpacking the game from your copy",
+    "done": ["{data}/data/data.rom"],
+    "keeps_copy": true,
+    "options": [
+      {
+        "id": "en",
+        "label": "Catbox English translation",
+        "note": "The full English translation, by &Olga. Downloaded from its GitHub releases.",
+        "args": ["--translation=en"],
+        "default": true
+      },
+      {
+        "id": "enx",
+        "label": "Catbox X English translation",
+        "note": "Catbox English with fixes, up to Episode 7, by Foxdear. Downloaded from its GitHub releases.",
+        "args": ["--translation=enx"],
+        "default": false
+      }
+    ]
+  },
+  "start": {
+    "program": ["Open Catbox.exe", "Open Catbox.app", "OpenCatbox-x86_64.AppImage", "AppRun"],
+    "args": ["--play"]
+  },
+  "saves": ["{data}/saves"],
+  "folders": {
+    "game": [{ "path": "{data}/data" }],
+    "logs": [{ "path": "{data}/data/logs" }],
+    "saves": [{ "path": "{data}/saves" }],
+    "screenshots": [{ "path": "{data}/screenshots" }]
+  },
+  "actions": [{ "id": "screenshots", "label": "Open screenshots", "open": "screenshots" }],
+  "config": [{ "id": "main", "format": "json", "file": [{ "path": "{data}/saves/settings.json" }] }],
+  "settings": [
+    {
+      "id": "language",
+      "label": "Language",
+      "help": "A translation is there once ticked at setup; Japanese needs the 1.0.3 update.",
+      "group": "Game",
+      "in": "args",
+      "choices": [
+        { "label": "Last played", "args": [] },
+        { "label": "English (Catbox English)", "args": ["--lang=en"] },
+        { "label": "English (Catbox X)", "args": ["--lang=enx"] },
+        { "label": "Japanese", "args": ["--lang=ja"] }
+      ]
+    },
+    {
+      "id": "window",
+      "label": "Window",
+      "help": "Exclusive full screen is for Windows; elsewhere it's borderless. Big Picture mode starts full screen.",
+      "group": "Display",
+      "choices": [
+        { "label": "Windowed", "set": { "window_mode": "\"windowed\"" } },
+        { "label": "Borderless full screen", "set": { "window_mode": "\"borderless\"" } },
+        { "label": "Exclusive full screen", "set": { "window_mode": "\"exclusive\"" } }
+      ],
+      "defaults": { "window_mode": "\"windowed\"" }
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "choices": [
+        { "label": "On", "set": { "vsync": "true" } },
+        { "label": "Off", "set": { "vsync": "false" } }
+      ],
+      "defaults": { "vsync": "true" }
+    },
+    {
+      "id": "frame_cap",
+      "label": "Frame rate cap",
+      "help": "The most frames a second the game draws.",
+      "group": "Display",
+      "choices": [
+        { "label": "No cap", "set": { "frame_cap": "0" } },
+        { "label": "30", "set": { "frame_cap": "30" } },
+        { "label": "60", "set": { "frame_cap": "60" } },
+        { "label": "120", "set": { "frame_cap": "120" } },
+        { "label": "144", "set": { "frame_cap": "144" } },
+        { "label": "240", "set": { "frame_cap": "240" } }
+      ],
+      "defaults": { "frame_cap": "0" }
+    },
+    {
+      "id": "supersampling",
+      "label": "Supersampling",
+      "help": "Draws the game larger and scales it down, for smoother text and edges. Needs a faster graphics card.",
+      "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "supersampling": "1.0" } },
+        { "label": "1.5×", "set": { "supersampling": "1.5" } },
+        { "label": "2×", "set": { "supersampling": "2.0" } }
+      ],
+      "defaults": { "supersampling": "1.0" }
+    },
+    {
+      "id": "prompts",
+      "label": "Button prompts",
+      "help": "Automatic follows the controller or keyboard used last.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Automatic", "set": { "button_prompts": "\"auto\"" } },
+        { "label": "Xbox", "set": { "button_prompts": "\"xbox\"" } },
+        { "label": "PlayStation", "set": { "button_prompts": "\"playstation\"" } },
+        { "label": "Switch", "set": { "button_prompts": "\"switch\"" } },
+        { "label": "Keyboard", "set": { "button_prompts": "\"keyboard\"" } }
+      ],
+      "defaults": { "button_prompts": "\"auto\"" }
+    },
+    {
+      "id": "confirm",
+      "label": "Confirm button",
+      "group": "Controls",
+      "choices": [
+        { "label": "Right (as on the Switch)", "set": { "bottom_confirms": "false" } },
+        { "label": "Bottom (Xbox A, PlayStation ✕)", "set": { "bottom_confirms": "true" } }
+      ],
+      "defaults": { "bottom_confirms": "false" }
+    },
+    {
+      "id": "discord",
+      "label": "Discord status",
+      "help": "Shows the episode and chapter you're playing.",
+      "group": "Other",
+      "choices": [
+        { "label": "On", "set": { "discord": "true" } },
+        { "label": "Off", "set": { "discord": "false" } }
+      ],
+      "defaults": { "discord": "true" }
+    }
+  ],
+  "exit_codes": {
+    "2": "Open Catbox isn't set up yet, or has no language set up. Set it up again on the game's page."
+  },
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.35" },
+    "macos": { "version": "11" }
+  }
+}
