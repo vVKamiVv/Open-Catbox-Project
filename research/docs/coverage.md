@@ -52,6 +52,7 @@ comments at the top of the named file.
 | Port settings and the Advanced tab (`port_settings.rs`) | EI §18; module doc | documented | documented |
 | Window modes, supersampling, frame cap | EI §18 (Rendering); `shin-window/src/lib.rs` module doc | documented | documented |
 | Discord status (`discord.rs`, v0.3.2) | EI §18; module doc; README | – | documented |
+| RecompLauncher achievements (`achievements.rs`) | [achievements.md](achievements.md); EI §18; launcher.md (RecompLauncher); module doc | – | documented |
 | Touch buttons, touch as an input device (`ui/touch_bar.rs`, v0.5.0) | EI §18 (Touch buttons); [android-fixes.md](android-fixes.md) §2; module doc | – | documented |
 | Android: start-up, folders, settings, gallery exports, graphics backend (`android.rs`, `shin-android`, v0.5.0) | [android-port.md](android-port.md); EI §18, §19; module docs | – | documented |
 | Quick save and quick load (`adv/mod.rs`, v0.6.0) | EI §14, §18 (Bindings) | – | documented |
@@ -123,9 +124,9 @@ comments at the top of the named file.
 | | Documented | Partial | Missing |
 |---|---|---|---|
 | Before | 42 | 20 | 6 |
-| Now | 85 | 1 | 0 |
+| Now | 86 | 1 | 0 |
 
-86 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
+87 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
 stale).
 
 ## Not implemented, and documented as such

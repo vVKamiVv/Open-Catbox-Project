@@ -348,6 +348,13 @@ folder of your own survive. Uninstalling then removes the shortcuts and the Inst
 (`<home>\webview`, and the older `%LOCALAPPDATA%\io.github.vvkamivv.opencatbox`) and the program folder if nothing else
 is in it. Saves are deleted only when the box is ticked.
 
+## RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) installs and updates Open Catbox from the releases' portable downloads, as
+`launcher/recomplauncher.json` describes, and starts the launcher. The launcher starts the game with its own
+environment, so the game sees RecompLauncher's `RL_SESSION` and reports the PS4 version's trophies to it as
+achievements: see [achievements.md](achievements.md).
+
 ## Linux and macOS
 
 The same launcher runs on Linux and macOS; only installing and updating differ (`src/install/other.rs` in place of
