@@ -182,6 +182,11 @@ function lockedOutput() {
   const stream = music.ctx.createMediaStreamDestination();
   music.element = new Audio();
   music.element.srcObject = stream.stream;
+  // WebKit runs a context, and moves its clock, only while something reaches its speakers: a muted path there
+  const muted = music.ctx.createGain();
+  muted.gain.value = 0;
+  muted.connect(music.ctx.destination);
+  music.gain.connect(muted);
   return stream;
 }
 
@@ -379,7 +384,16 @@ async function playTrack(i) {
     music.loop = loopEnd > loopStart ? { start: loopStart / rate, end: loopEnd / rate } : null;
     music.paused = false;
     startSource(0, fade);
+    say($("#music-msg"), "");
     await music.ctx.resume();
+    // a clock that hasn't moved means no sound: one more try, then say so
+    const source = music.source;
+    setTimeout(() => {
+      if (music.source !== source || music.paused || music.ctx.currentTime - music.startedAt > 0.5) return;
+      music.ctx.resume().catch(() => {});
+      music.element?.play().catch(() => {});
+      say($("#music-msg"), `The music didn't start (audio ${music.ctx.state}). Pick the track again.`, "error");
+    }, 2000);
   } catch (e) {
     say($("#music-msg"), String(e), "error");
   }
