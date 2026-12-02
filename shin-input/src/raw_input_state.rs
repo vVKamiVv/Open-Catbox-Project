@@ -107,11 +107,13 @@ pub struct RawInputAccumulator {
     /// A second finger while the first is down, and where it is: the two make a pinch
     second: Option<(u64, Vec2)>,
     /// A controller as winit reports it on Android (gilrs has no backend there): buttons as keys, axes as device
-    /// events (the patched winit, `third_party/winit`)
+    /// events (the patched winit, `third_party/winit`). On iOS, every controller as GameController reports it
+    /// (`ios.rs`)
     android_pad: UnifiedGamepadState,
     /// Android's axis values by its axis number (`AXIS_X` 0 to `AXIS_BRAKE` 23)
     android_axes: [f32; 24],
     /// Each Android device's family, for the prompts
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     android_families: std::collections::HashMap<i32, GamepadFamily>,
 }
 
@@ -420,6 +422,11 @@ impl RawInputAccumulator {
                         // ignore events added in the future
                     }
                 }
+            }
+
+            #[cfg(target_os = "ios")]
+            if let Some(family) = crate::ios::poll(&mut self.android_pad) {
+                self.state.last_device = InputDevice::Gamepad(family);
             }
 
             for (_, gamepad) in &mut gamepads.gamepads {

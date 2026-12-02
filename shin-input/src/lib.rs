@@ -18,6 +18,8 @@ pub mod inputs;
 mod action;
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(target_os = "ios")]
+mod ios;
 mod raw_input_state;
 
 pub use action::{Action, ActionSignal, ActionState, ActionsState, DummyAction};
