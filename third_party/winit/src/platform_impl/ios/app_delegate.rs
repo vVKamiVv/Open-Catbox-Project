@@ -1,5 +1,8 @@
+use std::path::PathBuf;
+use std::sync::Mutex;
+
 use objc2::{declare_class, mutability, ClassType, DeclaredClass};
-use objc2_foundation::{MainThreadMarker, NSObject};
+use objc2_foundation::{MainThreadMarker, NSObject, NSURL};
 use objc2_ui_kit::UIApplication;
 
 use super::app_state::{self, send_occluded_event_for_all_windows, EventWrapper};
@@ -51,6 +54,21 @@ declare_class!(
             app_state::terminated(application);
         }
 
+        // Open Catbox patch: a file opened in the app from another (Files, Messages, Mail, AirDrop), for
+        // `platform::ios::take_opened_files`
+        #[method(application:openURL:options:)]
+        fn open_url(&self, _application: &UIApplication, url: &NSURL, _options: *mut NSObject) -> bool {
+            // opened in place (LSSupportsOpeningDocumentsInPlace): readable once its access is started
+            unsafe { url.startAccessingSecurityScopedResource() };
+            match unsafe { url.path() } {
+                Some(path) => {
+                    OPENED_FILES.lock().unwrap().push(PathBuf::from(path.to_string()));
+                    true
+                },
+                None => false,
+            }
+        }
+
         #[method(applicationDidReceiveMemoryWarning:)]
         fn did_receive_memory_warning(&self, _application: &UIApplication) {
             let mtm = MainThreadMarker::new().unwrap();
@@ -58,3 +76,6 @@ declare_class!(
         }
     }
 );
+
+/// Open Catbox patch: the files opened in the app, until taken
+pub(crate) static OPENED_FILES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());

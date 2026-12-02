@@ -421,7 +421,7 @@ const ITEMS: &[ItemDef] = &[
         set: |_, v| port_settings::update(|s| s.status_bar = v != 0),
     },
     ItemDef {
-        page: ANDROID_ONLY,
+        page: PHONE_ONLY,
         label: Label::Text(Text("Sound in the background", "バックグラウンドで再生")),
         kind: Kind::Buttons(OFF_ON),
         get: |_| port_settings::get().background_sound as u8,

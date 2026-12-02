@@ -8,12 +8,16 @@
 
 mod data;
 mod handle;
+#[cfg(target_os = "ios")]
+mod ios_output;
 mod manager;
 mod resampler;
 mod sound;
 
 pub use data::AudioData;
 pub use handle::AudioHandle;
+#[cfg(target_os = "ios")]
+pub use ios_output::{output_paused, pause_output};
 use kira::track::TrackId;
 pub use manager::AudioManager;
 pub use shin_core::format::audio::AudioFile;

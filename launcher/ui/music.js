@@ -7,11 +7,12 @@
 // in it; loop: the track's own loop points (the game loops it there); startedAt and offset: the audio clock when the
 // source started and the position it started from (the clock stands still while paused); ends: when the track is
 // done, on the same clock (null while repeating it); queue and at: track indices in play order and the playing one's
-// place; queueList: the list the queue came from; list: the shown list (null for all tracks, else a playlist's name)
+// place; queueList: the list the queue came from; list: the shown list (null for all tracks, else a playlist's name);
+// element: iOS's <audio> the music goes out through
 const music = {
   lang: null, tracks: [], index: -1, ctx: null, gain: null, source: null, fade: null, buffer: null, loop: null,
   startedAt: 0, offset: 0, ends: null, timer: null, paused: false, token: 0, seeking: false,
-  queue: [], at: -1, queueList: null, list: null, adding: null, dragFrom: -1,
+  queue: [], at: -1, queueList: null, list: null, adding: null, dragFrom: -1, element: null,
 };
 const remembered = {
   get(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } },
@@ -172,6 +173,59 @@ function renderTracks() {
   $("#music-shuffle").classList.toggle("on", shuffleOn());
   $("#music-shuffle").title = shuffleOn() ? "Shuffle: on" : "Shuffle: off";
   renderPosition();
+  showNowPlaying();
+}
+
+// iOS: the web view stops Web Audio when the phone locks, but not an <audio> element, so the music goes out through
+// one; it plays only while a track does, as a playing one keeps the app awake (shin/src/ios/now_playing.rs)
+function lockedOutput() {
+  const stream = music.ctx.createMediaStreamDestination();
+  music.element = new Audio();
+  music.element.srcObject = stream.stream;
+  return stream;
+}
+
+// iOS: the lock screen and Control Center show the playing track (shin/src/ios/now_playing.rs), told again when it
+// changes, pauses, resumes or moves; at: seconds played, through its loops; length: how long it plays, none while
+// repeating it
+let nowPlaying = "";
+function showNowPlaying() {
+  if (!IOS) return;
+  if (music.element) {
+    if (music.source && !music.paused) music.element.play().catch(() => {});
+    else music.element.pause();
+  }
+  const track = music.source ? music.tracks[music.index] : null;
+  const key = track ? [track.file, music.paused, music.startedAt, music.offset].join() : "";
+  if (key === nowPlaying) return;
+  nowPlaying = key;
+  // the web view's own lock-screen player, should it show the <audio> element there instead of the app
+  if (window.MediaMetadata) {
+    navigator.mediaSession.metadata = track && new MediaMetadata({ title: track.title, album: "Umineko no Naku Koro ni Saku" });
+    navigator.mediaSession.playbackState = !track ? "none" : music.paused ? "paused" : "playing";
+  }
+  invoke("now_playing", {
+    track: track && {
+      title: track.title,
+      playing: !music.paused,
+      at: music.offset + music.ctx.currentTime - music.startedAt,
+      length: music.ends === null ? null : music.ends - music.startedAt + music.offset,
+    },
+  }).catch(() => {});
+}
+// and their buttons work the player's own
+if (IOS) {
+  window.__catboxMedia = (command) => {
+    if (command === "next") return $("#music-next").click();
+    if (command === "previous") return $("#music-prev").click();
+    const playing = Boolean(music.source) && !music.paused;
+    if (command === "toggle" || (command === "play") !== playing) $("#music-toggle").click();
+  };
+  if (window.MediaMetadata) {
+    for (const [action, command] of [["play", "play"], ["pause", "pause"], ["nexttrack", "next"], ["previoustrack", "previous"]]) {
+      navigator.mediaSession.setActionHandler(action, () => window.__catboxMedia(command));
+    }
+  }
 }
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -297,7 +351,7 @@ async function playTrack(i) {
     music.ctx ??= new AudioContext();
     if (!music.gain) {
       music.gain = music.ctx.createGain();
-      music.gain.connect(music.ctx.destination);
+      music.gain.connect(IOS ? lockedOutput() : music.ctx.destination);
       setVolume();
     }
     // 12 bytes of loop points in samples, then the Ogg Opus stream (see launcher/src/music.rs)

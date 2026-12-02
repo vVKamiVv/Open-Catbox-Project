@@ -91,14 +91,69 @@ Through the GameController framework (`shin-input/src/ios.rs`): gilrs has no iOS
 extended gamepad profile is read once a frame and fused into the same pad state Android's controller fills. Apple
 names the face buttons by position as gilrs does, so they map through `GamepadButton::from_gilrs` and the "confirm
 with the bottom button" setting applies as on other platforms. A pad pressed or pushed past halfway becomes the device
-the button prompts follow, its maker from `vendorName` and `productCategory`.
+the button prompts follow, its maker from `vendorName` and `productCategory`. A controller's light bar (DualSense,
+DualShock 4) is set to the launcher's gold.
 
 ### Haptics
 
 While playing by touch, the game's menu sounds (`audio/sys_se.rs`'s `play_sys_se`) come with a tap
 (`shin/src/ios/haptics.rs`): a selection tick for moving between items and turning pages, a light tap for choosing, a
-soft one for going back, and the error buzz. None while a controller is in use. The Advanced tab's Vibration (iOS
-only) turns them off. Written and built by CI, not yet felt on a phone.
+soft one for going back, and the error buzz. With a controller the controller rumbles instead, through its own
+CoreHaptics engine (`GCController.current`'s `haptics`): a tenth of a second for choosing, stronger for an error, none
+for moving (the game itself never vibrates). The Advanced tab's Vibration (iOS only) turns both off.
+
+### Music in the background
+
+The app may play on in the background (`UIBackgroundModes` `audio`), and the lock screen and Control Center show
+the track playing, with its buttons (`shin/src/ios/now_playing.rs`, Apple's MediaPlayer framework):
+
+- **The launcher's player** keeps playing. The web view stops Web Audio when the phone locks but not an `<audio>`
+  element, so on iOS the player's graph goes out through a media stream that one plays (`music.js`'s `lockedOutput`),
+  only while a track plays; the web view starts it without a tap (`with_autoplay`), as it starts once the track is
+  loaded. `music.js` tells the app the track, whether it plays, how far in and how long it plays (`now_playing`);
+  play, pause, next and previous press the player's own buttons (`window.__catboxMedia`). The music plays in the web
+  view's own process, and iOS gives the lock screen's player to an app that plays itself, so while a track plays the
+  app plays silence through its own output (`show_launcher_track`). The page also describes the track through the
+  Media Session API, in case the web view shows its `<audio>` element there itself.
+- **The game:** with the Advanced tab's "Sound in the background" on (phones; off by default), its sound plays on and
+  the lock screen shows the BGM's title (`audio/bgm_player.rs`), with play and pause. Off, the sound is paused there.
+  Paused, not muted: iOS keeps an app with background audio awake while its output runs, even silent, so the iOS
+  output is shin-audio's own (`ios_output.rs`, otherwise as kira's cpal backend, whose stream cannot be paused).
+  Coming back to the app starts it again, also after a pause from the lock screen.
+
+No artwork yet: objc2-media-player binds `MPMediaItemArtwork`'s initializer for macOS only. Both play on when locked
+on a phone; the launcher's lock-screen player (the silent output) is not yet tried there.
+
+### Opening files from other apps
+
+"Open in Open Catbox" from Files, Messages, Mail or AirDrop: `Info.plist` declares zip archives and any data
+(`public.data`, as a `SAVEDATA` has no extension), at the Alternate rank so the app is never the default. winit owns
+the app delegate, so its copy here answers `application:openURL:options:` (`third_party/winit/PATCHED.md`); the
+launcher's host passes the files to the page (`launcher::ios::opened`, the `files-opened` event and `opened_files`),
+which adds a `.zip` as a mod and, once asked, imports a `SAVEDATA` (or a file without an extension) as the save,
+backing up the old one; anything else only gets a message, as iOS offers every file (`app.js`'s `openFiles`, one file
+at a time). Files opened during the game wait for the launcher; ones opened before the game is set up wait until it
+is.
+
+### Low Power Mode
+
+While it is on (`NSProcessInfo.isLowPowerModeEnabled`, read every frame), the game is held to 30 frames a second, or
+its own lower cap (`App::display`); it goes back when Low Power Mode goes off.
+
+### Icons and launch screen
+
+`ios/Assets.xcassets`, compiled by the workflow with `actool` into the app's `Assets.car`, whose partial `Info.plist`
+gives the icons' entries:
+
+- **AppIcon:** one 1024-pixel icon, with iOS 18's dark and tinted ones. The plain one is drawn edge to edge (iOS
+  rounds the corners); the dark one is the butterfly on nothing, as iOS draws its own dark background; the tinted one
+  is that in grey.
+- **The launch screen** (`UILaunchScreen`): the butterfly (`LaunchLogo`, 200 points) on the launcher's background
+  (`LaunchBackground`, `--night-0`), so the page follows it without a flash.
+
+All are drawn from `launcher/icon.svg` with ImageMagick: its `<use href>` written as `xlink:href` (ImageMagick's librsvg
+is older), the `rx` dropped from the background for the plain icon, and the background left out for the others; the
+dark and tinted ones and the logo at 8 bits, the tinted one in grey.
 
 ### 4. Releases
 
@@ -158,5 +213,4 @@ and adding it in AltStore's My Apps works). The launcher in the same app runs on
 back after the game (phases A and B), picks files with the system's picker, shares screenshots, opens folders in Files
 and plays with controllers.
 
-Not yet tested: the releases' source (it starts with the first release that has the iOS code), haptics on a phone,
-and iPads.
+Not yet tested: the releases' source (it starts with the first release that has the iOS code) and iPads.

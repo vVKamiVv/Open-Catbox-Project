@@ -396,6 +396,7 @@ features = [
     "NSProcessInfo",
     "NSThread",
     "NSSet",
+    "NSURL",
 ]
 
 [target.'cfg(target_os = "ios")'.dependencies.objc2-ui-kit]

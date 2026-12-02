@@ -18,4 +18,10 @@ the code:
 - `src/platform/android.rs`: `DeviceIdExtAndroid::android_device_id`, Android's id of the device an event came from,
   so the game can ask `InputDevice` for the controller's name and maker (its button prompts).
 
+And for iOS (`research/docs/ios-port.md`):
+
+- `src/platform_impl/ios/app_delegate.rs`, `src/platform/ios.rs`: the app delegate answers
+  `application:openURL:options:`, and `take_opened_files` gives the game the files opened in the app from another
+  (its access to each started, as they are opened in place). `Cargo.toml`: Foundation's `NSURL`.
+
 To move to a newer winit: take its release, keep the same files, and carry these changes over.

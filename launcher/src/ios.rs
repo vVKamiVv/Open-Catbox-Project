@@ -3,8 +3,8 @@
 //! [`call`] on a thread of its own. The commands are `lib.rs`'s own, built without Tauri through `ios_tauri.rs`;
 //! installing and updating the launcher are not among them (AltStore or SideStore install the app).
 //!
-//! What only the app can do on its main thread, starting the game, opening a link and showing the document picker or
-//! the share sheet, waits in [`take_requests`].
+//! What only the app can do on its main thread, starting the game, opening a link, showing the document picker or
+//! the share sheet and showing the music player's track on the lock screen, waits in [`take_requests`].
 
 use std::ffi::OsString;
 use std::future::Future;
@@ -36,9 +36,24 @@ pub enum Request {
     },
     /// Show the share sheet for this picture
     Share(PathBuf),
+    /// Show the music player's track on the lock screen, or none
+    NowPlaying(Option<NowPlaying>),
+}
+
+/// The track the music player plays (`ui/music.js`'s `showNowPlaying`)
+#[derive(Debug, serde::Deserialize)]
+pub struct NowPlaying {
+    pub title: String,
+    pub playing: bool,
+    /// Seconds played, through its loops
+    pub at: f64,
+    /// How long it plays; none while it repeats
+    pub length: Option<f64>,
 }
 
 static REQUESTS: Mutex<Vec<Request>> = Mutex::new(Vec::new());
+/// Files opened in the app from another, until the page takes them (`opened_files`)
+static OPENED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// Where scripts for the page go (the app runs them in its web view)
 static PAGE: OnceLock<Box<dyn Fn(String) + Send + Sync>> = OnceLock::new();
 
@@ -49,6 +64,13 @@ pub fn set_page(page: impl Fn(String) + Send + Sync + 'static) {
 
 pub fn take_requests() -> Vec<Request> {
     std::mem::take(&mut *REQUESTS.lock().unwrap())
+}
+
+/// Files opened in the app from another (Files, Messages, Mail, AirDrop): the page imports them (`ui/app.js`'s
+/// `openFiles`), asked to by an event, or when it loads
+pub fn opened(files: Vec<PathBuf>) {
+    OPENED.lock().unwrap().extend(files);
+    event("files-opened", ());
 }
 
 pub(crate) fn share(picture: PathBuf) {
@@ -136,6 +158,12 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             json(())
         }
         "app_version" => json(env!("CARGO_PKG_VERSION")),
+        "opened_files" => json(std::mem::take(&mut *OPENED.lock().unwrap())),
+        "now_playing" => {
+            let track = arg(a, "track")?;
+            REQUESTS.lock().unwrap().push(Request::NowPlaying(track));
+            json(())
+        }
         // the page's dialog.open and dialog.save (`ui/ios-bridge.js`); this call's own thread waits for the player
         "pick" => {
             let (answer, picked) = mpsc::channel();

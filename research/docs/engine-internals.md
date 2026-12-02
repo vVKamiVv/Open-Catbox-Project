@@ -1260,8 +1260,9 @@ and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 
 scaled up to the screen by the supersampling pass. **Keep screen on** (on by default) sets the window flag
 `KEEP_SCREEN_ON`. **Status bar** (off by default) shows the clock and battery. Both go through
 `GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
-with the window ending below the bar. **Sound in the background** (off by default) keeps the sound playing when
-another app is in front (`App::suspended`; the log says whether the sound was muted or kept playing). **Borders**
+with the window ending below the bar. **Sound in the background** (off by default; on iOS too) keeps the sound
+playing when another app is in front or the phone is locked (`App::suspended`; the log says whether the sound was
+turned off or kept playing; iOS pauses its output instead of muting it, see `research/docs/ios-port.md`). **Borders**
 (Art by default, or Black: `black_bars`) and **Quick buttons** (Show by default, or Hide: `quick_buttons`) are
 described with the canvas and the touch buttons below; both apply at once. Code: `shin/src/android.rs`
 (`apply_settings`).
@@ -1272,7 +1273,7 @@ pauses an app in the background. Keep screen on sets `UIApplication.idleTimerDis
 `apply_settings`). **Vibration** (`IOS_ONLY`, `haptics`, on by default) adds a tap to the game's menu sounds while
 playing by touch (`shin/src/ios/haptics.rs`, called from `audio/sys_se.rs`'s `play_sys_se`): a selection tick for
 moving and turning pages, a light tap for choosing, a soft one for going back, and the error buzz; none while a
-controller is in use. Not yet felt on a phone. The rest of the iOS app is in `ios-port.md`.
+controller is in use. The rest of the iOS app is in `ios-port.md`.
 
 **The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
 `shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
