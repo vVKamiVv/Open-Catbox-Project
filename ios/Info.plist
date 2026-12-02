@@ -72,6 +72,9 @@
 	<!-- the app's Documents in the Files app (On My iPhone > Open Catbox): the data folder and saves are copied there -->
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To save the screenshots you share to Photos.</string>
+	<!-- moving a save by code finds the other device on the local network -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>To send or receive a save with another device on your network.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
