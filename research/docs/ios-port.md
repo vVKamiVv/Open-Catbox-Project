@@ -33,8 +33,9 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
   Without `data/data.rom`, the app sets the game up itself from the player's dump put in the same folder: the
   largest `.nsp` as the base game, the next as the 1.0.3 update, `prod.keys` and `title.keys`. It runs the launcher's
   own setup (`launcher/src/setup.rs` and `nx/`) and English patch download (`langs.rs`), from the launcher crate the
-  game depends on on iOS, showing the progress, then asks to reopen the app. Without a dump either, it shows a short message saying what
-  to put there. If the English patch cannot be downloaded the game is in Japanese, and there is no retry yet.
+  game depends on on iOS, showing the progress, then asks to reopen the app. Without a dump either, the launcher
+  opens on its setup (see 2). If the English patch cannot be downloaded the game is in Japanese; the launcher's
+  Languages tab installs it later.
 - The audio session's category is Playback, so the sound plays with the ring switch on silent.
 - The phone behaviour Android has applies to iOS too: the Switch's button prompts until a controller is used, the
   phone frame-rate caps (60 by default), the Resolution and "Keep screen on" settings, the art in the bars beside the
@@ -66,8 +67,11 @@ the launcher's Rust commands run without Tauri.
   `window.__catbox.event`. The commands are `lib.rs`'s own: on iOS its `tauri` is a small stand-in
   (`ios_tauri.rs`), and `launcher/Cargo.toml` leaves Tauri and its plugins out. Dialogs are boxes drawn by the page
   (the web view shows no `confirm`), links open in Safari, and AltStore or SideStore update the app, so the launcher's
-  update check is off. Not there yet: picking files and folders (the Files app shows the app's folder instead), and
-  revealing a file.
+  update check is off. Files are picked with the system's document picker (`shin/src/ios/picker.rs`, used in place:
+  an NSP is several GB, so nothing is copied), through the page's `dialog.open`; `dialog.save` picks a folder and
+  puts the file in it under its suggested name. Without game data the launcher shows its setup, so the NSPs and keys
+  can be picked from anywhere; ones already put in Documents are still set up at once. Not there yet: revealing a
+  file, and sharing a screenshot.
 - **Phase B (done):** the title's Exit (after writing the save) calls `shin_window::end_game`, and the host drops the
   game, its window and its GPU device and shows the launcher's page again; Play can start the game again, with
   another language or mods. What the game kept once per process is now per game: the executable, the mods' script
@@ -122,5 +126,5 @@ The log of the last run is `logs/shin.log` in the same folder.
 
 The game runs on an iPhone, at 60 frames a second, set up on the phone from the player's NSPs and keys, and
 installs through the AltStore source (on some networks GitHub's release downloads crawl; downloading the IPA in Safari
-and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone and fits its screen
-(phase A); returning to it after the game (phase B) is written and built by CI, not yet tried on a phone.
+and adding it in AltStore's My Apps works). The launcher in the same app runs on the phone, fits its screen, and comes
+back after the game (phases A and B). Picking files is written and built by CI, not yet tried on a phone.
