@@ -155,9 +155,9 @@ gives the icons' entries:
 - **The launch screen** (`UILaunchScreen`): the butterfly (`LaunchLogo`, 200 points) on the launcher's background
   (`LaunchBackground`, `--night-0`), so the page follows it without a flash.
 
-All are drawn from `launcher/icon.svg` with ImageMagick: its `<use href>` written as `xlink:href` (ImageMagick's librsvg
-is older), the `rx` dropped from the background for the plain icon, and the background left out for the others; the
-dark and tinted ones and the logo at 8 bits, the tinted one in grey.
+All are made from `launcher/icon.png`: the plain icon is that picture; for the dark and tinted ones and the logo,
+the butterfly is lifted off its dark background (each pixel's opacity from how much brighter it is than the
+background), and the tinted one is that in grey.
 
 ### 4. Releases
 

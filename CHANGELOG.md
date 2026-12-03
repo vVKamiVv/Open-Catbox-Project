@@ -4,6 +4,7 @@ What changed in each release.
 
 ## Unreleased
 
+- **New icon:** a golden butterfly before the clock, on every system and on the website.
 - **Launcher look:** pages are only as tall as what they hold, the glass behind the text is darker, and each page's
   title and sections are ruled off in gold. On a phone, headings and button rows no longer run off the side.
 

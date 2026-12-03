@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🦋 Open Catbox Project 🦋
+<h1><img src="site/banner.webp" alt="Open Catbox Project" width="820"></h1>
 
 **Play *Umineko: The Symphony of Catbox and Dreams* natively on PC, Android and iOS, in English.**
 
@@ -196,8 +196,9 @@ Bottom.
 3. **Built on [shin](https://github.com/DCNick3/shin)** by DCNick3, developed further here as its own project.
 
 > [!IMPORTANT]
-> **Wanted: a designer.** The look of the launcher and of the website was made with AI as a placeholder. Anyone who
-> knows how is free, and encouraged, to replace it: the launcher is in `launcher/ui/`, the website in `site/`.
+> **Wanted: a designer.** All of Open Catbox's creative assets are AI generated, as placeholders: the logo and icons,
+> and the look of the launcher and the website. Anyone who wishes to replace them is encouraged and welcome to: the
+> icons are in `launcher/icons/` (from `launcher/icon.png`), the launcher in `launcher/ui/`, the website in `site/`.
 
 <details>
 <summary><b>🗝️ Inside the mansion: the code</b></summary>
