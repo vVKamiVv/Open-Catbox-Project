@@ -6,6 +6,7 @@
   "inputs": [
     {
       "id": "game",
+      "check": { "ids": ["01006A300BA2C000", "01006A300BA2C800"] },
       "label": "Your Umineko no Naku Koro ni Saku game (.nsp, .xci or .nup)",
       "help": "Dumped from your own Switch (title ID 01006A300BA2C000).",
       "formats": [

@@ -504,7 +504,11 @@ screenshots in `{data}/screenshots`.
   only for Japanese) and the player's `prod.keys` (`prod`) and `title.keys` (`title`, optional: needed only for an
   NSP with a personalised ticket, which setup's error says). The formats' `requires` show the other rows only when
   needed: a `.nup` asks for nothing more (it holds its own update, if any), an XCI for the update and `prod.keys`,
-  an NSP for those and `title.keys`, and an update NSP for `title.keys`.
+  an NSP for those and `title.keys`, and an update NSP for `title.keys`. The game input's `check.ids` lists the
+  game's title ID and the update's (`01006A300BA2C000`, `01006A300BA2C800`): RecompLauncher refuses another game's
+  copy when it picks it, and shows the game as a Verified Copy. It reads the ID from an NSP's ticket, and from the
+  `[0100…]` in an XCI's or `.nup`'s file name; a file with no ID in its name is taken. The update's ID is there for a
+  merged NSP whose update ticket comes first.
 - `prepare`: the setup step above. It is done when `{data}/data/data.rom` is there, and `keeps_copy` says it can run
   again without the player's copy. Its two ticks are the translations: Catbox English (on by default) and Catbox X
   (off), which add `--translation=en` and `--translation=enx`.
@@ -538,8 +542,8 @@ inside:
 **Known limits.**
 
 - XCI is tested only on built test files: no real XCI of the game was at hand.
-- No verified-dump checksums: `dumps` (the CRC32s of known good copies, for RecompLauncher's verified badge) is left
-  out, as none has been verified.
+- No verified-dump checksums: `dumps` (the CRC32s of known good copies) is left out, as none has been verified. The
+  verified badge comes from `check.ids` instead.
 - The Mac zip's app is ad hoc signed only, like the `.dmg`'s.
 - Linux and macOS are not yet tested under RecompLauncher itself.
 - The key inputs are `.keys` file inputs of role `key`, RecompLauncher's rule since 0.95 Beta 1. RecompLauncher 0.90
@@ -550,6 +554,15 @@ inside:
   written to `settings.json`, Play with English and Japanese, Stop closing the game within a second, and the save
   backup holding the save. Achievements were not: RecompLauncher opens `RL_SESSION` only for a signed-in account, for
   a listed game with an achievement list.
+- The title ID check was tried in RecompLauncher 0.95 Beta 1's final tagged build (`7fdecf5`): an XCI named with
+  another game's ID is refused ("That's a different game's disc image"), one named without an ID or with ours is
+  taken, both NSPs are taken, and setup, Play and Stop work as before. Not tried with a real XCI.
+- A real `.nup` was tried in the same build: the base game and the 1.0.3 update unpacked from the NSPs and packed
+  with the [NUP tool](https://github.com/a55uka/nup) (`nup pack`, commit `a4840f0`). RecompLauncher takes it under its
+  own name and renamed, asks for no update or keys with it, and setup gives `data.rom` and the 1.0.3 `patch.rom` with
+  their known SHA-256; English and Japanese play. hactool 1.4.0 unpacks the update's RomFS wrongly (`--basenca`: the
+  same sizes, other bytes), so a `.nup` packed from its output holds a bad `patch.rom`; setup then says "The update's
+  patch.rom is not the known 1.0.3 one" and goes on.
 
 ## Design
 
