@@ -553,7 +553,9 @@ inside:
 
 ## Design
 
-The launcher's look (the night sea, the moon, the butterflies, the layout) was made with AI as a working
-placeholder. Designers are very welcome to replace it: everything lives in `launcher/ui/` (`index.html`,
-`style.css` with the colours and fonts as CSS variables at the top, `app.js`, and `sky.js`, the canvas script for
-the sky).
+All of Open Catbox's creative assets are AI generated, as placeholders: the launcher's look (the night sea, the
+moon, the butterflies, the layout), the website's, and the logo and icons. Anyone who wishes to replace them is
+encouraged and welcome to. The launcher lives in `launcher/ui/` (`index.html`, `style.css` with the colours and fonts
+as CSS variables at the top, `app.js`, and `sky.js`, the canvas script for the sky). The icons are made from one
+1024-pixel picture, `launcher/icon.png`; every system's sizes are in `launcher/icons/`, `ios/Assets.xcassets/` and
+`launcher/gen/android/app/src/main/res/mipmap-*`.

@@ -45,7 +45,7 @@ jobs:
           cp -r site/. _site/
           cp launcher/ui/sky.js _site/
           cp -r launcher/ui/fonts _site/fonts
-          cp launcher/icon.svg _site/favicon.svg
+          cp launcher/icons/128x128.png _site/favicon.png
           (cd examples && zip -r ../_site/example-mod.zip example-mod)
           cp -r target/doc _site/rustdoc
           echo "<meta http-equiv=refresh content=0;url=shin/index.html>" > _site/rustdoc/index.html

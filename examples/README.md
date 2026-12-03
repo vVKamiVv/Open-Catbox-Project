@@ -8,7 +8,7 @@ website offers it zipped as `example-mod.zip` (built by `.github/workflows/pages
 - `title/logo.png`: replaces the `logo` texture of `/title.txa`, the title screen's logo (1014×360, as the game's).
 - `text.tsv`: changes line 110, the second line of Episode 1.
 
-`title/logo.png` is drawn from `logo-wings.svg` (the launcher icon's wings) and the launcher's fonts with
+`title/logo.png` is drawn from `logo-wings.svg` (the first launcher icon's wings) and the launcher's fonts with
 ImageMagick 7, from this folder. The fonts ship as WOFF2, which ImageMagick can't read, so they are unpacked to TTF
 first (`pip install fonttools brotli`):
 

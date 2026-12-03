@@ -22,6 +22,9 @@ Thank you, all of you.
 
 - TruEKami
 
+All of Open Catbox's creative assets (the logo and icons, and the look of the launcher and the website) are AI
+generated, as placeholders. Anyone who wishes to replace them is encouraged and welcome to.
+
 ## The English translations
 
 The port is made to play either of two English translations of *Umineko: The Symphony of Catbox and Dreams*. Neither
