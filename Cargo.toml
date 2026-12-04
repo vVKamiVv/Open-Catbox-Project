@@ -78,7 +78,9 @@ wgpu = { git = "https://github.com/gfx-rs/wgpu.git", rev = "9aafe4c236dde0099568
 tracy-client-sys = { git = "https://github.com/DCNick3/rust_tracy_client.git", rev = "a23b3d685ef1c5416e9cc466e3fa84dfb8dc5968" }
 
 [profile.release]
-debug = true
+# file:line backtraces, and a rebuild after a small change reuses the last build's work
+debug = "line-tables-only"
+incremental = true
 #lto = 'thin'
 
 # optimize deps
@@ -94,6 +96,7 @@ debug-assertions = true
 [profile.dist]
 inherits = "release"
 debug = false
+incremental = false
 lto = "thin"
 
 [workspace.lints.clippy]
