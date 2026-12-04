@@ -65,10 +65,9 @@ its contributors (zlib licence), built into the game.
 
 The port's own menu texts use [Gelasio](https://github.com/SorkinType/Gelasio) by Eben Sorkin and
 [Cinzel](https://github.com/NDISCOVER/Cinzel) by Natanael Gama (`shin/fonts`); the launcher and the website use Cinzel
-and [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) by Christian Thalmann (`launcher/ui/fonts`). The
-website also uses [Shippori Mincho B1](https://github.com/fontdasu/ShipporiMincho) by the Shippori Mincho Project Authors
-and [IBM Plex](https://github.com/IBM/plex) Sans and Mono by IBM (`site/fonts`, cut to the letters it uses). All are under
-the SIL Open Font License 1.1.
+and [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) by Christian Thalmann and
+[Shippori Mincho B1](https://github.com/fontdasu/ShipporiMincho) by the Shippori Mincho Project Authors, cut to the
+letters it uses (`launcher/ui/fonts`). All are under the SIL Open Font License 1.1.
 
 ## The game
 

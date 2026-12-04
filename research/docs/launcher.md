@@ -581,22 +581,27 @@ inside:
 The launcher lives in `launcher/ui/` (`index.html`, `style.css` with the colours and fonts as CSS variables at the top, `app.js`
 and `music.js`).
 
-The launcher is laid out like the game's main menu. The name, OpenCatbox, sits top left in Cinzel, "Open" in blue
-and "Catbox" in red. A dark maroon menu runs down the right in large serif rows (Cormorant Garamond), the open one on
-a red bar, and the open section is a navy box under the name. On small screens the menu becomes a strip across the
-top (Android above). Behind it all is the save's title picture, or a plain CSS sky before setup (Title picture
-above); up to v1.1.0 it was an animated night sky drawn on a canvas (`sky.js`, now removed).
+The launcher is maroon and gold over the save's title picture, or a plain CSS sky before setup (Title picture
+above); up to v1.1.0 it was an animated night sky drawn on a canvas (`sky.js`, now removed). A dark sidebar on the
+left holds the name, OpenCatbox in Cinzel ("Open" in blue, "Catbox" in red), the sections numbered 01 to 09 (the open
+one on a maroon bar with a gold edge), and at the bottom the version and Check for updates. Each section is a panel
+with a gold frame, its title under a small Roman-numeral line ("IV · The ledger"). Play shows the picture with
+うみねこのなく頃に咲 down the right (Shippori Mincho B1), the line "Without love, it cannot be seen." and a message window
+in which OpenCatbox says how far the chosen save is, beside a card with the language, the save and Play (Enter also
+plays). Music has the player on the left (a disc, the controls, the playlists) and the soundtrack on the right. Saves
+has the save file, its slots as cards, Back up now, Export, Import and the story progress on the left, and sending
+to another device (red Send, blue Receive) and the list of backups on the right. On small screens the sidebar becomes a strip across the top (Android above).
 
-The website (`site/`, `site/style.css`) is a night-blue gameboard (a faint checkerboard) with the OpenCatbox name
-in blue and red, headings in Shippori Mincho B1, text in IBM Plex Sans and labels in IBM Plex Mono (`site/fonts`, cut
-to the letters the site uses, with fontTools' subsetter). The homepage has the headline and the download button (for
-the visitor's system, with the latest version and its size, when the release has it), a screenshot under a title bar
-with the game's message window over it, a slanted red band of facts, the features as red truth and blue truth, three
-screenshots as "Case files", the launcher speaking in a message window, and Getting started as four "opening moves".
-Downloads, Modding and Credits share the header, the boxes with cut corners and the footer. The Changelog page
-(`changelog.html`) reads `CHANGELOG.md` and shows each release in its own box, newest first, without Unreleased;
-`changelog.html#v1.2.0` jumps to one. `.github/workflows/pages.yml` publishes the site with `CHANGELOG.md`, the
-launcher's fonts and icon.
+The website (`site/`, `site/style.css`) uses the same maroon and gold on a faint gold checkerboard, in Cinzel,
+Cormorant Garamond and Shippori Mincho B1 (the launcher's fonts, `launcher/ui/fonts`; Shippori is cut to the letters
+it uses, with fontTools' subsetter). The homepage has a link to the latest release's changes, the headline and the
+download button (for the visitor's system, with the latest version and its size, when the release has it), a
+screenshot in a gold frame with the game's message window over it, a slanted maroon band of facts, the features as
+red truth and blue truth, the launcher speaking in a message window, and Getting started as "The Epitaph" in four
+twilights. Downloads, Modding, Credits and Changelog share the header, the boxes with cut corners and the footer. The
+Changelog page (`changelog.html`) reads `CHANGELOG.md` and shows each release in its own box, newest first, without
+Unreleased; `changelog.html#v1.2.0` jumps to one. `.github/workflows/pages.yml` publishes the site with
+`CHANGELOG.md`, the launcher's fonts and icon.
 
 The icons are a blue O and a red C in Cinzel on dark maroon, drawn by `launcher/make-icons.py`
 (`python launcher/make-icons.py`, with Pillow and fontTools), which writes every system's sizes to `launcher/icons/`,

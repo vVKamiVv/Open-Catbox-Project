@@ -10,8 +10,9 @@ What changed in each release.
 ## v1.2.0 — 2026-12-03
 
 - **New icon:** a blue O and a red C, on every system and on the website.
-- **New launcher look:** laid out like the game's main menu, with the title picture your save has reached behind it.
-  Settings → Title picture picks any other one your save has reached. Music has its own page on every system.
+- **New launcher look:** maroon and gold with a sidebar, over the title picture your save has reached. Play says how
+  far your save is, and Enter plays. Settings → Title picture picks any other one your save has reached. Music has its
+  own page on every system.
 - **New website redesign**, with a Changelog page.
 
 ## v1.1.0 — 2026-12-02

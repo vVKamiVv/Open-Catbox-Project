@@ -147,7 +147,8 @@
 
   <!-- Main launcher -->
   <section id="main" class="screen" hidden>
-    <header class="topbar">
+    <!-- the menu down the left, numbered; the version and an update check at its foot -->
+    <aside class="sidebar">
       <div class="brand"><span class="open">Open</span><span class="catbox">Catbox</span></div>
       <nav class="nav" aria-label="Launcher sections">
         <button data-view="play" class="active">Play</button>
@@ -160,12 +161,25 @@
         <button data-view="history">Version history</button>
         <button data-view="about">About</button>
       </nav>
-    </header>
+      <div class="side-foot">
+        <p class="side-version"><span class="app-version"></span> · installed</p>
+        <button class="link" id="side-check-update">Check for updates</button>
+        <div id="side-update-msg" class="message" role="status"></div>
+      </div>
+    </aside>
 
+    <!-- Play: the title and a line about the save over the picture, the language, save and Play in a card -->
     <div class="view" id="view-play">
-      <div class="panel play-box">
-        <h2 class="display">Play</h2>
-        <p class="tagline">Without love, it cannot be seen.</p>
+      <p class="vertical" aria-hidden="true">うみねこのなく頃に咲</p>
+      <div class="play-story">
+        <p class="kicker">Umineko · The Symphony of Catbox and Dreams</p>
+        <h2 class="tagline">Without love,<br>it cannot be seen.</h2>
+        <div class="speech">
+          <p class="speaker">OpenCatbox</p>
+          <p class="speech-text"><span id="play-greeting">Shall we begin?</span> <span class="cursor" aria-hidden="true">▼</span></p>
+        </div>
+      </div>
+      <div class="panel play-card">
         <fieldset class="lang-picker" id="lang-picker">
           <legend>Language</legend>
         </fieldset>
@@ -178,15 +192,17 @@
           <button class="btn ghost small">Create</button>
           <button class="btn ghost small" type="button" data-cancel>Cancel</button>
         </form>
-        <button id="play" class="btn play">Play</button>
+        <button id="play" class="btn play"><span>▶ Play</span><span class="play-key" aria-hidden="true">Enter ↵</span></button>
         <div id="play-msg" class="message" role="status"></div>
       </div>
     </div>
 
-    <!-- The game's own music, read from its data on this computer -->
+    <!-- The game's own music, read from its data on this computer: the player left, the tracks right -->
     <div class="view" id="view-music" hidden>
       <aside class="panel playlist" id="playlist" aria-label="Music">
-        <h2 class="display">Music</h2>
+        <div class="player">
+        <div class="panel-head"><div><p class="kicker">II · The music box</p><h2 class="display">Music</h2></div></div>
+        <div class="disc" aria-hidden="true"><span>猫箱</span></div>
         <p class="now-title" id="now-title">Pick a track</p>
         <div class="seek">
           <span class="time" id="music-time">0:00</span>
@@ -224,17 +240,20 @@
           <button class="btn ghost small">Save</button>
           <button class="btn ghost small" type="button" id="playlist-cancel">Cancel</button>
         </form>
-        <input type="search" class="music-search" id="music-search" placeholder="Search" aria-label="Search the tracks">
-        <ol class="tracks" id="tracks"></ol>
-        <div class="add-menu" id="add-menu" hidden></div>
         <div id="music-msg" class="message" role="status"></div>
+        </div>
+        <div class="track-pane">
+          <input type="search" class="music-search" id="music-search" placeholder="Search the soundtrack" aria-label="Search the tracks">
+          <ol class="tracks" id="tracks"></ol>
+        </div>
+        <div class="add-menu" id="add-menu" hidden></div>
       </aside>
     </div>
 
     <div class="view" id="view-languages" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <h2 class="display">Languages</h2>
+          <div><p class="kicker">III · The tongues</p><h2 class="display">Languages</h2></div>
           <button id="check-updates" class="btn ghost">Check for updates</button>
         </div>
         <p class="note">Translations are downloaded from their authors.</p>
@@ -245,11 +264,14 @@
     <div class="view" id="view-saves" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <h2 class="display">Saves</h2>
+          <div><p class="kicker">IV · The ledger</p><h2 class="display">Saves</h2></div>
           <button class="btn ghost small folder-btn" id="saves-open">Show folder</button>
         </div>
 
+        <div class="ledger">
+        <div class="ledger-col">
         <section class="group">
+          <h3>Save file</h3>
           <div class="profile-row">
             <select id="saves-profile" class="profile-select" data-new-form="saves-new-form" aria-label="Save"></select>
             <button class="btn ghost small" id="profile-rename">Rename…</button>
@@ -280,14 +302,16 @@
           <p class="note" id="progress-note"></p>
           <div class="meters" id="progress-list"></div>
         </section>
+        </div>
 
+        <div class="ledger-col">
         <section class="group">
           <h3>Move to another device</h3>
           <p class="note">Send this save to the launcher on another computer or phone, or receive one from it. Both
             need to be on the same network, such as your home Wi-Fi.</p>
-          <div class="actions start">
-            <button class="btn ghost" id="send-save">Send…</button>
-            <button class="btn ghost" id="receive-save">Receive…</button>
+          <div class="transfer-buttons">
+            <button class="btn send" id="send-save"><small>Outgoing</small>Send…</button>
+            <button class="btn receive" id="receive-save"><small>Incoming</small>Receive…</button>
           </div>
           <div class="transfer-box" id="send-box" hidden>
             <p>On the other device, choose <b>Receive…</b> and enter <b class="code" id="send-code"></b></p>
@@ -309,13 +333,15 @@
             stay until you delete them.</p>
           <div class="cards" id="backup-list"></div>
         </section>
+        </div>
+        </div>
       </div>
     </div>
 
     <div class="view" id="view-screenshots" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <h2 class="display">Screenshots</h2>
+          <div><p class="kicker">V · The picture box</p><h2 class="display">Screenshots</h2></div>
           <button class="btn ghost small folder-btn" id="shots-open">Show folder</button>
         </div>
         <p class="note"><span class="pc-only">Press F12 in the game to take one.</span><span class="android-only">In the
@@ -339,7 +365,7 @@
     <div class="view" id="view-mods" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <h2 class="display">Mods</h2>
+          <div><p class="kicker">VI · The workshop</p><h2 class="display">Mods</h2></div>
           <button class="btn ghost small folder-btn" id="mods-open">Show folder</button>
         </div>
         <p class="note">Mods change the game's pictures, sounds and text. Where two change the same file, the higher one
@@ -355,7 +381,7 @@
 
     <div class="view" id="view-settings" hidden>
       <div class="panel scroll">
-        <h2 class="display">Settings</h2>
+        <div class="panel-head"><div><p class="kicker">VII · The study</p><h2 class="display">Settings</h2></div></div>
 
         <section class="group">
           <h3>Game data</h3>
@@ -445,7 +471,7 @@
     <div class="view" id="view-history" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <h2 class="display">Version history</h2>
+          <div><p class="kicker">VIII · The chronicle</p><h2 class="display">Version history</h2></div>
           <button class="btn ghost small" id="history-check-update">Check for updates</button>
         </div>
         <div id="history-update-msg" class="message" role="status"></div>
@@ -456,7 +482,7 @@
 
     <div class="view" id="view-about" hidden>
       <div class="panel scroll prose">
-        <h2 class="display">About</h2>
+        <div class="panel-head"><div><p class="kicker">IX · The authors</p><h2 class="display">About</h2></div></div>
         <p><strong>Open Catbox Project</strong> is a free PC port of
           <em>Umineko no Naku Koro ni Saku</em>, under the Mozilla Public License 2.0.
           <a href="https://github.com/vVKamiVv/Open-Catbox-Project">Source code</a></p>
@@ -472,8 +498,8 @@
         <p><em>Umineko no Naku Koro ni</em> was created by Ryukishi07 and 07th Expansion. The Switch release
           <em>Saku</em> is published by Entergram. <strong>You need to own the game.</strong></p>
         <h3>Also used</h3>
-        <p>Tauri · SDL3 · winit · Recomp Achievements · hactool and LibHac · the Cinzel and Cormorant Garamond
-          typefaces (SIL Open Font Licence).</p>
+        <p>Tauri · SDL3 · winit · Recomp Achievements · hactool and LibHac · the Cinzel, Cormorant Garamond and
+          Shippori Mincho B1 typefaces (SIL Open Font Licence).</p>
       </div>
     </div>
   </section>

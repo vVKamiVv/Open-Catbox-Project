@@ -96,7 +96,7 @@ function render() {
   $("#uninstall-saves").textContent = state.savedata.replace(/[\\/]SAVEDATA$/, "");
   $("#open-uninstall").hidden = !program.installed;
   // started by RecompLauncher, which installs every update itself
-  $("#check-app-update").hidden = $("#history-check-update").hidden = program.managed;
+  $("#check-app-update").hidden = $("#history-check-update").hidden = $("#side-check-update").hidden = program.managed;
   if (program.managed) say($("#app-update-msg"), "RecompLauncher keeps Open Catbox up to date.");
   // and keeps the game data in its own folder
   $("#move-data").hidden = $("#existing-use").hidden = program.managed;
@@ -385,6 +385,17 @@ async function loadProfiles() {
     select.value = profile() ?? "";
   }
   $("#profile-rename").hidden = $("#profile-delete").hidden = profile() === null;
+  renderGreeting();
+}
+
+// Play's line about the picked save, said in the game's message window
+function renderGreeting() {
+  const picked = profiles.find((p) => p.name === profile())?.summary;
+  const who = profile() === null ? "Your main save" : `"${profileName(profile())}"`;
+  const last = picked?.slots.map((s) => s.date).sort().pop();
+  $("#play-greeting").textContent = picked
+    ? `${who} is ${played(picked.play_seconds)} in${last ? `, last saved ${last}` : ""}. Shall we continue?`
+    : `${who} has not been started yet. Shall we begin?`;
 }
 
 async function pickProfile(name) {
@@ -570,7 +581,7 @@ async function loadSaves() {
   $("#save-slots").replaceChildren(...(saves.current?.slots ?? []).map((slot) => {
     const li = document.createElement("li");
     const b = document.createElement("b");
-    b.textContent = slot.number == null ? "Auto" : `${slot.number}.`;
+    b.textContent = slot.number == null ? "Auto" : `Slot ${slot.number}`;
     li.append(b, slot.date);
     return li;
   }));
@@ -831,7 +842,8 @@ async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
   }
 }
 
-for (const [button, msg] of [["#check-app-update", "#app-update-msg"], ["#history-check-update", "#history-update-msg"]]) {
+for (const [button, msg] of [["#check-app-update", "#app-update-msg"], ["#history-check-update", "#history-update-msg"],
+  ["#side-check-update", "#side-update-msg"]]) {
   $(button).addEventListener("click", async (e) => {
     e.target.disabled = true;
     await checkAppUpdate(true, $(msg));
@@ -920,8 +932,8 @@ $("#uninstall-start").addEventListener("click", async () => {
 
 // --- Version history ---
 
-// markdown emphasis and code marks, shown as plain text
-const plain = (note) => note.replace(/\*\*?|`/g, "");
+// markdown emphasis, code marks and links ([text](url) keeps the text), shown as plain text
+const plain = (note) => note.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*?|`/g, "");
 
 function renderHistory(history) {
   const list = $("#history-list");
@@ -1323,6 +1335,16 @@ $$(".nav button").forEach((btn) => btn.addEventListener("click", () => {
   if (btn.dataset.view === "screenshots") loadShots();
   if (btn.dataset.view === "mods") loadMods();
 }));
+
+// Enter on the Play page plays, unless a field, list or button has the key (the sidebar's buttons don't count: one
+// keeps the focus after it opens Play)
+document.addEventListener("keydown", (e) => {
+  // a held key's repeats would click again while the story check runs, before Play is disabled
+  if (e.key !== "Enter" || e.repeat || $("#main").hidden || $("#view-play").hidden) return;
+  if (e.target.closest("input, select, textarea, button, a") && !e.target.closest(".nav")) return;
+  e.preventDefault();
+  $("#play").click();
+});
 
 // links open in the browser, never inside the launcher window
 document.addEventListener("click", (e) => {
