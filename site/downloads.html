@@ -15,19 +15,21 @@
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div class="page">
-    <header class="wrap topbar">
+<body class="board">
+  <header class="topbar">
+    <div class="wrap">
       <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
       <nav class="nav" aria-label="Site">
         <a href="./">Home</a>
         <a href="downloads.html" aria-current="page">Downloads</a>
         <a href="modding.html">Modding</a>
         <a href="credits.html">Credits</a>
-        <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">Changelog</a>
+        <a href="changelog.html">Changelog</a>
         <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <a class="nav-download cut-small" href="downloads.html">Download</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
     <main>
       <section class="wrap hero short">
@@ -189,13 +191,14 @@
       </section>
     </main>
 
-    <footer class="wrap">
+    <footer>
+    <div class="wrap">
+      <p class="brand"><span class="open">Open</span><span class="catbox">Catbox</span></p>
       <p>Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
-        · <a href="credits.html">Credits</a></p>
-      <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
-        shin project or the translation teams.</p>
-    </footer>
-  </div>
+        · <a href="credits.html">Credits</a><br>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by
+        Entergram. Not affiliated with them, the shin project or the translation teams.</p>
+    </div>
+  </footer>
 
   <script>
     const ua = navigator.userAgent;

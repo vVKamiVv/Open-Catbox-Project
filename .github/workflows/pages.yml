@@ -1,4 +1,5 @@
-# GitHub Pages: the website (site/, with the launcher's fonts and icon, and the example mod zipped) at the root,
+# GitHub Pages: the website (site/, with the launcher's fonts and icon, CHANGELOG.md for its Changelog page, and the
+# example mod zipped) at the root,
 # and the rust docs under
 # rustdoc/
 
@@ -43,7 +44,8 @@ jobs:
         run: |
           mkdir _site
           cp -r site/. _site/
-          cp -r launcher/ui/fonts _site/fonts
+          cp -r launcher/ui/fonts/. _site/fonts/
+          cp CHANGELOG.md _site/CHANGELOG.md
           cp launcher/icons/128x128.png _site/favicon.png
           (cd examples && zip -r ../_site/example-mod.zip example-mod)
           cp -r target/doc _site/rustdoc
