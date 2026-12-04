@@ -2,11 +2,6 @@
 
 What changed in each release.
 
-## Unreleased
-
-- **RecompLauncher:** your copy of the game is checked when you pick it, so another game's file is refused, and
-  Open Catbox counts as a Verified Copy there.
-
 ## v1.2.0 — 2026-12-03
 
 - **New icon:** a blue O and a red C, on every system and on the website.
@@ -14,6 +9,8 @@ What changed in each release.
   far your save is, and Enter plays. Settings → Title picture picks any other one your save has reached. Music has its
   own page on every system.
 - **New website redesign**, with a Changelog page.
+- **RecompLauncher:** your copy of the game is checked when you pick it, so another game's file is refused, and
+  Open Catbox counts as a Verified Copy there.
 
 ## v1.1.0 — 2026-12-02
 
