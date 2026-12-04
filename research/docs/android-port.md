@@ -265,6 +265,15 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
   device under Vulkan, it writes `gl` there and the next start uses OpenGL ES (`choose_graphics` in
   `shin/src/android.rs`). The shaders needed one fix for OpenGL ES (the picture's Y flip, `android-fixes.md` §2).
 
+- **RecompLauncher (2026-12-04).** RecompLauncher's Android app (0.95 Beta 1) installs the APK and opens the app with
+  the extras `RECOMPLAUNCHER` = `1` and `RL_SESSION` = `tcp:<port>:<key>`. `MainActivity.kt` puts them in the
+  launcher's environment; the update notice is then off, as RecompLauncher updates the APK. On Play the launcher
+  writes the session to `rl-session.txt`, which the game reads once and removes, and the game connects over TCP to
+  127.0.0.1, sending the key first ([achievements.md](achievements.md)). Setup needs nothing more: RecompLauncher
+  offers the player's copies in Android's file picker. Tested in BlueStacks against a stand-in for RecompLauncher's
+  end of the channel; not yet tested with RecompLauncher itself, whose Android catalog (open to testers only for now)
+  does not list Open Catbox yet ([launcher.md](launcher.md), RecompLauncher).
+
 **To run it** (with the emulator, or a phone with USB debugging on):
 
 ```powershell

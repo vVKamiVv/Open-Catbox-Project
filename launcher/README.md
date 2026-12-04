@@ -116,7 +116,9 @@ It starts it with `RECOMPLAUNCHER=1` and `RECOMPLAUNCHER_DATA`, which becomes th
 uninstalling and moving the data folder out of it are then off. It uses two command lines without a window
 (`src/recomp.rs`): `--prepare --game=<NSP, XCI or .nup> [--update=<NSP>] [--prod-keys=<file>]
 [--title-keys=<file>] [--translation=en|enx]`, its setup step, which prints `progress` and `wrong-input` lines, and
-`--play [--lang=<id>] [--fullscreen]`, which starts the game as Play does and waits for it.
+`--play [--lang=<id>] [--fullscreen]`, which starts the game as Play does and waits for it. On Android it installs the
+APK and opens the app with `RECOMPLAUNCHER` and `RL_SESSION` as intent extras (`MainActivity.kt`); the update notice
+is then off.
 
 ## Releases
 
@@ -171,8 +173,8 @@ On Linux and macOS there is no portable home: the home is `OpenCatbox` in the us
 `shin` next to it, as with a Windows home in `%APPDATA%`. `shin` sits next to the launcher in the package.
 
 On Android the home is the app's external files folder (`Android/data/io.github.vvkamivv.opencatbox/files`), with
-`data/`, `saves/` and `logs/` as above, and `launch.txt` and `log-filter.txt`, which the game reads when it starts
-(`research/docs/launcher.md`, Android).
+`data/`, `saves/` and `logs/` as above, and `launch.txt`, `log-filter.txt` and (when RecompLauncher opened the app)
+`rl-session.txt`, which the game reads when it starts (`research/docs/launcher.md`, Android).
 
 On iOS the home is the app's Documents folder, which the Files app shows, laid out the same way
 (`research/docs/ios-port.md`).

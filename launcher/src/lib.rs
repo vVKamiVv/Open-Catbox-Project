@@ -507,12 +507,21 @@ fn log_filter(debug_logging: bool, normal: &str) -> String {
 
 /// Android: the game is an activity of this app; its command line goes in `launch.txt` (one argument a line) in the
 /// home, where it reads it, and the "Debug logging" setting's filter in `log-filter.txt` (none: its own, `info`). It
-/// writes its own log (`logs/shin.log` in the home).
+/// writes its own log (`logs/shin.log` in the home). When RecompLauncher opened the app, its achievements channel
+/// (`RL_SESSION`, from the intent: MainActivity.kt) goes in `rl-session.txt`, as the game's process is its own.
 #[cfg(target_os = "android")]
 fn start_game(_data: &Path, args: &[OsString], debug_logging: bool, _tied: bool) -> Result<u32, String> {
     let home = &home::get().dir;
     let lines: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     fs::write(home.join("launch.txt"), lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+    let session = home.join("rl-session.txt");
+    // not `managed`: that is fixed at the first start, and RecompLauncher may open the app after a normal one
+    match std::env::var("RL_SESSION").ok().filter(|s| !s.is_empty()) {
+        Some(s) => fs::write(&session, s).map_err(|e| e.to_string())?,
+        None => {
+            let _ = fs::remove_file(&session);
+        }
+    }
     let filter = home.join("log-filter.txt");
     if debug_logging {
         fs::write(&filter, log_filter(true, "info")).map_err(|e| e.to_string())?;

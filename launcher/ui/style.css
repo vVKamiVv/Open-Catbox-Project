@@ -238,7 +238,13 @@ option { background: var(--panel-solid); }
 .checks { display: grid; gap: 12px; margin: 8px 0 4px; }
 
 /* Play: the title and the message window bottom left, the card bottom right, the vertical title top right */
-#view-play { flex-wrap: wrap; align-items: flex-end; align-content: flex-end; justify-content: space-between; gap: 32px 24px; padding: 48px 96px 48px 48px; overflow-y: auto; }
+/* bottom-aligned; "safe" keeps the top reachable by scrolling when the window is too short (the plain value is for
+   older web views, which then cut it off as before). At 1280 wide the two fit with room for a scrollbar: without it,
+   one left from a smaller window kept them stacked */
+#view-play {
+  flex-wrap: wrap; align-items: flex-end; align-content: flex-end; align-content: safe flex-end;
+  justify-content: space-between; gap: 32px 24px; padding: 48px 80px 48px 48px; overflow-y: auto;
+}
 .vertical {
   position: absolute; top: 40px; right: 48px; margin: 0; writing-mode: vertical-rl;
   font: 800 26px/1 var(--font-jp); letter-spacing: 0.3em; color: var(--red); text-shadow: 0 2px 14px rgba(14, 6, 8, 0.7);
@@ -474,6 +480,11 @@ html.android:not(.ios) .folder-btn { display: none !important; }
 @media (max-width: 1100px) {
   #view-play { padding-right: var(--pad); }
   .vertical { display: none; }
+}
+/* stacked and not tall enough for both: the big line goes, and Play stays on screen while the rest scrolls */
+@media (max-width: 1279px) and (max-height: 900px) {
+  .play-story .kicker, .tagline { display: none; }
+  .play-card .play { position: sticky; bottom: 0; z-index: 1; }
 }
 /* a small screen (a phone upright, or sideways with little height): the menu becomes a strip across the top that
    scrolls sideways, without the name and the foot, and the page takes the rest */

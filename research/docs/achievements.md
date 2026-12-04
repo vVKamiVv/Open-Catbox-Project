@@ -13,8 +13,8 @@ RecompLauncher's developer hub once the game is listed there; the proposal below
 
 RecompLauncher starts our launcher with `RL_SESSION` set, and the launcher starts `shin` with its own environment, so
 the game sees it too. `RL_SESSION` names a named pipe on Windows (`\\.\pipe\RecompLauncher-<session>`; a name
-without `\\.\pipe\` gets it in front, as in the SDK) and a Unix socket path on Linux and macOS. Without it every call
-is a no-op.
+without `\\.\pipe\` gets it in front, as in the SDK), a Unix socket path on Linux and macOS, and a TCP port on Android
+(below). Without it every call is a no-op.
 
 A thread of its own connects and writes, so a frame never waits: the game hands it lines through a queue. A failed
 connection (or a lost one) turns achievements off for the run; on Windows a busy pipe is tried again four times, a
@@ -35,8 +35,14 @@ counts the game's updates since start.
 The launcher sends `quiet` (it shows the toasts; the game has none) and `list` (an events list has no rules for the
 game to run). The game reads both and drops them, about once a second, so the pipe never fills.
 
-Not done: Android's channel (`tcp:<port>:<key>`, passed in the intent that opens the game, the key sent as the first
-line). A session starting with `tcp:` is ignored until RecompLauncher for Android starts the game. iOS has no
+**On Android** RecompLauncher's app (0.95 Beta 1) opens ours with the string extras `RECOMPLAUNCHER` = `1` and
+`RL_SESSION` = `tcp:<port>:<key>`, a TCP port on 127.0.0.1 and a key made for this start. `MainActivity.kt` puts both
+in the launcher's environment, as on PC. The game runs in a process of its own, so on Play the launcher writes the
+session to `rl-session.txt` in the home (`start_game` in `launcher/src/lib.rs`; a start without one removes the
+file). The game reads it once at start, removes it and sets `RL_SESSION` (`take_session` in `shin/src/android.rs`).
+It then connects to the port and sends the key as the first line, then the same JSON lines as above
+(`connect_tcp`). Tested against a stand-in for RecompLauncher's end of the channel in BlueStacks; not yet tested with
+RecompLauncher itself, which opens only games its Android catalog lists (Open Catbox is not listed yet). iOS has no
 RecompLauncher.
 
 ## Where each message comes from

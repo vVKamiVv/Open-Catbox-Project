@@ -9,6 +9,8 @@
 //!   saves/SAVEDATA, settings.json
 //!   log-filter.txt               the log filter, when the launcher's debug logging is on (else "info")
 //!   graphics.txt                 the wgpu backend to use (gl after Vulkan lost the device; see choose_graphics)
+//!   rl-session.txt               RecompLauncher's achievements channel for this start (`RL_SESSION`), when it opened
+//!                                the app; read once and removed
 //!   exports/                     gallery exports, until MediaStore moves them to Pictures, Music and Movies
 //!   logs/shin.log                this run's log (Android shows programs no console)
 //! ```
@@ -38,6 +40,7 @@ pub fn main(app: AndroidApp) {
     };
     crate::phone::init_logging(&files.join("logs"));
     choose_graphics(&files.join("graphics.txt"));
+    take_session(&files.join("rl-session.txt"));
 
     let args = crate::phone::args(&files);
     let cli = match Cli::try_parse_from(args) {
@@ -51,6 +54,20 @@ pub fn main(app: AndroidApp) {
     // the game's process (`:game`) is its own: ended here, the next Play starts a fresh one. Android would keep it
     // cached instead, and a second start in it cannot set up the log or winit's event loop again (a black window)
     std::process::exit(0);
+}
+
+/// RecompLauncher's achievements channel, which the launcher wrote for this start: as `RL_SESSION`, where
+/// `achievements::start` looks for it on every system. The key in it serves one start, so the file goes
+fn take_session(file: &Path) {
+    let Ok(session) = fs::read_to_string(file) else {
+        return;
+    };
+    let _ = fs::remove_file(file);
+    let session = session.trim();
+    if !session.is_empty() {
+        // SAFETY: before any other thread of the game starts, as with WGPU_BACKEND below
+        unsafe { std::env::set_var("RL_SESSION", session) };
+    }
 }
 
 /// The graphics backend: `graphics.txt` holds `gl` (OpenGL ES) or `vulkan` when one is chosen; else wgpu picks,

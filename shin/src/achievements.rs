@@ -6,12 +6,11 @@
 //!
 //! The channel, version 1 of <https://github.com/elripalda/RecompAchievements> (Recomp Achievements License 1.0, see
 //! `third_party/recomp-achievements`): one JSON object a line both ways, over the named pipe
-//! `\\.\pipe\RecompLauncher-<session>` on Windows or the Unix socket at that path elsewhere. A thread of its own
-//! connects and writes, so the game never waits on it; a failed connection only turns it off. What the launcher sends
-//! (`quiet`, `list`) is read and dropped: the launcher shows the toasts, and events need no rules.
-//!
-//! shortcut: Android's `tcp:<port>:<key>` channel (the session in the intent that opens the game) is not handled;
-//! needed once RecompLauncher for Android starts the game.
+//! `\\.\pipe\RecompLauncher-<session>` on Windows or the Unix socket at that path elsewhere. On Android the game is an
+//! app of its own, and the session is `tcp:<port>:<key>`: a TCP port on 127.0.0.1, which takes the key as the first
+//! line (the launcher gets it from the intent RecompLauncher opens the app with, see `launcher/src/lib.rs`). A thread
+//! of its own connects and writes, so the game never waits on it; a failed connection only turns it off. What the
+//! launcher sends (`quiet`, `list`) is read and dropped: the launcher shows the toasts, and events need no rules.
 
 use std::{
     collections::HashSet,
@@ -124,10 +123,6 @@ fn with(f: impl FnOnce(&mut Channel)) {
 /// The channel to `session`, with `hello` queued first; `None` without one
 fn open(session: Option<OsString>) -> Option<Channel> {
     let session = session?.into_string().ok().filter(|s| !s.is_empty())?;
-    if session.starts_with("tcp:") {
-        debug!("RecompLauncher's Android channel is not supported");
-        return None;
-    }
     let (tx, rx) = mpsc::channel();
     let channel = Channel {
         tx,
@@ -138,15 +133,62 @@ fn open(session: Option<OsString>) -> Option<Channel> {
     channel.send(hello());
     std::thread::Builder::new()
         .name("achievements".into())
-        .spawn(move || match connect(&session) {
-            Ok(conn) => {
-                info!("Connected to RecompLauncher");
-                run(conn, rx);
-            }
-            Err(e) => info!("RecompLauncher is not reachable: {e}"),
+        .spawn(move || match session.strip_prefix("tcp:") {
+            Some(tcp) => talk(connect_tcp(tcp), rx),
+            None => talk(connect(&session), rx),
         })
         .ok()?;
     Some(channel)
+}
+
+fn talk(conn: io::Result<impl Conn>, rx: mpsc::Receiver<String>) {
+    match conn {
+        Ok(conn) => {
+            info!("Connected to RecompLauncher");
+            run(conn, rx);
+        }
+        Err(e) => info!("RecompLauncher is not reachable: {e}"),
+    }
+}
+
+/// Android's channel, `<port>:<key>`: the key goes first, made for this one start
+fn connect_tcp(session: &str) -> io::Result<std::net::TcpStream> {
+    let (port, key) = session
+        .split_once(':')
+        .and_then(|(port, key)| Some((port.parse::<u16>().ok()?, key)))
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not tcp:<port>:<key>"))?;
+    let mut stream = std::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, port))?;
+    stream.write_all(format!("{key}\n").as_bytes())?;
+    stream.set_read_timeout(Some(Duration::from_millis(1)))?;
+    Ok(stream)
+}
+
+impl Conn for std::net::TcpStream {
+    fn drain(&mut self) -> io::Result<()> {
+        drain_waiting(self)
+    }
+}
+
+/// Reads what is waiting on a stream with a short read timeout, until nothing is; an end means the launcher left
+fn drain_waiting(stream: &mut impl Read) -> io::Result<()> {
+    let mut buf = [0; 4096];
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+            Ok(_) => {}
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                        | io::ErrorKind::Interrupted
+                ) =>
+            {
+                return Ok(());
+            }
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 fn hello() -> Value {
@@ -247,24 +289,7 @@ fn connect(session: &str) -> io::Result<std::os::unix::net::UnixStream> {
 #[cfg(unix)]
 impl Conn for std::os::unix::net::UnixStream {
     fn drain(&mut self) -> io::Result<()> {
-        let mut buf = [0; 4096];
-        loop {
-            match self.read(&mut buf) {
-                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
-                Ok(_) => {}
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::WouldBlock
-                            | io::ErrorKind::TimedOut
-                            | io::ErrorKind::Interrupted
-                    ) =>
-                {
-                    return Ok(());
-                }
-                Err(e) => return Err(e),
-            }
-        }
+        drain_waiting(self)
     }
 }
 
@@ -355,6 +380,33 @@ mod tests {
             (next["t"].as_str(), next["reason"].as_str()),
             (Some("casual"), Some("mods"))
         );
+    }
+
+    #[test]
+    fn talks_over_tcp_with_the_key_first() {
+        let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut c = open(Some(format!("tcp:{port}:k3y-for-this-start").into())).unwrap();
+        c.event("trophy_30");
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut key = [0; 19];
+        stream.read_exact(&mut key).unwrap();
+        assert_eq!(&key, b"k3y-for-this-start\n");
+        let launcher = std::thread::spawn(move || talk_to_launcher(stream));
+        std::thread::sleep(Duration::from_millis(1500));
+        c.send(json!({ "t": "casual", "reason": "mods" }));
+        launcher.join().unwrap();
+    }
+
+    #[test]
+    fn a_malformed_tcp_session_does_not_connect() {
+        for bad in ["", "port:key", "70000:key", "1234"] {
+            assert_eq!(
+                connect_tcp(bad).unwrap_err().kind(),
+                io::ErrorKind::InvalidInput,
+                "{bad:?}"
+            );
+        }
     }
 
     #[cfg(unix)]
