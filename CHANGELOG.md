@@ -2,10 +2,10 @@
 
 What changed in each release.
 
-## Unreleased
+## v1.2.1 — 2026-12-04
 
 - **RecompLauncher on Android:** opened from RecompLauncher's Android app, Open Catbox reports your achievements to
-  it, and RecompLauncher keeps the app up to date. It shows up there once RecompLauncher lists it.
+  it, and RecompLauncher keeps the app up to date.
 - **Play page:** fits short windows. The page scrolls up to the top, and Play stays on screen.
 - **Launcher:** could sometimes open with no saves and no title picture. It now always loads them.
 
