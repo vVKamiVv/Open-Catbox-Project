@@ -11,6 +11,7 @@ use crate::{crc32, format::save::index_set::IndexSet};
 pub mod index_set;
 mod obfuscation;
 pub mod route;
+pub mod title;
 
 const GAME_KEY: u32 = SaveData::obfuscation_key_from_seed("うみねこのなく頃に咲");
 

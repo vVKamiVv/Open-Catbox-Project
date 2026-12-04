@@ -7,8 +7,8 @@ What changed in each release.
 - **RecompLauncher:** your copy of the game is checked when you pick it, so another game's file is refused, and
   Open Catbox counts as a Verified Copy there.
 - **New icon:** a blue O and a red C, on every system and on the website.
-- **Launcher look:** pages are only as tall as what they hold, the glass behind the text is darker, and each page's
-  title and sections are ruled off in gold. On a phone, headings and button rows no longer run off the side.
+- **New launcher look:** laid out like the game's main menu, with the title picture your save has reached behind it.
+  Settings → Title picture picks any other one your save has reached. Music has its own page on every system.
 
 ## v1.1.0 — 2026-12-02
 

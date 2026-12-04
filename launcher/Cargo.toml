@@ -38,6 +38,8 @@ xts-mode = "0.5"
 zstd = "0.13"
 # the game's own formats, for the music player (read from the player's game data)
 shin-core = { path = "../shin-core" }
+# the title pictures, decoded from the game data and sent to the page as JPEG (src/progress.rs)
+image = { workspace = true, features = ["jpeg"] }
 # the save manager's backup names and dates
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 

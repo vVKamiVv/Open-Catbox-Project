@@ -4757,6 +4757,7 @@ dependencies = [
  "chrono",
  "ctr",
  "fs4",
+ "image",
  "jni 0.21.1",
  "ndk-context",
  "serde",

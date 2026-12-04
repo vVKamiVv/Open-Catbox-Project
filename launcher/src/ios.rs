@@ -199,6 +199,12 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
         "move_data_dir" => json(now(move_data_dir(app, arg(a, "target")?))?),
         "saves_state" => json(saves_state(arg(a, "profile")?)?),
         "save_progress" => json(now(save_progress(arg(a, "profile")?, arg(a, "lang")?))?),
+        "save_title" => json(save_title(arg(a, "profile")?)?),
+        "title_picture" => bytes(now(title_picture(
+            arg(a, "lang")?,
+            arg(a, "row")?,
+            arg(a, "width")?,
+        ))?),
         "send_save" => json(send_save(arg(a, "profile")?)?),
         "send_status" => json(send_status()),
         "stop_send" => json(stop_send()),

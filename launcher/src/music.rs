@@ -91,7 +91,7 @@ impl Settings {
 }
 
 /// The language's patch first (its script and anything it replaces), then the game's own data
-fn roms(data: &Path, lang: &str) -> Vec<RomReader<StatelessFile>> {
+pub(crate) fn roms(data: &Path, lang: &str) -> Vec<RomReader<StatelessFile>> {
     let patch = data.join("languages").join(lang).join("patch.rom");
     [patch, data.join("data.rom")]
         .iter()
@@ -102,7 +102,7 @@ fn roms(data: &Path, lang: &str) -> Vec<RomReader<StatelessFile>> {
         .collect()
 }
 
-fn read(roms: &mut [RomReader<StatelessFile>], path: &str) -> Option<Vec<u8>> {
+pub(crate) fn read(roms: &mut [RomReader<StatelessFile>], path: &str) -> Option<Vec<u8>> {
     use std::io::Read;
     roms.iter_mut().find_map(|rom| {
         let file = rom.find_file(path).ok()?;

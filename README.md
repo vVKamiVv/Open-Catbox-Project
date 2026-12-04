@@ -60,7 +60,7 @@ of the game; no emulator needed.
 | 📱 **Touch** | On Android and iOS: buttons beside the picture for Save, Back, quick save and load and the rest, and pinch to zoom in the Picture Box and the Character Box. |
 | 💬 **Discord status** | Your profile shows the episode and chapter you are reading. Off in **Config → Advanced**. |
 | 🧩 **Mods** | Pictures, sprites, music, text and story changes, installed from the launcher's Mods tab ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)). |
-| 🚀 **A launcher** | Sets everything up, keeps itself up to date and plays the soundtrack from your game files. It backs up your saves, shows how far each has got, and moves a save to another computer or phone with a code. |
+| 🚀 **A launcher** | Sets everything up, keeps itself up to date and plays the soundtrack from your game files. It backs up your saves, shows how far each has got, and moves a save to another computer or phone with a code. Behind it is the title picture your save has reached. |
 
 ## 🍰 Preparing the tea party
 
@@ -185,8 +185,9 @@ Bottom.
 
 > [!NOTE]
 > **Designers welcome.** Open Catbox's look is plain on purpose: the name and the icons are Cinzel letters (drawn by
-> `launcher/make-icons.py`), and the launcher and the website use only colours and fonts. Anyone who wishes to make
-> them better is encouraged and welcome to: the launcher is in `launcher/ui/`, the website in `site/`.
+> `launcher/make-icons.py`), and the launcher and the website use only colours and fonts (behind the launcher, the
+> title picture from your own game data). Anyone who wishes to make them better is encouraged and welcome to: the
+> launcher is in `launcher/ui/`, the website in `site/`.
 
 <details>
 <summary><b>🗝️ Inside the mansion: the code</b></summary>
