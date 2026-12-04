@@ -16,17 +16,9 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <p class="notice"><strong>Wanted: a designer.</strong> All of Open Catbox's creative assets are AI generated, as
-    placeholders: the logo and icons, and the look of this website and the launcher. Anyone who wishes to replace them
-    is encouraged and welcome to
-    (<a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/launcher/icons">launcher/icons/</a>,
-    <a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/site">site/</a>,
-    <a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/launcher/ui">launcher/ui/</a>).</p>
-
   <div class="page">
     <header class="wrap topbar">
-      <a class="brand" href="./"><svg class="brand-mark" viewBox="180 190 664 620" aria-hidden="true"><path id="w" d="M520 470C560 330 700 200 850 210C930 216 900 330 840 400C790 460 660 500 530 500ZM528 510C640 520 760 570 770 680C778 760 690 790 630 730C580 680 545 600 522 530Z"/><use href="#w" transform="translate(1024 0) scale(-1 1)"/><ellipse cx="512" cy="520" rx="15" ry="118"/></svg>Open Catbox</a>
+      <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
       <nav class="nav" aria-label="Site">
         <a href="./">Home</a>
         <a href="downloads.html" aria-current="page">Downloads</a>
@@ -202,10 +194,11 @@
         · <a href="credits.html">Credits</a></p>
       <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
         shin project or the translation teams.</p>
+      <p>The look is plain on purpose. Designers are welcome to
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/site">make it better</a>.</p>
     </footer>
   </div>
 
-  <script src="sky.js"></script>
   <script>
     const ua = navigator.userAgent;
     // an iPad's Safari says it is a Mac; a Mac has no touch screen
