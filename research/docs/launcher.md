@@ -578,8 +578,7 @@ inside:
 
 ## Design
 
-The look is plain on purpose, and anyone who wishes to make it better is encouraged and welcome to. The launcher
-lives in `launcher/ui/` (`index.html`, `style.css` with the colours and fonts as CSS variables at the top, `app.js`
+The launcher lives in `launcher/ui/` (`index.html`, `style.css` with the colours and fonts as CSS variables at the top, `app.js`
 and `music.js`).
 
 The launcher is laid out like the game's main menu. The name, OpenCatbox, sits top left in Cinzel, "Open" in blue
@@ -591,8 +590,7 @@ above); up to v1.1.0 it was an animated night sky drawn on a canvas (`sky.js`, n
 The website (`site/`, `site/style.css`) has the same look: a maroon header with the OpenCatbox name; on the
 homepage, a sky band with a link to what is new in the latest release, a headline, the download button (for the
 visitor's system when the release has it) and a line saying the player needs their own copy of the game, then a
-framed screenshot, three sections of a screenshot and text, and Getting started. Each page's footer says the look is
-plain on purpose and that designers are welcome. `.github/workflows/pages.yml` publishes it with the launcher's fonts
+framed screenshot, three sections of a screenshot and text, and Getting started. `.github/workflows/pages.yml` publishes it with the launcher's fonts
 and icon.
 
 The icons are a blue O and a red C in Cinzel on dark maroon, drawn by `launcher/make-icons.py`

@@ -111,7 +111,7 @@ comments at the top of the named file.
 | Screenshots tab (`screenshots.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
 | iOS: the page without Tauri, its bridge and the AltStore sources (`ios.rs`, `ios_tauri.rs`, `ui/ios-bridge.js`, `.github/workflows/ios.yml`, v1.0.0) | ios-port.md; launcher.md (iOS); launcher/README.md; module docs | – | documented |
 | RecompLauncher: its home, the `--prepare` and `--play` command lines, `recomplauncher.json`, the portable release downloads (`recomp.rs`, after v1.0.2) | launcher.md (RecompLauncher); launcher/README.md; module doc | – | documented |
-| UI (`ui/`) and design, and the website's (`site/`) | launcher.md (Design); README ("Designers welcome") | documented | documented |
+| UI (`ui/`) and design, and the website's (`site/`) | launcher.md (Design) | documented | documented |
 
 ## Research tooling
 
