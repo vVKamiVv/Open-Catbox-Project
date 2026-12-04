@@ -1,13 +1,13 @@
 //! iOS: controllers through Apple's GameController framework, read once a frame. Apple names the face buttons by
 //! position (A at the bottom, B on the right, X on the left, Y on top), so they map through
 //! [`GamepadButton::from_position`] like any other pad's, with the same bottom-confirms setting. A controller's light
-//! bar (DualSense, DualShock 4) glows in the launcher's gold.
+//! bar (DualSense, DualShock 4) glows gold.
 
 use crate::inputs::PadButton as Button;
 use objc2::AllocAnyThread as _;
 use objc2_game_controller::{GCColor, GCController, GCControllerButtonInput, GCDevice as _};
 
-/// The launcher's `--gold` (`launcher/ui/style.css`)
+/// Gold, `#E2B65A`
 const GOLD: [f32; 3] = [
     0xe2 as f32 / 255.0,
     0xb6 as f32 / 255.0,

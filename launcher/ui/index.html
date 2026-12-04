@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="sky" aria-hidden="true"></canvas>
+  <!-- the save's title picture from the game data (app.js), or a plain sky before there is one -->
+  <div id="backdrop" aria-hidden="true"></div>
 
   <!-- Setup.exe, not installed yet: install the launcher itself -->
   <section id="install" class="screen" hidden>
@@ -147,10 +148,10 @@
   <!-- Main launcher -->
   <section id="main" class="screen" hidden>
     <header class="topbar">
-      <div class="brand"><svg class="brand-mark" viewBox="180 190 664 620" aria-hidden="true"><path id="w" d="M520 470C560 330 700 200 850 210C930 216 900 330 840 400C790 460 660 500 530 500ZM528 510C640 520 760 570 770 680C778 760 690 790 630 730C580 680 545 600 522 530Z"/><use href="#w" transform="translate(1024 0) scale(-1 1)"/><ellipse cx="512" cy="520" rx="15" ry="118"/></svg>Open Catbox</div>
+      <div class="brand"><span class="open">Open</span><span class="catbox">Catbox</span></div>
       <nav class="nav" aria-label="Launcher sections">
         <button data-view="play" class="active">Play</button>
-        <button data-view="music" class="android-only">Music</button>
+        <button data-view="music">Music</button>
         <button data-view="languages">Languages</button>
         <button data-view="saves">Saves</button>
         <button data-view="screenshots">Screenshots</button>
@@ -162,9 +163,8 @@
     </header>
 
     <div class="view" id="view-play">
-      <div class="hero">
-        <p class="kicker">Open Catbox Project</p>
-        <h1 class="title">Umineko<span>no Naku Koro ni</span>Saku</h1>
+      <div class="panel play-box">
+        <h2 class="display">Play</h2>
         <p class="tagline">Without love, it cannot be seen.</p>
         <fieldset class="lang-picker" id="lang-picker">
           <legend>Language</legend>
@@ -181,13 +181,12 @@
         <button id="play" class="btn play">Play</button>
         <div id="play-msg" class="message" role="status"></div>
       </div>
+    </div>
 
-      <!-- The game's own music, read from its data on this computer -->
+    <!-- The game's own music, read from its data on this computer -->
+    <div class="view" id="view-music" hidden>
       <aside class="panel playlist" id="playlist" aria-label="Music">
-        <div class="panel-head">
-          <h2 class="display">Music</h2>
-          <button class="btn ghost small" id="playlist-hide">Hide</button>
-        </div>
+        <h2 class="display">Music</h2>
         <p class="now-title" id="now-title">Pick a track</p>
         <div class="seek">
           <span class="time" id="music-time">0:00</span>
@@ -230,7 +229,6 @@
         <div class="add-menu" id="add-menu" hidden></div>
         <div id="music-msg" class="message" role="status"></div>
       </aside>
-      <button class="btn ghost small playlist-show" id="playlist-show" hidden>Music</button>
     </div>
 
     <div class="view" id="view-languages" hidden>
@@ -381,6 +379,12 @@
         </section>
 
         <section class="group">
+          <h3>Title picture</h3>
+          <p class="note" id="title-note"></p>
+          <div class="title-picks" id="title-picks"></div>
+        </section>
+
+        <section class="group">
           <h3>Music</h3>
           <div class="field">
             <label for="music-crossfade">Crossfade between tracks</label>
@@ -437,9 +441,6 @@
         <div id="settings-msg" class="message" role="status"></div>
       </div>
     </div>
-
-    <!-- phones: the music player (#playlist, moved here by app.js) has the screen to itself -->
-    <div class="view" id="view-music" hidden></div>
 
     <div class="view" id="view-history" hidden>
       <div class="panel scroll">
@@ -500,7 +501,6 @@
     </div>
   </aside>
 
-  <script src="sky.js"></script>
   <script src="app.js"></script>
   <script src="music.js"></script>
 </body>

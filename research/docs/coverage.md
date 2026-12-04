@@ -25,7 +25,7 @@ comments at the top of the named file.
 | HUD: scene and song titles, icons, notifications (`adv/hud.rs`) | audit/commands.md, audit/text.md; alignment-plan #7; module doc | documented | documented |
 | Menus: dialog, system menu, hidden window, config, save/load, thumbnails, jump dialog, backlog, chapter list (`adv/menu/`) | EI §15, §17.1; module docs | documented | documented |
 | Characters, Tips, manual (`adv/menu/chars.rs`, `tips.rs`, `manual.rs`) | EI §15, §17.1; module docs | documented | documented |
-| Title flow: opening movie, title, scenario select, bridge | EI §15; module docs | documented | documented |
+| Title flow: opening movie, title, scenario select, bridge; the title's background table, shared with the launcher (`shin-core` `format/save/title.rs`) | EI §15; module docs | documented | documented |
 | Galleries: Picture, Music, Movie, Character Box | EI §15, §17.1; module docs | documented | documented |
 | Gallery export (`export.rs`, port-only) | EI §19; `export.rs` module doc (its keys corrected) | partial | documented |
 | Layer tree and containers (`layer/`: root group, screen, page, planes) | [audit/layers.md](audit/layers.md); [architecture.md](architecture.md); `layer/mod.rs` module doc | partial | documented |
@@ -106,12 +106,12 @@ comments at the top of the named file.
 | Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables, script patches (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`, `script_text.rs`; v0.4.0) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
 | Linux and macOS: packages, home, updates (`install/other.rs`, `release-unix.yml`, v0.3.0) | launcher.md (Linux and macOS); [linux-macos-port.md](linux-macos-port.md); launcher/README.md | – | documented |
 | Android: one app with the game, picked files, home, the update notice after v0.5.0 (`android.rs`, `gen/android`, `android/build-apk.ps1`, `release-android.yml`, v0.5.0) | android-port.md (steps 5, 6); launcher.md (Android); launcher/README.md | – | documented |
-| Save progress for the Saves tab (`progress.rs`, v1.0.0) | launcher.md (Settings and logs, Progress); launcher/README.md; module doc | – | documented |
+| Save progress for the Saves tab (`progress.rs`, v1.0.0); the title picture behind the launcher (after v1.1.0) | launcher.md (Settings and logs: Progress, Title picture); launcher/README.md; module doc | – | documented |
 | Moving a save to another device (`transfer.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
 | Screenshots tab (`screenshots.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
 | iOS: the page without Tauri, its bridge and the AltStore sources (`ios.rs`, `ios_tauri.rs`, `ui/ios-bridge.js`, `.github/workflows/ios.yml`, v1.0.0) | ios-port.md; launcher.md (iOS); launcher/README.md; module docs | – | documented |
 | RecompLauncher: its home, the `--prepare` and `--play` command lines, `recomplauncher.json`, the portable release downloads (`recomp.rs`, after v1.0.2) | launcher.md (RecompLauncher); launcher/README.md; module doc | – | documented |
-| UI (`ui/`) and design | launcher.md (Design); README ("Designers welcome") | documented | documented |
+| UI (`ui/`) and design, and the website's (`site/`) | launcher.md (Design); README ("Designers welcome") | documented | documented |
 
 ## Research tooling
 

@@ -81,9 +81,8 @@ the launcher's Rust commands run without Tauri.
   button prompts' atlas and key names (`ui/prompts.rs`) are made again with the new device, and the deadlock check and
   task pools (`lib.rs`'s `prepare`) start once. winit on iOS has no window teardown, so a window is hidden before it is
   dropped.
-- **On phones** (Android too), the music player is its own tab, Music, instead of the panel beside Play: a phone's
-  screen is too small for both. `app.js` moves the panel into the tab; in landscape the player's controls and the
-  track list sit side by side.
+- **On phones**, as on every system, the music player is its own menu item, Music; on a wide enough screen (a phone
+  in landscape) the player's controls and the track list sit side by side.
 
 ### 3. Controllers
 
@@ -92,7 +91,7 @@ connected pad's extended gamepad profile is read once a frame and fused into the
 fills. Apple names the face buttons by position as SDL does, so they map through `GamepadButton::from_position` and the "confirm
 with the bottom button" setting applies as on other platforms. A pad pressed or pushed past halfway becomes the device
 the button prompts follow, its maker from `vendorName` and `productCategory`. A controller's light bar (DualSense,
-DualShock 4) is set to the launcher's gold.
+DualShock 4) is set to gold.
 
 ### Haptics
 
@@ -153,7 +152,7 @@ gives the icons' entries:
   rounds the corners); the dark one is the letters on nothing, as iOS draws its own dark background; the tinted one
   is that in grey.
 - **The launch screen** (`UILaunchScreen`): the OC letters (`LaunchLogo`, 200 points) on the launcher's background
-  (`LaunchBackground`, `--night-0`), so the page follows it without a flash.
+  (`LaunchBackground`, the menu maroon `#2C1A1B`), so the page follows it without a flash.
 
 All are drawn by `launcher/make-icons.py`: a blue O and a red C in Cinzel, on the dark maroon `#24181A` or on
 nothing.

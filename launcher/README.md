@@ -36,7 +36,8 @@ launcher/
     bktr.rs          update RomFS as a patch over the base: IndirectStorage + per-range CTR (AesCtrEx)
   src/langs.rs     translation downloads from the translators' GitHub releases
   src/saves.rs     the save manager: the save's slots, backups, restore/import/export, several saves (profiles)
-  src/progress.rs  a save's progress for the Saves tab: lines read per episode, stories finished, galleries filled
+  src/progress.rs  a save's progress for the Saves tab: lines read per episode, stories finished, galleries filled;
+                   the title picture the save has reached, as a JPEG for the page's backdrop
   src/transfer.rs  moving a save to another device on the same network, with a 6-digit code
   src/screenshots.rs
                    the game's screenshots, for the Screenshots tab
@@ -44,8 +45,8 @@ launcher/
   src/music.rs     the music player: the Music Box's tracks from the game data, as Ogg Opus for the page; its settings
                    (music.json)
   src/history.rs   the Version history tab: CHANGELOG.md embedded at build time, plus newer GitHub releases
-  ui/              index.html, style.css (design tokens at the top), app.js, music.js (the music player), sky.js
-                   (animated background), ios-bridge.js (iOS: stands in for window.__TAURI__)
+  ui/              index.html, style.css (design tokens at the top), app.js, music.js (the music player),
+                   ios-bridge.js (iOS: stands in for window.__TAURI__)
   ui/fonts/        Cinzel and Cormorant Garamond (SIL OFL, licence files next to them)
   make-icons.py    draws icons/, the iOS and Android icons and site/name.png from Cinzel
   capabilities/    what the window may call (dialogs, opening links, updater, exit)

@@ -197,8 +197,9 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
 ## Settings and logs
 
 - Settings are stored in `<home>\launcher.json`: the last language, fullscreen, debug logging, an optional `data_dir`
-  (absolute, or relative to the home), the picked save (`save_profile`), the mods' order and on/off (`mods`) and
-  `migrated_from` after the one-time move below.
+  (absolute, or relative to the home), the picked save (`save_profile`), the mods' order and on/off (`mods`), the
+  title picture picked in Settings (`title_picture`, none to follow the save) and `migrated_from` after the one-time
+  move below.
 - **Saves** (`src/saves.rs`): several saves can be kept, one picked on the Play screen (`save_profile` in
   launcher.json, none for the main one); **New save…** makes an empty one, with which the game starts from the
   beginning, and the Saves view renames or deletes the others. Each is its own `SAVEDATA`; the PC settings stay one
@@ -220,6 +221,17 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   from the scenario select's pictures) with how many of its pieces are finished, and the galleries with what is
   unlocked of what the Picture, Music and Movie Boxes list. A finished episode can show less than 100 %: the share
   counts every line, including branches one playthrough does not see. The pieces are cached per language.
+- **Title picture** (`src/progress.rs`, `ui/app.js`): behind the launcher is the title-screen picture the picked save
+  has reached, as on the game's title screen. The choice is shin-core's `format/save/title.rs` (`TITLE_BACKGROUNDS`,
+  `title_row` on `persist_data[0]`, `title_picture_path`), which the game's title screen uses too. `title_reached` (the
+  `save_title` command) gives the save's row, none when the save file does not exist yet (the page then shows the
+  first); `title_picture` (the command of the same name) reads `/title/bgNN.pic` from the picked language's `patch.rom`
+  or `data.rom` and returns it as a JPEG of the width asked (1920 px, 1280 on Android and iOS, 320 for the small ones in
+  Settings). Nothing of the game is in the launcher: before setup the backdrop is a plain sky drawn in CSS. **Settings →
+  Title picture** offers **Follow my save** and one small picture for each row up to the one the save has reached; the
+  pick is `title_picture` in launcher.json, and a pick past what the picked save has reached falls back to the save's
+  own. The picture is looked up again when the settings or the language change, after a save action (import, restore, a
+  received save) and when the window comes back to the front; each decoded picture is kept for the session.
 - **Moving a save to another device** (`src/transfer.rs`): **Send…** offers the picked save on the local network
   with a 6-digit code, for five minutes, until it is fetched, or until five wrong codes; **Receive…** on the other
   device fetches it with the code. The receiver finds the sender with a UDP broadcast on port 47913
@@ -255,19 +267,18 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
 
 ## Music
 
-The Play view has a playlist on its right (it can be hidden; the choice and the volume are remembered in the
-page's local storage). On Android and iOS it is a tab of its own, **Music**, as a phone's screen is too small for
-both: `app.js` moves the panel (`#playlist`) into `#view-music`, and in landscape its controls and the track list sit
-side by side. The player lists the Music Box's tracks in its order, titled by the BGM table's display names, from
-the selected language's script (`/main.snr` in its `patch.rom`, else `data.rom`). Choosing one reads
-`/bgm/<name>.nxa` from the same archives and hands the page its Opus frames repackaged as Ogg Opus (not
-re-encoded; `shin_core::format::audio::to_ogg_opus`, shared with `sdu audio remux`), after 12 bytes with the loop
+The music player is a menu item of its own, **Music** (`#view-music`), on every system; up to v1.1.0 it sat beside Play
+on PC, with Hide and Show buttons. Its volume is remembered in the page's local storage. Where the page is at least 640
+px wide, its controls and the track list sit side by side. The player lists the Music Box's tracks in its order, titled
+by the BGM table's display names, from the selected language's script (`/main.snr` in its `patch.rom`, else `data.rom`).
+Choosing one reads `/bgm/<name>.nxa` from the same archives and hands the page its Opus frames repackaged as Ogg Opus
+(not re-encoded; `shin_core::format::audio::to_ogg_opus`, shared with `sdu audio remux`), after 12 bytes with the loop
 start, loop end (samples after the pre-skip, as the game seeks) and sample rate. The page decodes it with Web Audio.
 Phones let sound start only during a tap, so the player makes and resumes its audio output in the tap that picks a
-track, before the track has loaded (`wakeAudio`). On every system, if the player's clock has not moved 2 seconds
-after a track starts, it resumes the audio once more and says "The music didn't start (audio <state>). Pick the
-track again." On iOS the sound goes out through an `<audio>` element, so it plays on when the phone locks, and the
-lock screen shows the track ([ios-port.md](ios-port.md), Music in the background).
+track, before the track has loaded (`wakeAudio`). On every system, if the player's clock has not moved 2 seconds after a
+track starts, it resumes the audio once more and says "The music didn't start (audio <state>). Pick the track again." On
+iOS the sound goes out through an `<audio>` element, so it plays on when the phone locks, and the lock screen shows the
+track ([ios-port.md](ios-port.md), Music in the background).
 Nothing of the game is in the launcher: it all comes from the data set up on this computer.
 
 The player is apart from the rest of the launcher: its code is `ui/music.js` (the launcher's `app.js` only tells it
@@ -414,9 +425,10 @@ in its own process (`launcher/gen/android`, `GameActivity.kt`). How it was built
   one, keeping the data (`launcher/README.md`).
 - **Packages:** `OpenCatbox.apk`, built and signed by `.github/workflows/release-android.yml` once a release is
   published (`android/build-apk.ps1`).
-- **Held sideways:** below 500 px of height (a phone in landscape) the tab bar is lower and scrolls sideways without
-  the brand's name, the title is smaller without its kicker and tagline, and Play stays pinned at the bottom of the
-  scrolling column (`style.css`, `max-height: 500px`). iOS uses the same rules.
+- **Small screens:** below 760 px of width or 500 px of height, the menu becomes a strip across the top that scrolls
+  sideways, without the name, and the open section takes the rest of the screen. Held sideways (below 500 px of
+  height) the Play section drops its tagline and Play stays pinned at the bottom of the scrolling column
+  (`style.css`). iOS uses the same rules.
 
 ## iOS
 
@@ -567,8 +579,15 @@ inside:
 ## Design
 
 The look is plain on purpose, and anyone who wishes to make it better is encouraged and welcome to. The launcher
-lives in `launcher/ui/` (`index.html`, `style.css` with the colours and fonts as CSS variables at the top, `app.js`,
-and `sky.js`, the canvas script for the sky). The icons are a blue O and a red C in Cinzel on dark maroon, drawn by
-`launcher/make-icons.py` (`python launcher/make-icons.py`, with Pillow and fontTools), which writes every system's
-sizes to `launcher/icons/`, `ios/Assets.xcassets/` and `launcher/gen/android/app/src/main/res/mipmap-*`, and the
-README's name, `site/name.png`.
+lives in `launcher/ui/` (`index.html`, `style.css` with the colours and fonts as CSS variables at the top, `app.js`
+and `music.js`).
+
+The launcher is laid out like the game's main menu. The name, OpenCatbox, sits top left in Cinzel, "Open" in blue
+and "Catbox" in red. A dark maroon menu runs down the right in large serif rows (Cormorant Garamond), the open one on
+a red bar, and the open section is a navy box under the name. On small screens the menu becomes a strip across the
+top (Android above). Behind it all is the save's title picture, or a plain CSS sky before setup (Title picture
+above); up to v1.1.0 it was an animated night sky drawn on a canvas (`sky.js`, now removed).
+
+The icons are a blue O and a red C in Cinzel on dark maroon, drawn by `launcher/make-icons.py`
+(`python launcher/make-icons.py`, with Pillow and fontTools), which writes every system's sizes to `launcher/icons/`,
+`ios/Assets.xcassets/` and `launcher/gen/android/app/src/main/res/mipmap-*`, and the README's name, `site/name.png`.

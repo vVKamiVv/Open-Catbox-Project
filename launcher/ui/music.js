@@ -29,12 +29,6 @@ const shuffleOn = () => remembered.get("shuffle", "off") === "on";
 const playlists = () => musicSettings.playlists;
 const playlistNamed = (name) => playlists().find((p) => p.name === name);
 
-function showPlaylist(open) {
-  $("#playlist").hidden = !open;
-  $("#playlist-show").hidden = open;
-  remembered.set("playlist", open ? "open" : "closed");
-}
-
 // The track list in `lang` (its titles); what is playing goes on when the files are the same, as they are
 // between the game's languages
 async function loadTracks(lang) {
@@ -573,10 +567,6 @@ for (const [id, key, replan] of [
     else scheduleNext();
   });
 }
-$("#playlist-hide").addEventListener("click", () => showPlaylist(false));
-$("#playlist-show").addEventListener("click", () => showPlaylist(true));
-// on a phone the player is a tab of its own (app.js), always open
-showPlaylist(ANDROID || remembered.get("playlist", "open") === "open");
 // the settings, then the shown list (dropped if no playlist has that name)
 invoke("music_settings")
   .then((saved) => Object.assign(musicSettings, saved))

@@ -16,8 +16,6 @@ const ANDROID = /Android/i.test(navigator.userAgent) || IOS;
 if (IOS) document.documentElement.classList.add("ios");
 if (ANDROID) {
   document.documentElement.classList.add("android");
-  // a phone's screen is too small for the music player beside Play: it gets a tab of its own
-  document.getElementById("view-music").append(document.getElementById("playlist"));
   // an app, not a page: no long-press menu (text fields keep theirs)
   document.addEventListener("contextmenu", (e) => {
     if (!e.target.closest("input, textarea")) e.preventDefault();
@@ -53,7 +51,7 @@ const LANGS = [
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-let state = null; // until it arrives (and while moving in from %APPDATA%), no screen shows: only the sky
+let state = null; // until it arrives (and while moving in from %APPDATA%), no screen shows: only the backdrop
 let migrating = false;
 let showSetup = false;
 let showUninstall = false;
@@ -72,6 +70,7 @@ async function refresh() {
   state = await invoke("get_state");
   render();
   if (state.data_ready) loadProfiles();
+  loadTitle();
   openFiles(); // iOS: files opened before the game was set up
 }
 
@@ -131,6 +130,7 @@ function renderPicker() {
       state.settings.language = lang.id;
       invoke("save_settings", { settings: state.settings });
       renderPicker();
+      loadTitle();
     });
     picker.append(row);
   }
@@ -241,6 +241,76 @@ $("#check-updates").addEventListener("click", async (e) => {
   renderCards();
   renderPicker();
 });
+
+// --- The title picture behind the launcher ---
+// As on the game's title screen, the save's progress picks it; Settings can pick any the save has reached instead.
+// It comes from the game data (src/progress.rs); before setup, the backdrop is a plain sky.
+
+const TITLE_WIDTH = ANDROID ? 1280 : 1920;
+const titleUrls = new Map(); // "lang/row/width" -> promise of its object URL, so two asks share one decode
+let titleReached = null; // the save's row, 0 before the first save; null without game data
+let titleAsked = 0;
+
+function titleUrl(lang, row, width) {
+  const key = `${lang}/${row}/${width}`;
+  if (!titleUrls.has(key)) {
+    const url = invoke("title_picture", { lang, row, width }).then((bytes) => {
+      // the raw response arrives as an ArrayBuffer, a typed array or a plain array depending on the transport
+      const data = bytes instanceof ArrayBuffer || ArrayBuffer.isView(bytes) ? bytes : Uint8Array.from(bytes);
+      return URL.createObjectURL(new Blob([data], { type: "image/jpeg" }));
+    });
+    url.catch(() => titleUrls.delete(key)); // asked again next time
+    titleUrls.set(key, url);
+  }
+  return titleUrls.get(key);
+}
+
+async function loadTitle() {
+  const asked = ++titleAsked;
+  const lang = state?.data_ready ? selectedLanguage() : null;
+  let reached = null;
+  if (lang) reached = (await invoke("save_title", { profile: profile() }).catch(() => null)) ?? 0;
+  if (asked !== titleAsked) return;
+  titleReached = reached;
+  renderTitlePicks();
+  const picked = state.settings.title_picture;
+  const row = reached === null ? null : picked != null && picked <= reached ? picked : reached;
+  let url = "";
+  if (row !== null) url = await titleUrl(lang, row, TITLE_WIDTH).catch(() => "");
+  if (asked !== titleAsked) return;
+  $("#backdrop").style.backgroundImage = url ? `url("${url}")` : "";
+}
+
+// Settings: "Your save's" and every picture the save has reached, as small pictures
+function renderTitlePicks() {
+  const picks = $("#title-picks");
+  const lang = state.data_ready ? selectedLanguage() : null;
+  $("#title-note").textContent = titleReached === null
+    ? "Set up the game to choose the picture behind the launcher."
+    : "The picture behind the launcher. More appear as your save goes further in the story.";
+  if (titleReached === null) return picks.replaceChildren();
+  const picked = state.settings.title_picture;
+  const choose = (row) => {
+    state.settings.title_picture = row;
+    saveSettings();
+  };
+  const auto = document.createElement("button");
+  auto.className = `title-pick auto${picked == null || picked > titleReached ? " chosen" : ""}`;
+  auto.textContent = "Follow my save";
+  auto.addEventListener("click", () => choose(null));
+  const rows = Array.from({ length: titleReached + 1 }, (_, row) => {
+    const btn = document.createElement("button");
+    btn.className = `title-pick${picked === row ? " chosen" : ""}`;
+    btn.setAttribute("aria-label", `Title picture ${row + 1}`);
+    const img = document.createElement("img");
+    img.alt = "";
+    titleUrl(lang, row, 320).then((url) => (img.src = url), () => btn.remove());
+    btn.append(img);
+    btn.addEventListener("click", () => choose(row));
+    return btn;
+  });
+  picks.replaceChildren(auto, ...rows);
+}
 
 // --- Settings view ---
 
@@ -553,6 +623,7 @@ async function savesAction(action, done) {
   } catch (e) {
     say(msg, String(e), "error");
   }
+  loadTitle(); // an imported or restored save may be further on, or not as far
   await loadSaves();
 }
 
@@ -586,6 +657,7 @@ $("#saves-open").addEventListener("click", () =>
 window.addEventListener("focus", () => {
   if (!state?.data_ready) return;
   loadProfiles();
+  loadTitle();
   if (!$("#view-saves").hidden) loadSaves();
 });
 
@@ -1293,6 +1365,7 @@ invoke("get_state").then(async (first) => {
   if (first.migration && !first.program.uninstall) await moveIn();
   else render();
   if (state.data_ready) loadProfiles();
+  loadTitle();
   if (state.program.update_error) {
     $("#update-title").textContent = "The update did not finish";
     say($("#update-msg"), state.program.update_error, "error");

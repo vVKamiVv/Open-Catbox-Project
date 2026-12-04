@@ -976,8 +976,9 @@ has played, else the one before (`+0x2dbc[(+0x2dd0 > 1)]`); rollback goes to the
 (`+0x2db4`) once two lines have played. With v11 on, the + dialog shows a Japanese text the English patch does not
 translate (`0x710015eedb`).
 
-In the port: `app.rs` (scenes), `title_demo.rs`, `title.rs`, `scenario_select.rs`, `picture_box.rs`, `music_box.rs`,
-`movie_box.rs`, `adv/menu/` (dialog, system menu, hidden window, config, save menu, thumbnails, jump dialog, backlog
+In the port: `app.rs` (scenes), `title_demo.rs`, `title.rs` (its background table is shin-core's
+`format/save/title.rs`, which the launcher also uses to show the save's title picture), `scenario_select.rs`,
+`picture_box.rs`, `music_box.rs`, `movie_box.rs`, `adv/menu/` (dialog, system menu, hidden window, config, save menu, thumbnails, jump dialog, backlog
 and its chapter list, characters, tips, manual) and `ui/` (drawing and input helpers).
 
 **The backlog** (X, `0x71000a20b0`, `/logview.txa`): the LogBuilder replays the current chapter from its start through

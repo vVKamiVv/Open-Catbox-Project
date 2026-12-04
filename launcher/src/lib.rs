@@ -58,6 +58,9 @@ pub struct Settings {
     /// The `%APPDATA%\OpenCatbox` this portable home's settings, data and saves were brought in from (once).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub migrated_from: Option<PathBuf>,
+    /// The title picture picked in Settings (a row of shin-core's title table); the save's own when `None`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_picture: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -761,6 +764,22 @@ async fn save_progress(profile: Option<String>, lang: String) -> Result<Option<p
         .map_err(|e| e.to_string())?
 }
 
+/// The title picture's row the save has reached (see `progress::title_reached`); `None` when there is no save yet
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
+fn save_title(profile: Option<String>) -> Result<Option<usize>, String> {
+    progress::title_reached(&save_of(profile)?)
+}
+
+/// Title picture `row` as a JPEG `width` pixels wide, as raw bytes (see `progress::title_picture`).
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
+async fn title_picture(lang: String, row: usize, width: u32) -> Result<tauri::ipc::Response, String> {
+    let data = data_dir(&load_settings());
+    let bytes = tauri::async_runtime::spawn_blocking(move || progress::title_picture(&data, &lang, row, width))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 /// `None` when there was nothing new to back up
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 fn back_up_save(profile: Option<String>) -> Result<Option<String>, String> {
@@ -1087,6 +1106,8 @@ pub fn run() {
             move_data_dir,
             saves_state,
             save_progress,
+            save_title,
+            title_picture,
             send_save,
             send_status,
             stop_send,

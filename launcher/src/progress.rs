@@ -6,6 +6,9 @@
 //! before it. The save's read set is indexed by a line's message id - 1, as the game marks it (MSGSET). A piece's
 //! state is its persist slot (scenario + 1), as the scenario select reads it: 0 locked, 1 new, 2 available, 3 or more
 //! finished.
+//!
+//! The save's progress also picks the title picture, as on the game's title screen: the launcher shows that one, or
+//! any before it, which the save has also reached.
 
 use std::{
     path::{Path, PathBuf},
@@ -16,7 +19,12 @@ use std::{
 use serde::Serialize;
 use shin_core::{
     format::{
-        save::{index_set::IndexSet, SaveData},
+        picture::{read_picture, SimpleMergedPicture},
+        save::{
+            index_set::IndexSet,
+            title::{title_picture_path, title_row, TITLE_BACKGROUNDS},
+            SaveData,
+        },
         scenario::{instructions::Instruction, Scenario},
     },
     vm::command::CompiletimeCommand,
@@ -189,6 +197,39 @@ pub fn progress(savedata: &Path, data: &Path, lang: &str) -> Result<Option<Progr
     }))
 }
 
+/// The title picture's row the save at `savedata` has reached (shin-core's `title_row`); the rows up to it are
+/// unlocked. `None` when there is no save yet.
+pub fn title_reached(savedata: &Path) -> Result<Option<usize>, String> {
+    let Ok(bytes) = std::fs::read(savedata) else {
+        return Ok(None);
+    };
+    let save = SaveData::decode(&bytes).map_err(|_| "This save cannot be read.")?;
+    Ok(Some(title_row(save.persist_data.get(0))))
+}
+
+/// Title picture `row` (see shin-core's `TITLE_BACKGROUNDS`) from the game data, as a JPEG `width` pixels wide
+pub fn title_picture(data: &Path, lang: &str, row: usize, width: u32) -> Result<Vec<u8>, String> {
+    if row >= TITLE_BACKGROUNDS.len() || !(16..=1920).contains(&width) {
+        return Err("There is no such title picture.".into());
+    }
+    let path = title_picture_path(row);
+    let bytes = crate::music::read(&mut crate::music::roms(data, lang), &path)
+        .ok_or("The game data is not set up.")?;
+    let picture = read_picture::<SimpleMergedPicture>(&bytes, ())
+        .map_err(|e| format!("Cannot read {path}: {e}"))?;
+    let image = image::DynamicImage::ImageRgba8(picture.image);
+    let height = (u64::from(width) * u64::from(image.height()) / u64::from(image.width().max(1)))
+        .max(1) as u32;
+    let image = image
+        .resize_exact(width, height, image::imageops::FilterType::Triangle)
+        .to_rgb8();
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85)
+        .encode_image(&image)
+        .map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,5 +249,20 @@ mod tests {
                 && !script.music.is_empty()
                 && script.movies.len() == MOVIE_BOX
         );
+    }
+
+    /// Every title picture decodes to a JPEG of the width asked, with the game data as above
+    #[test]
+    #[ignore]
+    fn real_title_pictures_decode() {
+        let data = PathBuf::from(std::env::var("OPEN_CATBOX_DATA").unwrap());
+        let lang = std::env::var("OPEN_CATBOX_LANG").unwrap_or("en".into());
+        for row in 0..TITLE_BACKGROUNDS.len() {
+            let jpeg = title_picture(&data, &lang, row, 320).unwrap();
+            assert_eq!(&jpeg[..2], [0xff, 0xd8]);
+            let size = image::load_from_memory(&jpeg).unwrap();
+            assert_eq!((size.width(), size.height()), (320, 180), "row {row}");
+        }
+        assert!(title_picture(&data, &lang, TITLE_BACKGROUNDS.len(), 320).is_err());
     }
 }

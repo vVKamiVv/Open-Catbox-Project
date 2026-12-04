@@ -11,7 +11,10 @@ use enum_map::EnumMap;
 use shin_audio::AudioManager;
 use shin_core::{
     format::{
-        save::{GameDataEntry, SaveData},
+        save::{
+            GameDataEntry, SaveData,
+            title::{TITLE_BACKGROUNDS, title_picture_path, title_row},
+        },
         scenario::{info::BgmId, instruction_elements::FromNumber},
     },
     primitives::color::{FloatColor4, UnormColor},
@@ -83,44 +86,6 @@ const DESCRIPTIONS: [&str; 12] = [
     "text_bup",
     "exit",
 ];
-
-/// The background, BGM and its volume by progress (`0x7100187796`): `/title/bg%02d.pic`, the BGM id, volume %
-const BACKGROUNDS: [(u8, i32, f32); 14] = [
-    (1, 0, 75.0),
-    (2, 0, 75.0),
-    (3, 0, 75.0),
-    (4, 0, 75.0),
-    (6, 0, 75.0),
-    (7, 1, 75.0),
-    (8, 0, 75.0),
-    (9, 0, 75.0),
-    (10, 0, 75.0),
-    (11, 0, 75.0),
-    (13, 2, 100.0),
-    (14, 3, 100.0),
-    (15, 4, 100.0),
-    (16, 8, 100.0),
-];
-
-/// The background's row for a progress value (the ctor's ladder)
-fn background_index(progress: i32) -> usize {
-    match progress {
-        ..3 => 0,
-        ..6 => 1,
-        ..9 => 2,
-        ..12 => 3,
-        ..15 => 4,
-        ..18 => 5,
-        18 => 6,
-        ..21 => 7,
-        21 => 8,
-        ..24 => 9,
-        ..27 => 10,
-        ..29 => 11,
-        ..=30 => 12,
-        _ => 13,
-    }
-}
 
 /// The rows' colour ramp (`*0x7100228498`): dark brown to red
 const BROWN: FloatColor4 = FloatColor4::from_rgba(0.2157, 0.1059, 0.1059, 1.0);
@@ -301,8 +266,9 @@ impl Title {
     ) -> anyhow::Result<Self> {
         let textures = asset_server.load_sync::<NamedTextures>("/title.txa")?;
         let progress = global.persist_data.get(0).clamp(0, 255);
-        let (picture, bgm_id, volume) = BACKGROUNDS[background_index(progress)];
-        let picture_path = format!("/title/bg{picture:02}.pic");
+        let row = title_row(progress);
+        let (_, bgm_id, volume) = TITLE_BACKGROUNDS[row];
+        let picture_path = title_picture_path(row);
         let picture = asset_server.load_sync::<Picture>(&picture_path)?;
         let mut background = PictureLayer::new(picture, Some(picture_path));
 
@@ -1210,20 +1176,5 @@ impl SubMenu {
             }
         }
         event
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::background_index;
-
-    #[test]
-    fn progress_picks_the_background() {
-        assert_eq!(background_index(0), 0);
-        assert_eq!(background_index(17), 5);
-        assert_eq!(background_index(18), 6);
-        assert_eq!(background_index(21), 8);
-        assert_eq!(background_index(30), 12);
-        assert_eq!(background_index(31), 13);
     }
 }
