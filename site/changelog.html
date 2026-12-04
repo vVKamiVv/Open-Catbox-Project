@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changelog · Open Catbox Project</title>
+  <meta name="description" content="What changed in each release of Open Catbox.">
+  <meta property="og:title" content="Changelog · Open Catbox Project">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/changelog.html">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="board">
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
+      <nav class="nav" aria-label="Site">
+        <a href="./">Home</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="modding.html">Modding</a>
+        <a href="credits.html">Credits</a>
+        <a href="changelog.html" aria-current="page">Changelog</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <a class="nav-download cut-small" href="downloads.html">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap hero" style="max-width: 1080px">
+    <p class="kicker">Changelog</p>
+    <h1 class="display page-title">What changed</h1>
+    <p class="dim lead">Every release, newest first. The launcher shows the same list under Version history, and
+      <a href="downloads.html">Downloads</a> has every version.</p>
+    <div class="log" id="log">
+      <p class="dim">The changelog is also <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">on GitHub</a>.</p>
+    </div>
+  </main>
+
+  <footer style="margin-top: 72px">
+    <div class="wrap">
+      <p class="brand"><span class="open">Open</span><span class="catbox">Catbox</span></p>
+      <p>Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="credits.html">Credits</a><br>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by
+        Entergram. Not affiliated with them, the shin project or the translation teams.</p>
+    </div>
+  </footer>
+
+  <script>
+    // CHANGELOG.md (copied beside this page when the site is published) as one window per release. It uses only
+    // "## " releases, "### " subheadings, "- " lists nested by two spaces, paragraphs, **bold**, `code` and links.
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const inline = (s) => esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+
+    function render(md) {
+      const entries = [];
+      let entry = null, para = null, lists = [], item = null;
+      const close = () => { para = null; lists = []; item = null; };
+      for (const raw of md.split(/\r?\n/)) {
+        const line = raw.replace(/\s+$/, "");
+        if (line.startsWith("## ")) {
+          const [title, date] = line.slice(3).split(" — ");
+          entry = { title, date, html: [] };
+          entries.push(entry);
+          close();
+        } else if (!entry) {
+          continue; // the file's own title and intro
+        } else if (line.startsWith("### ")) {
+          close();
+          entry.html.push(`<h3>${inline(line.slice(4))}</h3>`);
+        } else if (line === "") {
+          close();
+        } else if (/^ *- /.test(line)) {
+          const depth = line.indexOf("-") >> 1;
+          para = null;
+          while (lists.length > depth + 1) lists.pop();
+          if (lists.length < depth + 1) {
+            const list = { items: [] };
+            if (lists.length) lists[lists.length - 1].items[lists[lists.length - 1].items.length - 1].children.push(list);
+            else entry.html.push(list);
+            lists.push(list);
+          }
+          item = { text: line.replace(/^ *- /, ""), children: [] };
+          lists[lists.length - 1].items.push(item);
+        } else if (item && /^ /.test(line)) {
+          item.text += " " + line.trim(); // a list item's next line
+        } else if (para) {
+          para.text += " " + line.trim();
+        } else {
+          lists = []; item = null;
+          para = { text: line.trim(), para: true };
+          entry.html.push(para);
+        }
+      }
+      const list = (l) => `<ul>${l.items.map((i) => `<li>${inline(i.text)}${i.children.map(list).join("")}</li>`).join("")}</ul>`;
+      const body = (parts) => parts.map((p) => (typeof p === "string" ? p : p.para ? `<p>${inline(p.text)}</p>` : list(p))).join("");
+      let first = true;
+      return entries
+        .filter((e) => e.title !== "Unreleased")
+        .map((e) => {
+          const released = /^v\d/.test(e.title);
+          const cls = ["release-entry", "cut", released && first ? "latest" : "", released ? "" : "upstream"].join(" ");
+          const badge = released && first ? ' <span class="tag">LATEST</span>' : "";
+          if (released) first = false;
+          const id = released ? ` id="${esc(e.title)}"` : "";
+          const date = e.date ? `<time datetime="${esc(e.date)}">${esc(e.date)}</time>` : "";
+          return `<article class="${cls}"${id}><div class="release-head"><h2>${inline(e.title)}</h2>${date}${badge}</div>${body(e.html)}</article>`;
+        })
+        .join("");
+    }
+
+    fetch("CHANGELOG.md")
+      .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+      .then((md) => {
+        document.getElementById("log").innerHTML = render(md);
+        // a link to one release (changelog.html#v1.2.0) lands on it once it is drawn
+        if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

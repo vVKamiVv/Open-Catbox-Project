@@ -587,11 +587,16 @@ a red bar, and the open section is a navy box under the name. On small screens t
 top (Android above). Behind it all is the save's title picture, or a plain CSS sky before setup (Title picture
 above); up to v1.1.0 it was an animated night sky drawn on a canvas (`sky.js`, now removed).
 
-The website (`site/`, `site/style.css`) has the same look: a maroon header with the OpenCatbox name; on the
-homepage, a sky band with a link to what is new in the latest release, a headline, the download button (for the
-visitor's system when the release has it) and a line saying the player needs their own copy of the game, then a
-framed screenshot, three sections of a screenshot and text, and Getting started. `.github/workflows/pages.yml` publishes it with the launcher's fonts
-and icon.
+The website (`site/`, `site/style.css`) is a night-blue gameboard (a faint checkerboard) with the OpenCatbox name
+in blue and red, headings in Shippori Mincho B1, text in IBM Plex Sans and labels in IBM Plex Mono (`site/fonts`, cut
+to the letters the site uses, with fontTools' subsetter). The homepage has the headline and the download button (for
+the visitor's system, with the latest version and its size, when the release has it), a screenshot under a title bar
+with the game's message window over it, a slanted red band of facts, the features as red truth and blue truth, three
+screenshots as "Case files", the launcher speaking in a message window, and Getting started as four "opening moves".
+Downloads, Modding and Credits share the header, the boxes with cut corners and the footer. The Changelog page
+(`changelog.html`) reads `CHANGELOG.md` and shows each release in its own box, newest first, without Unreleased;
+`changelog.html#v1.2.0` jumps to one. `.github/workflows/pages.yml` publishes the site with `CHANGELOG.md`, the
+launcher's fonts and icon.
 
 The icons are a blue O and a red C in Cinzel on dark maroon, drawn by `launcher/make-icons.py`
 (`python launcher/make-icons.py`, with Pillow and fontTools), which writes every system's sizes to `launcher/icons/`,
