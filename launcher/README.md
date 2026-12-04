@@ -47,7 +47,7 @@ launcher/
   ui/              index.html, style.css (design tokens at the top), app.js, music.js (the music player), sky.js
                    (animated background), ios-bridge.js (iOS: stands in for window.__TAURI__)
   ui/fonts/        Cinzel and Cormorant Garamond (SIL OFL, licence files next to them)
-  icon.png         source of icons/ and of the iOS and Android icons (1024x1024)
+  make-icons.py    draws icons/, the iOS and Android icons and site/name.png from Cinzel
   capabilities/    what the window may call (dialogs, opening links, updater, exit)
   scripts/         release.ps1 (builds and signs a release), make-latest-json.ps1 (the updater's latest.json)
   recomplauncher.json

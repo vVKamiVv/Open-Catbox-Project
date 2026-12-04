@@ -22,8 +22,8 @@ Thank you, all of you.
 
 - TruEKami
 
-All of Open Catbox's creative assets (the logo and icons, and the look of the launcher and the website) are AI
-generated, as placeholders. Anyone who wishes to replace them is encouraged and welcome to.
+Open Catbox's name and icons are set in Cinzel (by Natanael Gama, SIL OFL). Anyone who wishes to make a better
+look for the project is encouraged and welcome to.
 
 ## The English translations
 

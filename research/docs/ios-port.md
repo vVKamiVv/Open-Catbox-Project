@@ -150,14 +150,13 @@ its own lower cap (`App::display`); it goes back when Low Power Mode goes off.
 gives the icons' entries:
 
 - **AppIcon:** one 1024-pixel icon, with iOS 18's dark and tinted ones. The plain one is drawn edge to edge (iOS
-  rounds the corners); the dark one is the butterfly on nothing, as iOS draws its own dark background; the tinted one
+  rounds the corners); the dark one is the letters on nothing, as iOS draws its own dark background; the tinted one
   is that in grey.
-- **The launch screen** (`UILaunchScreen`): the butterfly (`LaunchLogo`, 200 points) on the launcher's background
+- **The launch screen** (`UILaunchScreen`): the OC letters (`LaunchLogo`, 200 points) on the launcher's background
   (`LaunchBackground`, `--night-0`), so the page follows it without a flash.
 
-All are made from `launcher/icon.png`: the plain icon is that picture; for the dark and tinted ones and the logo,
-the butterfly is lifted off its dark background (each pixel's opacity from how much brighter it is than the
-background), and the tinted one is that in grey.
+All are drawn by `launcher/make-icons.py`: a blue O and a red C in Cinzel, on the dark maroon `#24181A` or on
+nothing.
 
 ### 4. Releases
 
