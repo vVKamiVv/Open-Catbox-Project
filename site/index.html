@@ -27,7 +27,6 @@
         <a href="credits.html">Credits</a>
         <a href="changelog.html">Changelog</a>
         <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
-        <a class="nav-download cut-small" href="downloads.html">Download</a>
       </nav>
     </div>
   </header>
@@ -35,125 +34,131 @@
   <main>
     <section class="hero-board board">
       <p class="vertical" aria-hidden="true">うみねこのなく頃に咲</p>
-      <div class="wrap hero-grid">
-        <div class="hero-text">
-          <p class="kicker">Umineko: The Symphony of Catbox and Dreams</p>
-          <h1 class="headline">The witch's game, on <em>your own</em> screen.</h1>
-          <p class="lead">OpenCatbox plays the Switch release natively on PC, Android and iOS, in English or Japanese.
-            Free and open source.</p>
-          <div class="actions">
-            <a class="btn play" id="download" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">
-              <span class="btn-meta" id="release">Latest version</span>
-              <span class="btn-label" id="download-label">Download for Windows</span>
-            </a>
-            <a class="btn" href="downloads.html">Other systems →</a>
-          </div>
-          <p class="own"><span class="tag">RED</span><span><strong>You need your own copy of the game on
-            Switch.</strong> No game data is included. <a href="#start">How it works</a></span></p>
+      <div class="hero">
+        <a class="pill" id="pill" href="changelog.html">See what's new in the latest version →</a>
+        <p class="kicker">Umineko · The Symphony of Catbox and Dreams</p>
+        <h1 class="headline">The witch's game,<br>on your own screen.</h1>
+        <div class="gold-rule" aria-hidden="true"></div>
+        <p class="lead">OpenCatbox plays the Switch release natively on PC, Android and iOS, in English or Japanese.
+          Free and open source.</p>
+        <div class="actions">
+          <a class="btn play" id="download" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">Download for Windows</a>
+          <a class="btn" href="downloads.html">Other systems</a>
         </div>
+        <p class="release" id="release">For Windows, macOS, Linux, Android and iOS · Free and open source</p>
+        <p class="own"><strong>You need your own copy of the game on Switch.</strong> No game data is included.
+          <a href="#start">How it works</a></p>
+      </div>
 
-        <div class="hero-shot">
-          <div class="shot-bar"><span>EP.3 — THE TRUTH IN RED</span><span lang="ja">赤き真実</span></div>
-          <a class="shot" href="screenshots/ep3-beatrice-red-truth.webp" data-caption="Episode 3 · Beatrice speaks the truth in red">
-            <img src="screenshots/ep3-beatrice-red-truth.webp" width="1280" height="720" alt="Beatrice speaking the red truth in Episode 3: &quot;I have the power to speak the truth in red!!!&quot;">
-          </a>
-          <div class="window cut">
-            <p class="speaker">OPENCATBOX</p>
-            <p class="line">No emulator. No game data. Just your own copy, on whatever screen you like. <span class="cursor" aria-hidden="true">▼</span></p>
-          </div>
+      <div class="hero-shot">
+        <a class="gframe" href="screenshots/ep3-beatrice-red-truth.webp" data-caption="Episode 3 · Beatrice speaks the truth in red">
+          <img src="screenshots/ep3-beatrice-red-truth.webp" width="1280" height="720" alt="Beatrice speaking the red truth in Episode 3: &quot;I have the power to speak the truth in red!!!&quot;">
+        </a>
+        <div class="speech">
+          <p class="speaker">OpenCatbox</p>
+          <div class="window"><p>No emulator. No game data. Just your own copy, on whatever screen you like.
+            <span class="cursor" aria-hidden="true">▼</span></p></div>
         </div>
       </div>
     </section>
 
     <div class="band" aria-hidden="true">
-      NATIVE ON PC · ANDROID · iOS ✕ ENGLISH / <span>日本語</span> ✕ NO EMULATOR ✕ FREE &amp; OPEN SOURCE ✕ NATIVE ON PC ·
-      ANDROID · iOS ✕ ENGLISH / <span>日本語</span> ✕ NO EMULATOR ✕ FREE &amp; OPEN SOURCE ✕
+      WINDOWS · MACOS · LINUX · ANDROID · IOS &#160;✕&#160; ENGLISH / <span>日本語</span> &#160;✕&#160; NO EMULATOR &#160;✕&#160;
+      FREE &amp; OPEN SOURCE &#160;✕&#160; WINDOWS · MACOS · LINUX · ANDROID · IOS
     </div>
 
-    <section class="section">
-      <div class="wrap">
-        <p class="kicker">Features</p>
-        <h2 class="display" style="margin-top: 12px">Two kinds of truth.</h2>
-        <div class="truths">
-          <div class="truth red-truth cut">
-            <p class="kicker">Spoken in red — like the original</p>
+    <section class="wrap features">
+      <div class="feature">
+        <a class="gframe" href="screenshots/ep1-the-family.webp" data-caption="Episode 1 · Krauss, Eva and Natsuhi">
+          <img src="screenshots/ep1-the-family.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Krauss, Eva and Natsuhi in Episode 1">
+        </a>
+        <div>
+          <p class="numeral" aria-hidden="true">I</p>
+          <h2>Like the original</h2>
+          <p>Measured against the original, screen by screen.</p>
+          <div class="truth red-truth">
+            <p>SPOKEN IN RED</p>
             <ul>
               <li>Every command, effect and transition the original uses is supported.</li>
               <li>Timings and menus come from the game's own code.</li>
               <li>No emulator is needed.</li>
             </ul>
           </div>
-          <div class="truth blue-truth cut">
-            <p class="kicker">Spoken in blue — made for PC and phones</p>
+        </div>
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <p class="numeral" aria-hidden="true">II</p>
+          <h2>Made for PC and phones</h2>
+          <p>Any window size and refresh rate, with V-Sync and supersampling.</p>
+          <div class="truth blue-truth">
+            <p>SPOKEN IN BLUE</p>
             <ul>
-              <li>Any window size and refresh rate, with V-Sync and supersampling.</li>
-              <li>Keyboard, mouse and controller, all rebindable, with Xbox, PlayStation and Switch prompts.</li>
+              <li>Keyboard, mouse and controller, all rebindable.</li>
+              <li>Xbox, PlayStation and Switch button prompts.</li>
               <li>Touch buttons beside the picture on Android and iOS, and pinch to zoom in the galleries.</li>
             </ul>
           </div>
         </div>
+        <a class="gframe" href="screenshots/ep1-battler-and-jessica.webp" data-caption="Episode 1 · Battler and Jessica on the way to the mansion">
+          <img src="screenshots/ep1-battler-and-jessica.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Battler and Jessica on the path to the mansion in Episode 1">
+        </a>
       </div>
-    </section>
 
-    <section class="section-board board">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 class="display">Case files</h2>
-          <p class="kicker">Captured in OpenCatbox · 1920×1080 · Catbox English</p>
-        </div>
-        <div class="cases">
-          <a class="shot" href="screenshots/ep5-battler-red-truth.webp" data-caption="Episode 5 · Battler speaks the truth in red">
-            <img src="screenshots/ep5-battler-red-truth.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Battler speaking the red truth in Episode 5">
-            <span class="tag">EP.5 · RED TRUTH</span>
-          </a>
-          <div class="cases-side">
-            <a class="shot" href="screenshots/ep1-the-family.webp" data-caption="Episode 1 · Krauss, Eva and Natsuhi">
-              <img src="screenshots/ep1-the-family.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Krauss, Eva and Natsuhi in Episode 1">
-              <span class="tag blue">EP.1 · THE FAMILY</span>
-            </a>
-            <a class="shot" href="screenshots/ep1-battler-and-jessica.webp" data-caption="Episode 1 · Battler and Jessica on the way to the mansion">
-              <img src="screenshots/ep1-battler-and-jessica.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Battler and Jessica on the path to the mansion in Episode 1">
-              <span class="tag blue">EP.1 · TO THE MANSION</span>
-            </a>
+      <div class="feature">
+        <a class="gframe" href="screenshots/ep5-battler-red-truth.webp" data-caption="Episode 5 · Battler speaks the truth in red">
+          <img src="screenshots/ep5-battler-red-truth.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Battler speaking the red truth in Episode 5">
+        </a>
+        <div>
+          <p class="numeral" aria-hidden="true">III</p>
+          <h2>A launcher for the rest</h2>
+          <div class="speech">
+            <p class="speaker">Launcher</p>
+            <div class="window">
+              <p>“I set the game up from your dump, fetch the translations and keep myself up to date. Leave the rest
+                to me.” <span class="cursor" aria-hidden="true">▼</span></p>
+              <div class="chips-row">
+                <span>Save backups</span>
+                <span>Saves moved by code</span>
+                <span>Soundtrack player</span>
+                <a href="modding.html">Mod support</a>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="wrap" style="max-width: 1080px">
-        <p class="speech-tab">LAUNCHER</p>
-        <div class="speech cut">
-          <p class="line">"I set the game up from your dump, fetch the translations and keep myself up to date. Leave the
-            rest to me." <span class="cursor" aria-hidden="true">▼</span></p>
-          <div class="chips4">
-            <div><p class="num">01</p><p>Backs up your saves</p></div>
-            <div><p class="num">02</p><p>Moves a save to another device with a code</p></div>
-            <div><p class="num">03</p><p>Plays the soundtrack from your own files</p></div>
-            <div><p class="num">04</p><p><a href="modding.html">Adds mods</a></p></div>
+    <section class="epitaph board" id="start">
+      <div>
+        <p class="kicker">Getting started · Opening moves</p>
+        <h2 class="display">The Epitaph</h2>
+        <p class="riddle">Solve it in four twilights. No ten tons of gold, but the whole game is yours.</p>
+        <div class="epitaph-grid">
+          <div class="gframe">
+            <ol class="twilights">
+              <li><b>I</b><span><em>On the first twilight,</em> <a href="downloads.html">download</a> the launcher for your
+                system and open it.</span></li>
+              <li><b>II</b><span><em>On the second,</em> choose your game dump, and your <code>prod.keys</code> for an NSP
+                or XCI.</span></li>
+              <li><b>III</b><span><em>On the third,</em> choose a tongue: Catbox English by &amp;Olga, Catbox X by Foxdear
+                (up to Episode 7), or the original Japanese.</span></li>
+              <li><b>IV</b><span><em>On the fourth,</em> press <strong>Play</strong>, and the game begins.</span></li>
+            </ol>
+          </div>
+          <div class="needs cut">
+            <h3>You need</h3>
+            <ul>
+              <li>Windows 10 or 11, Linux, macOS 11+, Android 9+ or iOS 15+</li>
+              <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
+              <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
+              <li>For Japanese, the 1.0.3 update if your dump doesn't hold it</li>
+            </ul>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="section-board board" id="start">
-      <div class="wrap">
-        <p class="kicker">Getting started</p>
-        <h2 class="display" style="margin-top: 12px">Opening moves.</h2>
-        <ol class="moves">
-          <li><p class="num">01</p><p><a href="downloads.html">Download</a> the launcher for your system and open it.</p></li>
-          <li><p class="num">02</p><p>Pick your game dump, and your <code>prod.keys</code> for an NSP or XCI.</p></li>
-          <li><p class="num">03</p><p>Pick a language: Catbox English by &amp;Olga, Catbox X by Foxdear (up to Episode 7),
-            or the original Japanese.</p></li>
-          <li><p class="num">04</p><p>Press <strong>Play</strong>. Checkmate.</p></li>
-        </ol>
-        <div class="needs">
-          <div><p>SYSTEM</p><p>Windows 10 or 11 · Linux · macOS 11+ · Android 9+ · iOS 15+</p></div>
-          <div><p>GAME</p><p>NSP, XCI or <code>.nup</code>, dumped from your Switch</p></div>
-          <div><p>KEYS</p><p>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</p></div>
-          <div><p>JAPANESE</p><p>The 1.0.3 update, if your dump doesn't hold it</p></div>
-        </div>
-        <p class="note">The translations are downloaded from their authors and are not part of this project.</p>
+        <p class="note">Translations are downloaded from their authors and are not part of this project. Screenshots
+          taken in OpenCatbox at 1920×1080 with Catbox English.</p>
       </div>
     </section>
   </main>
@@ -166,10 +171,10 @@
 
   <footer>
     <div class="wrap">
-      <p class="brand"><span class="open">Open</span><span class="catbox">Catbox</span></p>
-      <p>Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
-        · <a href="credits.html">Credits</a><br>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by
-        Entergram. Not affiliated with them, the shin project or the translation teams.</p>
+      <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="credits.html">Credits</a></p>
+      <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
+        shin project or the translation teams.</p>
     </div>
   </footer>
 
@@ -177,7 +182,7 @@
     // screenshots open in a viewer on the page (without script, the link opens the image itself)
     const viewer = document.getElementById("viewer");
     if (viewer.showModal) {
-      document.querySelectorAll("a.shot").forEach((link) => link.addEventListener("click", (e) => {
+      document.querySelectorAll("a.gframe").forEach((link) => link.addEventListener("click", (e) => {
         e.preventDefault();
         viewer.querySelector("img").src = link.href;
         viewer.querySelector("img").alt = link.querySelector("img").alt;
@@ -199,25 +204,26 @@
     // an iPad's Safari says it is a Mac; a Mac has no touch screen
     const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     const button = document.getElementById("download");
-    const label = document.getElementById("download-label");
     // an IPA is installed through AltStore, not downloaded: the downloads page explains how
     if (os === "ios") {
       button.href = "downloads.html#ios";
-      label.textContent = "Download for iPhone and iPad";
+      button.textContent = "Download for iPhone and iPad";
     }
     fetch("https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/releases/latest")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((release) => {
-        const meta = document.getElementById("release");
-        meta.textContent = release.tag_name;
+        const pill = document.getElementById("pill");
+        pill.textContent = `${release.tag_name} is out. See what's new →`;
+        pill.href = `changelog.html#${release.tag_name}`;
         const has = (file) => release.assets.find((a) => a.name === file);
         const available = PACKAGES.filter((p) => has(p.file));
         const mine = available.find((p) => p.os === os) ?? available.find((p) => p.os === "windows");
         if (!mine || os === "ios") return;
         const asset = has(mine.file);
         button.href = asset.browser_download_url;
-        label.textContent = `Download for ${mine.label}`;
-        meta.textContent = `${release.tag_name} · ${Math.round(asset.size / 1048576)} MB`;
+        button.textContent = `Download for ${mine.label}`;
+        document.getElementById("release").textContent =
+          `${release.tag_name} · ${Math.round(asset.size / 1048576)} MB · Free and open source`;
       })
       .catch(() => {});
   </script>

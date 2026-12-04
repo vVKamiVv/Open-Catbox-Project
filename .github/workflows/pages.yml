@@ -44,6 +44,7 @@ jobs:
         run: |
           mkdir _site
           cp -r site/. _site/
+          mkdir _site/fonts
           cp -r launcher/ui/fonts/. _site/fonts/
           cp CHANGELOG.md _site/CHANGELOG.md
           cp launcher/icons/128x128.png _site/favicon.png

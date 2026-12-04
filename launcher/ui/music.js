@@ -496,9 +496,11 @@ function openAddMenu(anchor, file) {
   fresh.addEventListener("click", () => { openNameForm("new"); music.adding = file; });
   menu.replaceChildren(...items, fresh);
   menu.hidden = false;
-  const panel = $("#playlist").getBoundingClientRect();
+  const box = $("#playlist");
+  const panel = box.getBoundingClientRect();
   const at = anchor.getBoundingClientRect();
-  menu.style.top = `${at.bottom - panel.top + 2}px`;
+  // on a small screen the whole box scrolls, not the track list: the menu sits in its scrolled content
+  menu.style.top = `${at.bottom - panel.top + box.scrollTop + 2}px`;
   menu.style.right = `${panel.right - at.right}px`;
 }
 const closeAddMenu = () => { $("#add-menu").hidden = true; };
