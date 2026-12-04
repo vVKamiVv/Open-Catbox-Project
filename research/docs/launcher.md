@@ -418,11 +418,12 @@ in its own process (`launcher/gen/android`, `GameActivity.kt`). How it was built
   (`content_path`) opens through Android's ContentResolver; setup's dumps and keys, a mod's `.zip` and a save to
   import or export are read and written through the picker's descriptor (`open_picked`, `create_picked`).
 - **Play** writes the game's command line (the same as on PC) to `launch.txt` in the home, one argument a line, and
-  Debug logging's filter to `log-filter.txt`, then starts the game's activity, which reads both.
+  Debug logging's filter to `log-filter.txt`, then starts the game's activity, which reads both. Opened from
+  RecompLauncher, it also writes its achievements channel to `rl-session.txt` (RecompLauncher below).
 - **Hidden:** folders to show, move or pick, Fullscreen, the installer and Uninstall.
 - **Updates** (after v0.5.0): the launcher reads this project's releases at start and while it stays open; when one
   is newer, **Update now** opens its `OpenCatbox.apk` in the browser, and Android's installer puts it over the old
-  one, keeping the data (`launcher/README.md`).
+  one, keeping the data (`launcher/README.md`). Off when RecompLauncher opened the app, as it updates the APK.
 - **Packages:** `OpenCatbox.apk`, built and signed by `.github/workflows/release-android.yml` once a release is
   published (`android/build-apk.ps1`).
 - **Small screens:** below 760 px of width or 500 px of height, the menu becomes a strip across the top that scrolls
@@ -505,6 +506,16 @@ line opens the window as before.
 **Achievements.** The launcher starts the game with its own environment, so the game sees RecompLauncher's
 `RL_SESSION` and reports the PS4 version's trophies to it as achievements: see [achievements.md](achievements.md).
 
+**On Android.** RecompLauncher's Android app (0.95 Beta 1) installs a game's APK and opens it with the string extras
+`RECOMPLAUNCHER` = `1` and `RL_SESSION` = `tcp:<port>:<key>`, its achievements channel. `MainActivity.kt` puts both
+in the launcher's environment, in `onCreate` and again in `onNewIntent`. With `RECOMPLAUNCHER=1` the home is still
+the app's folder, but `Home.managed` is set, so the update notice is off (RecompLauncher updates the APK). On Play,
+`start_game` writes `RL_SESSION` to `rl-session.txt` in the home for the game's process, which reads it once and
+removes it (achievements.md). There is no `--prepare` or `--play` here: the player sets the game up in the app, and
+RecompLauncher offers the player's copies in Android's file picker, which setup already uses. RecompLauncher opens
+only games its Android catalog lists, matching the package and the signing certificate; that catalog is open to
+testers only for now, and Open Catbox is not listed yet.
+
 **Where the data lives.** In `RECOMPLAUNCHER_DATA` (`{data}` in `recomplauncher.json`): the game data in
 `{data}/data` (`data.rom`, `languages/`, `logs/`), the saves and the game's `settings.json` in `{data}/saves`, the
 screenshots in `{data}/screenshots`.
@@ -558,6 +569,8 @@ inside:
   verified badge comes from `check.ids` instead.
 - The Mac zip's app is ad hoc signed only, like the `.dmg`'s.
 - Linux and macOS are not yet tested under RecompLauncher itself.
+- Android is not yet tested with RecompLauncher itself: the extras, `rl-session.txt` and the TCP channel were tried
+  in BlueStacks against a stand-in for RecompLauncher's end of the channel.
 - The key inputs are `.keys` file inputs of role `key`, RecompLauncher's rule since 0.95 Beta 1. RecompLauncher 0.90
   Beta 70 and older want the old form (`"shared": "switch.prod-keys"`, no formats, and `requires` naming only keys)
   and reject this file.
@@ -588,7 +601,10 @@ one on a maroon bar with a gold edge), and at the bottom the version and Check f
 with a gold frame, its title under a small Roman-numeral line ("IV · The ledger"). Play shows the picture with
 うみねこのなく頃に咲 down the right (Shippori Mincho B1), the line "Without love, it cannot be seen." and a message window
 in which OpenCatbox says how far the chosen save is, beside a card with the language, the save and Play (Enter also
-plays). Music has the player on the left (a disc, the controls, the playlists) and the soundtrack on the right. Saves
+plays). The Play page sits at the bottom of the window (`safe flex-end`, so a window too short for it still scrolls
+to its top); below 1100 px of width the card goes under the message window, and when such a window is also under
+900 px tall the big line is hidden and Play stays pinned at the bottom while the rest scrolls. Its right padding
+(80 px) leaves room for a scrollbar, so at 1280 px wide the two stay side by side. Music has the player on the left (a disc, the controls, the playlists) and the soundtrack on the right. Saves
 has the save file, its slots as cards, Back up now, Export, Import and the story progress on the left, and sending
 to another device (red Send, blue Receive) and the list of backups on the right. On small screens the sidebar becomes a strip across the top (Android above).
 

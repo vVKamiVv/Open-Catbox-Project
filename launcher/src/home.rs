@@ -90,7 +90,8 @@ pub fn get() -> &'static Home {
                 dir: dir.clone(),
                 portable: true,
                 appdata: dir,
-                managed: false,
+                // opened from RecompLauncher (MainActivity.kt sets it from the intent), which then updates the APK
+                managed: std::env::var_os("RECOMPLAUNCHER").is_some_and(|v| v == "1"),
             };
         }
         // iOS: the app's Documents, which the Files app shows, laid out the same way
