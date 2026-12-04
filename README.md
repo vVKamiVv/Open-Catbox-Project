@@ -15,6 +15,8 @@
 **[Modding guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html)** ·
 **[Changelog](CHANGELOG.md)**
 
+<a href="https://recomplauncher.com/game/open-catbox-project"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 <img src="site/screenshots/ep3-beatrice-red-truth.webp" alt="Beatrice speaking the red truth in Episode 3" width="820">
 
 </div>
@@ -60,6 +62,7 @@ of the game; no emulator needed.
 | 📱 **Touch** | On Android and iOS: buttons beside the picture for Save, Back, quick save and load and the rest, and pinch to zoom in the Picture Box and the Character Box. |
 | 💬 **Discord status** | Your profile shows the episode and chapter you are reading. Off in **Config → Advanced**. |
 | 🧩 **Mods** | Pictures, sprites, music, text and story changes, installed from the launcher's Mods tab ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)). |
+| 🏆 **Achievements** | The PS4 version's trophies, when you play through [RecompLauncher](https://recomplauncher.com/game/open-catbox-project). |
 | 🚀 **A launcher** | Sets everything up, keeps itself up to date and plays the soundtrack from your game files. It backs up your saves, shows how far each has got, and moves a save to another computer or phone with a code. Behind it is the title picture your save has reached. |
 
 ## 🍰 Preparing the tea party
@@ -78,6 +81,7 @@ of the game; no emulator needed.
 | macOS 11 or later | `OpenCatbox-macOS.dmg` | Drag it into Applications; the first start is below. |
 | Android 9 or later | `OpenCatbox.apk` | Phones, tablets and Chromebooks. See below. |
 | iPhone and iPad (iOS 15 or later) | `OpenCatbox.ipa`, through AltStore or SideStore | See below. |
+| [RecompLauncher](https://recomplauncher.com/game/open-catbox-project) | from its catalog | See below. |
 
 <details>
 <summary><b>Linux</b></summary>
@@ -124,6 +128,15 @@ one works; the app is then refreshed every 7 days). In AltStore, go to **Sources
 `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`, and install Open Catbox from
 **Browse**; new versions show there as updates. Copy your dump and keys to the Files app, then pick them in the app's
 setup. The game data takes about 11 GB. Not yet tested on an iPad.
+
+</details>
+
+<details>
+<summary><b>RecompLauncher</b></summary>
+
+Install Open Catbox from [RecompLauncher](https://recomplauncher.com/game/open-catbox-project) and pick your dump and
+keys; it sets the game up, keeps it up to date and gives you the PS4 version's trophies as achievements. Not yet tested
+on Linux and macOS.
 
 </details>
 
