@@ -9,6 +9,7 @@ What changed in each release.
 - **New icon:** a blue O and a red C, on every system and on the website.
 - **New launcher look:** laid out like the game's main menu, with the title picture your save has reached behind it.
   Settings → Title picture picks any other one your save has reached. Music has its own page on every system.
+- **New website redesign.**
 
 ## v1.1.0 — 2026-12-02
 
