@@ -1077,8 +1077,11 @@ fn main() {
     // traverse the types and check that the on-disk types.wgsl is up-to-date
 
     let schema = generate_wgsl_types();
-    std::fs::write(wgsl_dir.join("types.wgsl"), &schema.module_source)
-        .expect("Failed to write types.wgsl");
+    // only when it changed: the wgsl directory is watched, so rewriting it would rerun this script on every build
+    let types_path = wgsl_dir.join("types.wgsl");
+    if std::fs::read_to_string(&types_path).ok().as_deref() != Some(schema.module_source.as_str()) {
+        std::fs::write(&types_path, &schema.module_source).expect("Failed to write types.wgsl");
+    }
 
     // step 2.
     // traverse the shaders and generate the bindings
