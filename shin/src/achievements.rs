@@ -27,9 +27,8 @@ use std::{
 use serde_json::{Value, json};
 use tracing::{debug, info};
 
-/// Our id in RecompLauncher's catalog, sent in `hello` once it is known (the game is not listed there yet); empty
-/// leaves it out, which the launcher accepts
-const GAME: &str = "";
+/// Our id in RecompLauncher's catalog, sent in `hello`
+const GAME: &str = "open-catbox-project";
 /// The release version, which the list says it was checked on (see `build.rs`)
 const VERSION: &str = env!("OPEN_CATBOX_VERSION");
 /// How often the thread reads what the launcher sent, when the game has nothing to send

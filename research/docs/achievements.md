@@ -6,8 +6,10 @@ still holds the PS4 version's trophy calls, which the Switch build ignores; the 
 events. Started any other way, nothing is sent and nothing changes. The code is `shin/src/achievements.rs`, our own
 Rust (the channel format is under the Recomp Achievements License 1.0, kept in `third_party/recomp-achievements`).
 
-This page is for RecompLauncher's list makers and for contributors. The list itself is written and approved through
-RecompLauncher's developer hub once the game is listed there; the proposal below is ours.
+This page is for RecompLauncher's list makers and for contributors. RecompLauncher hosts the list; it is saved through
+its developer hub (PC recomps, Achievements). [`achievements-list.json`](achievements-list.json) is ours, made from the
+table below, in the format of Recomp Achievements' `docs/SPEC.md`. Until the hub has it, RecompLauncher shows no
+achievements; to test one, put the file in RecompLauncher's `achievements\dev-lists` folder as `open-catbox-project.json`.
 
 ## The channel
 
@@ -28,8 +30,8 @@ quarter second apart. Both sides send one JSON object a line, with its kind in `
 | `casual` | `reason` | unlocks from now on can't be Ranked |
 | `presence` | `text` | what the player is doing, when it changes |
 
-`version` is the release version, the launcher's (`launcher/Cargo.toml`, read by `shin/build.rs`). `game`, our id in
-RecompLauncher's catalog, is left out until the game is listed: then it goes in `GAME` in `achievements.rs`. `frame`
+`version` is the release version, the launcher's (`launcher/Cargo.toml`, read by `shin/build.rs`). `game` is our id in
+RecompLauncher's catalog, `open-catbox-project` (`GAME` in `achievements.rs`; v1.2.0 sent none). `frame`
 counts the game's updates since start.
 
 The launcher sends `quiet` (it shows the toasts; the game has none) and `list` (an events list has no rules for the
