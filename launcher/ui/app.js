@@ -1382,7 +1382,8 @@ async function openQueued() {
 if (IOS) listen("files-opened", openFiles);
 
 window.__TAURI__.app.getVersion().then((v) => $$(".app-version").forEach((n) => (n.textContent = `v${v}`)));
-invoke("get_state").then(async (first) => {
+// after DOMContentLoaded: music.js (loaded after this file) must have run before render() uses musicPlayer
+document.addEventListener("DOMContentLoaded", () => invoke("get_state").then(async (first) => {
   state = first;
   if (first.migration && !first.program.uninstall) await moveIn();
   else render();
@@ -1396,4 +1397,4 @@ invoke("get_state").then(async (first) => {
   }
   if (!state.program.uninstall) checkAppUpdate(false);
   openFiles();
-});
+}));
