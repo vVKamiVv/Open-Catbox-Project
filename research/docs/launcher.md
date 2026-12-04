@@ -514,7 +514,7 @@ the app's folder, but `Home.managed` is set, so the update notice is off (Recomp
 removes it (achievements.md). There is no `--prepare` or `--play` here: the player sets the game up in the app, and
 RecompLauncher offers the player's copies in Android's file picker, which setup already uses. RecompLauncher opens
 only games its Android catalog lists, matching the package and the signing certificate; that catalog is open to
-testers only for now, and Open Catbox is not listed yet.
+everyone since 2026-12-03 and lists Open Catbox.
 
 **Where the data lives.** In `RECOMPLAUNCHER_DATA` (`{data}` in `recomplauncher.json`): the game data in
 `{data}/data` (`data.rom`, `languages/`, `logs/`), the saves and the game's `settings.json` in `{data}/saves`, the

@@ -271,8 +271,8 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
   writes the session to `rl-session.txt`, which the game reads once and removes, and the game connects over TCP to
   127.0.0.1, sending the key first ([achievements.md](achievements.md)). Setup needs nothing more: RecompLauncher
   offers the player's copies in Android's file picker. Tested in BlueStacks against a stand-in for RecompLauncher's
-  end of the channel; not yet tested with RecompLauncher itself, whose Android catalog (open to testers only for now)
-  does not list Open Catbox yet ([launcher.md](launcher.md), RecompLauncher).
+  end of the channel; not yet tested with RecompLauncher's own Android app, whose catalog (open to everyone since
+  2026-12-03) lists Open Catbox ([launcher.md](launcher.md), RecompLauncher).
 
 **To run it** (with the emulator, or a phone with USB debugging on):
 
