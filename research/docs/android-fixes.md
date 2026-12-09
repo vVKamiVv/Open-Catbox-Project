@@ -117,9 +117,9 @@ changes the game itself.
 - **Pinch zoom in the Character Box viewer:** done. Two fingers zoom the scene about their middle, from 1x up to 2x,
   and move it with them (`CharacterBox::pinch`); let go within 5% of 1x, it springs back, and closing the viewer
   resets it. Not yet tested on a phone.
-- **Quick save and quick load by touch:** done. In the story, wherever the system menu could open, the touch bar
-  offers Quick save and Quick load buttons (`Adv::offer_quick_buttons`; engine-internals §14). Not yet tested on a
-  phone.
+- **Quick save, quick load and screenshot by touch:** done. In the story, wherever the system menu could open (when
+  Quick buttons is set to Show), the touch bar offers Quick save, Quick load and Screenshot buttons
+  (`Adv::offer_quick_buttons`; engine-internals §14). Not yet tested on a phone.
 - **The title's Start skipped its curtain wipe:** done. A scene fade counted the time of its first update, which is
   mostly the next screen's loading (about 750 ms on a phone), so the 60-frame wipe into the scenario select ended
   in one step. The fade now starts counting on its second update (`App::update`).
@@ -128,9 +128,9 @@ changes the game itself.
 
 ## 3. Launcher fixes on Android
 
-- **The page in a medium window** (BlueStacks Desktop, a tablet in split screen): done. The Play page centred its
-  content even when it did not fit, pushing the heading under the tab bar; it is now centred only when it fits
-  (`safe center`) and scrolls otherwise.
+- **The page in a medium window** (BlueStacks Desktop, a tablet in split screen): done. Setup screens and the Play page
+  centred their content even when it did not fit, pushing the heading under the tab bar; setup screens now use
+  `safe center` and the redesigned Play page uses `safe flex-end`, so overflowing content stays scrollable to the top.
 - **Mods:** done. On Android the empty list says "Add one from a .zip".
 - **A start that closed itself:** once, right after an install, the launcher closed cleanly three seconds after
   starting. It did not happen again; to look into if it comes back.

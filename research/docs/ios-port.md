@@ -28,7 +28,7 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
 
 - `shin/src/ios.rs` starts it from `main` with its folder in the app's **Documents**, laid out as on Android
   (`android.rs`; the shared part is `phone.rs`): `data/` (as the PC launcher sets it up), `saves/SAVEDATA` and
-  `settings.json`, `language.txt`, `logs/shin.log`. `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`
+  `settings.json`, `logs/shin.log`. `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`
   (`ios/Info.plist`) show Documents in the Files app, so a data folder and a save set up on a PC are copied in by hand.
   Without `data/data.rom`, the app sets the game up itself from the player's dump put in the same folder: the
   largest `.nsp` as the base game, the next as the 1.0.3 update, `prod.keys` and `title.keys`. It runs the launcher's
@@ -37,10 +37,11 @@ The game (`shin`) built for `aarch64-apple-ios` as an app, without the launcher:
   opens on its setup (see 2). If the English patch cannot be downloaded the game is in Japanese; the launcher's
   Languages tab installs it later.
 - The audio session's category is Playback, so the sound plays with the ring switch on silent.
-- The phone behaviour Android has applies to iOS too: the Switch's button prompts until a controller is used, the
-  phone frame-rate caps (60 by default), the Resolution and "Keep screen on" settings, the art in the bars beside the
-  canvas. The status bar setting is Android's only, as iOS hides the status bar. "Sound in the background" came to iOS
-  later (see Music in the background).
+- The phone behaviour Android has applies to iOS too: starting in touch mode (touch buttons in the bars and button
+  prompts hidden until a controller or keyboard is used), the phone frame-rate caps (60 by default), the Resolution,
+  "Keep screen on", Borders and Quick buttons settings, and the art in the bars beside the canvas. The status bar
+  setting is Android's only, as iOS hides the status bar. "Sound in the background" came to iOS later (see Music in the
+  background).
 - The home indicator is hidden, and a swipe at a screen edge needs a second one to leave the game.
 - The canvas is laid out in the whole screen (`WindowState::size` in `shin-window`): winit's `inner_size` on iOS is
   only the safe area, while touches and `Resized` use the whole screen. The 16:9 canvas clears the notch anyway (its
@@ -58,7 +59,8 @@ game share both. Tauri on iOS owns the event loop itself (through `tao`), so the
 game's winit loop shows the launcher's own page (`launcher/ui`) in a web view (`wry`, the web view Tauri uses), and
 the launcher's Rust commands run without Tauri.
 
-- **Phase A (done):** with `data/data.rom` present, `shin/src/ios.rs` opens on the launcher's page.
+- **Phase A (done):** unless a dump placed directly in Documents is being unpacked at startup, `shin/src/ios.rs` opens
+  on the launcher's page.
   `shin-window`'s `run_window_after` runs a `Prelude` (the launcher) in the event loop until it gives the game's
   command line, then starts the game there in its place. The page is served from `ui/` next to the app's binary
   (copied in by CI) under `catbox://localhost/`. `launcher/ui/ios-bridge.js` stands in for `window.__TAURI__`:
@@ -81,8 +83,9 @@ the launcher's Rust commands run without Tauri.
   button prompts' atlas and key names (`ui/prompts.rs`) are made again with the new device, and the deadlock check and
   task pools (`lib.rs`'s `prepare`) start once. winit on iOS has no window teardown, so a window is hidden before it is
   dropped.
-- **On phones**, as on every system, the music player is its own menu item, Music; on a wide enough screen (a phone
-  in landscape) the player's controls and the track list sit side by side.
+- **On phones**, as on every system, the music player is its own menu item, Music; on a screen wider than 760 px and
+  taller than 500 px (such as an iPad or desktop window) the player's controls and the track list sit side by side, and
+  otherwise they stack.
 
 ### 3. Controllers
 
@@ -191,9 +194,10 @@ You need the IPA and a sideloading tool on a Windows PC or Mac. A free Apple ID 
 4. **Open it.** Without the game the launcher opens on its setup; opening the app also creates its folder in the
    Files app.
 5. **The game,** one of:
-   - **Set up in the launcher:** copy the base game's `.nsp` (and the 1.0.3 update's, for Japanese) and `prod.keys`
-     to the Files app, then pick them in the setup. It unpacks the game (about 11 GB, so the phone needs that much
-     free beside the `.nsp`). The `.nsp` files can then be deleted.
+   - **Set up in the launcher:** copy the base game's dump (`.nsp`, `.xci` or `.nup`), the 1.0.3 update `.nsp` if
+     Japanese is wanted, and `prod.keys` (for `.nsp` or `.xci`) to the Files app, then pick them in the setup. It
+     unpacks the game (about 11 GB, so the phone needs that much free beside the dump). The dump files can then be
+     deleted.
    - **Set up from the app's folder:** move the `.nsp` files, `prod.keys` and `title.keys` into **On My iPhone >
      Open Catbox** in the Files app, and open the app. It unpacks the game, downloads the English patch, and asks
      to be reopened.

@@ -418,7 +418,8 @@ the bottom half of the frame (§15).
 ## 9. Open questions
 
 - What property 27 is for besides gating particle simulation.
-- The exact blend mode table used by the particle renderer (`0x7100226840` / `0x7100226838`).
+- Answered: the particle renderer's blend table (`0x7100226840` = `{2, 3, 4}`, `ColorBlendType::Layer1..3`, straight
+  alpha) and shader table (`0x7100226838`, default → program 8) are confirmed in §6 (`shin-render/src/lib.rs`).
 - `SYSCALL` (`shin::ADV::SYSCALL`, execute `0x7100007c10`): ids other than 0 do nothing; id 0 (`FUN_7100012550`) tweens
   an ADV context value at `+0x500` to 0 over the shared constant 0.1 if the flag at `+0x4f8` is set, then clears that
   flag and `+0x47c`. Answered: `+0x500` is the touch buttons' slide and `+0x47c` the skip/auto mode; the port slides
@@ -978,7 +979,7 @@ translate (`0x710015eedb`).
 
 In the port: `app.rs` (scenes), `title_demo.rs`, `title.rs` (its background table is shin-core's
 `format/save/title.rs`, which the launcher also uses to show the save's title picture), `scenario_select.rs`,
-`picture_box.rs`, `music_box.rs`, `movie_box.rs`, `adv/menu/` (dialog, system menu, hidden window, config, save menu, thumbnails, jump dialog, backlog
+`picture_box.rs`, `music_box.rs`, `movie_box.rs`, `character_box.rs`, `adv/menu/` (dialog, system menu, hidden window, config, save menu, thumbnails, jump dialog, backlog
 and its chapter list, characters, tips, manual) and `ui/` (drawing and input helpers).
 
 **The backlog** (X, `0x71000a20b0`, `/logview.txa`): the LogBuilder replays the current chapter from its start through
@@ -1219,7 +1220,8 @@ Nothing in this section exists in the Switch release; it records what the port a
 **The settings file.** `settings.json` next to the save file (`%APPDATA%\shin\settings.json` on Windows, or beside
 the file given by `--savedata`), or the file given by `--settings` (the launcher passes one shared by all its saves),
 JSON, read at startup and rewritten whenever a value changes; `SAVEDATA` keeps the
-original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`), `window_size` (logical
+original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`; `exclusive` is Windows-only
+and treated as `borderless` elsewhere), `window_size` (logical
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
 (0 = none, 30/60/120/144/240; on Android and iOS 30/60/90/120; a value the system does not offer, such as a file from the
 other system's list, becomes the default when the settings load), `supersampling` (1, 1.5, 2), `button_prompts` (`auto`, `xbox`, `playstation`,
@@ -1237,11 +1239,11 @@ does; on iOS, where an app cannot quit itself, it returns to the launcher in the
 logo left.
 
 **Screenshots.** The Screenshot action (`screenshot`, F12 by default, in the story and the menus; in the story with
-touch, also a touch bar button, below) draws the scene and any fade into a canvas-sized texture at the next render,
-through the same readback as `--capture-messages` (`shin/src/capture.rs`), and `App::save_screenshot` writes it on a
-thread of its own as `<date> <time>.png`, with a 480 px wide JPEG of it in `thumbs/` for the launcher's list, then
-plays the decide sound. The folder is `--screenshot-dir` (the launcher passes its own), else `screenshots` next to
-the save file. The touch bar and the touch effect are not in the picture.
+touch, also a touch bar button, below) draws the scene and any fade into a canvas-sized texture at the end of the update,
+through the same readback as `--capture-messages` (`shin/src/capture.rs`); on the next update `App::save_screenshot`
+plays the decide sound and writes it on a thread of its own as `<date> <time>.png`, with a 480 px wide JPEG of it in
+`thumbs/` for the launcher's list. The folder is `--screenshot-dir` (the launcher passes its own), else `screenshots`
+next to the save file. The touch bar and the touch effect are not in the picture.
 
 **The Advanced tab** (called the PC tab until 2026-11-30, when the port reached Android). A fourth Config tab
 (`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at `960 - 150 * 4 + 300 * page`), the
@@ -1264,18 +1266,18 @@ scaled up to the screen by the supersampling pass. **Keep screen on** (on by def
 `GameActivity.applySettings` (Java; android-activity's own `set_window_flags` deadlocks inside winit's event handling),
 with the window ending below the bar. **Sound in the background** (off by default; on iOS too) keeps the sound
 playing when another app is in front or the phone is locked (`App::suspended`; the log says whether the sound was
-turned off or kept playing; iOS pauses its output instead of muting it, see `research/docs/ios-port.md`). **Borders**
+turned off or kept playing; iOS pauses its output instead of muting it, see [ios-port.md](ios-port.md)). **Borders**
 (Art by default, or Black: `black_bars`) and **Quick buttons** (Show by default, or Hide: `quick_buttons`) are
 described with the canvas and the touch buttons below; both apply at once. Code: `shin/src/android.rs`
 (`apply_settings`).
 
 **On iOS** the same phone rows apply (`PHONE_ONLY`: Resolution, Keep screen on, Sound in the background, Borders,
-Quick buttons, and the phone frame caps), but not Status bar (`ANDROID_ONLY`): iOS hides the status bar. Keep screen
+Quick buttons, and the phone frame caps; Low Power Mode caps the frame rate at 30 fps in `App::display`), but not Status bar (`ANDROID_ONLY`): iOS hides the status bar. Keep screen
 on sets `UIApplication.idleTimerDisabled` (`shin/src/ios.rs`, `apply_settings`). **Vibration** (`IOS_ONLY`,
 `haptics`, on by default) adds a tap to the game's menu sounds while playing by touch (`shin/src/ios/haptics.rs`,
 called from `audio/sys_se.rs`'s `play_sys_se`): a selection tick for moving and turning pages, a light tap for
 choosing, a soft one for going back, and the error buzz; with a controller in hand the controller rumbles instead,
-for choosing and errors only. The rest of the iOS app is in `ios-port.md`.
+for choosing and errors only. The rest of the iOS app is in [ios-port.md](ios-port.md).
 
 **The canvas on Android** is laid out in Android's content rect, not the whole window (`android_content_area` in
 `shin-window/src/lib.rs`): the game's activity draws to the whole window with the bars over it, so a desktop
@@ -1320,7 +1322,8 @@ defaulting to the menus' up). `bindings` in `settings.json` maps an action (`con
 list; unknown names are skipped with a warning, and an action left with no valid input, or sharing an input with
 another action read in the same place (story or menus), keeps its defaults. Menu navigation (arrows, d-pad, left
 stick) and the `--dev` keys are fixed. The galleries' Save is the Save action; − still saves there too. Android's Back
-button (`KeyCode::BrowserBack`) always cancels: it is not in the table, so it cannot be unbound.
+button (`KeyCode::BrowserBack`) always cancels, and on macOS `Cmd+Q` quits and `Cmd+Ctrl+F` toggles fullscreen: none
+of these are in the table, so they cannot be unbound.
 
 **The Controls screen** (`config_menu/controls.rs`) replaces the Config window's list and tabs: column headers in
 Gelasio where the tabs are, one 88 px row per remappable action with its keyboard/mouse inputs (short names)
@@ -1337,12 +1340,12 @@ auto/skip, + −, ZR the galleries' Save), and the button or key bound to it now
 style is the Advanced tab's choice, or with Auto the device a button was last pressed on (keyboard and mouse, or the pad
 family from SDL's gamepad type (`shin-input/src/sdl.rs`), or where SDL doesn't know it and on Android from the
 pad's ids (Android's `InputDevice`, `shin-input/src/android.rs`): vendor 0x057E Nintendo, 0x054C Sony, 0x045E
-Microsoft, else the name; unknown pads count as Xbox; on iOS from
+Microsoft, else the name; unknown pads count as Xbox unless `RECOMPLAUNCHER_PAD` sets `playstation` or `xbox`; on iOS from
 GameController's `vendorName` and `productCategory`, `shin-input/src/ios.rs`, which reads every pad once a frame). Switch pads use the game's own glyphs;
 Xbox and PlayStation glyphs (coloured A/B/X/Y circles; ✕ ○ □ △ on
 grey; LB/RB/LT/RT or L1/R1/L2/R2; menu/view or options/create; d-pads; LS/RS, L3/R3) are painted at startup into a
 96 px-per-cell atlas from distance fields, in the game's grey with a dark outline; the keyboard shows a key cap
-with the key's short name in Gelasio, or arrow caps for the d-pad glyphs. The buttons keep mapping by
+with the key's short name in the game's system font (`system.fnt`), or arrow caps for the d-pad glyphs. The buttons keep mapping by
 position, so a pad plays the same whatever the prompts say (Xbox B and PlayStation ○ confirm, as the Switch's A).
 
 **Touch buttons** (`shin/src/ui/touch_bar.rs`). A finger is an input device of its own (`InputDevice::Touch`, set by
@@ -1400,7 +1403,7 @@ curtain wipe into the scenario select in one step.
 
 The Switch galleries only show their items; the port can also write them to disk (`shin/src/export.rs`, used by
 `picture_box.rs`, `music_box.rs`, `movie_box.rs` and `character_box.rs`). Each of those screens gets a "Save" entry at
-the end of its key help (the − glyph). The Save action (F5, P and ZR by default, §18), − (the keyboard's `-`) or a
+the end of its key help (the ZR glyph). The Save action (F5, P and ZR by default, §18), − (the keyboard's `-`) or a
 click on the entry saves the current item on a compute thread, and a two-second notice (the last half second fading)
 with the decide sound tells where the file went, or why it failed. Nothing else on those screens changes.
 
@@ -1430,8 +1433,8 @@ On iOS the files go to `Umineko` in the app's Documents, which the Files app sho
 a `data.rom` is used: `--assets-dir`, `SHIN_ASSETS`, an `assets` folder next to the executable, an `assets` folder in
 the working directory, then a shared data folder (see the note at the end of this section).
 
-**Layers.** Files are read through a `LayeredAssetIo`: the first layer that has a path wins, in this order: a `patch`
-folder, `patch.rom`, a `data` folder, `data.rom`. `patch` and `patch.rom` are looked for in `--patch-dir` when it is
+**Layers.** Files are read through a `LayeredAssetIo`: the first layer that has a path wins, in this order: any `--mod`
+folders (first given on top, §21), a `patch` folder, `patch.rom`, a `data` folder, `data.rom`. `patch` and `patch.rom` are looked for in `--patch-dir` when it is
 given, else in the assets folder; a `--patch-dir` without them (the original Japanese) leaves `data.rom` alone. This
 is the console's own rule (§3). Paths are resolved first: each `dir/..` pair is dropped, as the original's file system
 does (the title's sea sound is BGM `../se/umilse_002`). Loaded assets are cached by path and arguments as weak

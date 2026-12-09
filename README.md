@@ -60,8 +60,8 @@ of the game; no emulator needed.
 | 📸 **Screenshots** | F12, or a button beside the picture on a phone; shown in the launcher. |
 | 🖥️ **Any refresh rate** | 120, 144 and 240 Hz run at the right speed. |
 | 📱 **Touch** | On Android and iOS: buttons beside the picture for Save, Back, quick save and load and the rest, and pinch to zoom in the Picture Box and the Character Box. |
-| 💬 **Discord status** | Your profile shows the episode and chapter you are reading. Off in **Config → Advanced**. |
-| 🧩 **Mods** | Pictures, sprites, music, text and story changes, installed from the launcher's Mods tab ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)). |
+| 💬 **Discord status** | Your profile shows the episode and chapter you are reading. Turn it off in **Config → Advanced**. |
+| 🧩 **Mods** | Pictures, sprites, music, text and story changes, installed from the launcher's Mods page ([guide](https://vvkamivv.github.io/Open-Catbox-Project/modding.html), [example](examples/)). |
 | 🏆 **Achievements** | The PS4 version's trophies, when you play through [RecompLauncher](https://recomplauncher.com/game/open-catbox-project). |
 | 🚀 **A launcher** | Sets everything up, keeps itself up to date and plays the soundtrack from your game files. It backs up your saves, shows how far each has got, and moves a save to another computer or phone with a code. Behind it is the title picture your save has reached. |
 
@@ -127,16 +127,16 @@ The app is installed with [AltStore](https://altstore.io) or SideStore, which si
 one works; the app is then refreshed every 7 days). In AltStore, go to **Sources → +**, add
 `https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json`, and install Open Catbox from
 **Browse**; new versions show there as updates. Copy your dump and keys to the Files app, then pick them in the app's
-setup. The game data takes about 11 GB. Not yet tested on an iPad.
+setup. The game data takes about 11 GB. Not yet tested on an iPad (as of 2026-12-08).
 
 </details>
 
 <details>
 <summary><b>RecompLauncher</b></summary>
 
-Install Open Catbox from [RecompLauncher](https://recomplauncher.com/game/open-catbox-project) and pick your dump and
-keys; it sets the game up, keeps it up to date and gives you the PS4 version's trophies as achievements. Not yet tested
-on Linux and macOS.
+Install Open Catbox from [RecompLauncher](https://recomplauncher.com/game/open-catbox-project) (Windows, Linux, macOS
+and Android) and pick your dump and keys; it sets the game up, keeps it up to date and gives you the PS4 version's
+trophies as achievements. As of 2026-12-08, not yet tested on Linux, macOS or RecompLauncher's Android app.
 
 </details>
 
@@ -166,8 +166,8 @@ How the launcher works: [`launcher.md`](research/docs/launcher.md).
 | Keyboard / mouse | Controller (Switch labels) | Does |
 |---|---|---|
 | Left click, Space, Enter, Down arrow | A, Down | Advance, choose |
-| Backspace, Escape, right click | B | Back, hide the text box |
-| Hold the left button | Hold a touch | Skip an event |
+| Backspace, Escape, right click | B | Back, hide the text box, skip an event |
+| Hold left click (or touch) | | Skip an event |
 | Y | Y | System menu |
 | X | X | Backlog |
 | A / S | L / R | Auto / skip mode |
@@ -193,7 +193,7 @@ Bottom.
 
 1. **Faithful.** Timings, effects and menus are taken from the original game's code and checked side by side with
    it.
-2. **Open.** Everything we learn about the engine is written down in [`research/`](research/).
+2. **Open.** Everything learned about the engine is written down in [`research/`](research/).
 3. **Built on [shin](https://github.com/DCNick3/shin)** by DCNick3, developed further here as its own project.
 
 <details>

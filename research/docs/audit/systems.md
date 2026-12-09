@@ -1,6 +1,6 @@
 # Alignment audit: systems (menus, modes, audio/video, assets, main loop, input, settings)
 
-Status checked against the code on 2026-11-07.
+Status checked against the code on 2026-12-08.
 
 > The audit was written in November 2026, before the scenes, menus, voices and settings were in. The tables below
 > now give the current state of each row; the reverse-engineering notes are kept as found. The port's measured
@@ -86,7 +86,7 @@ low / none. Fix: S < 1 h, M < 1 day, L more.
 | `shin::Scene` (typeinfo `0x71001d3e20`) + factories `Create*` (lambda names, `lambdas.txt`); switch `0x7100027370` (31 call sites) | `shin/src/app.rs` `Scene`, `App::switch_scene` | matches | One scene at a time; a change crossfades from a snapshot of the old screen | none | - |
 | `shin::Task`, `TaskPool` (vtable `0x7100223378`: add `0x7100100930`, isEmpty `vfunc_2`, update `vfunc_3`, render `vfunc_4`), `UITask`, `UpdateTask` | `shin/src/adv/menu/mod.rs` | matches | The top task takes the input; the ADV's buttons work only while the pool is empty | none | - |
 | `AsyncQueue` / `AsyncQueue::Task`, `X::First` loader tasks | `shin-tasks`, `AssetServer::load` | matches (functionally) | Each `First` loads `/x.txa` asynchronously then builds the menu; shin's async asset loads do the same job | none | - |
-| Pad input `0x71000c4300`, copy `0x71000c4900` | `shin-input` (SDL3 pads + keyboard + mouse), `shin/src/bindings.rs`, `app.rs` `AppAction` | matches | Keyboard, mouse and gamepad go through a binding table (rebindable); repeat timings match. The confirm/cancel swap (`0x71000fc1f0`) is the Confirm button option (`bottom_confirms`), which also picks the event hint's row 1 | none | - |
+| Pad input `0x71000c4300`, copy `0x71000c4900` | `shin-input` (SDL3 pads on desktop, Android/iOS controllers + touch, keyboard + mouse), `shin/src/bindings.rs`, `app.rs` `AppAction` | matches | Keyboard, mouse and gamepad go through a binding table (rebindable); repeat timings match. The confirm/cancel swap (`0x71000fc1f0`) is the Confirm button option (`bottom_confirms`), which also picks the event hint's row 1 | none | - |
 | ADV button handling `0x7100011f08` (see above) | `shin/src/adv/mod.rs` | matches | Auto, skip, v11, rollback, backlog, system menu, hide window, +/- chapter jumps, event skip, and advance on confirm or down (mask `0x12000000`). Port extra: holding Ctrl skips under the same rules | none | - |
 | `GestureRecognizer::Listener`, `ADV::OnTap` | `shin/src/ui/gesture.rs`, `shin/src/adv/mod.rs`, `shin/src/adv/touch_buttons.rs` | matches | Taps, drags and flicks with the mouse as one finger; the ADV's flicks and touch buttons are in | none | - |
 | `TouchEffect` (vtable `0x7100224e58`, update `0x7100115d70`, v17) | `shin/src/ui/touch_effect.rs` | matches | Ripples and drag stars over every scene, gated by v17 | none | - |
@@ -143,7 +143,7 @@ Sounds go through `SysSePlayer::play` with names from pointers: "decide" `*0x710
 
 | Original | shin counterpart | Status | Evidence | Impact | Fix |
 |---|---|---|---|---|---|
-| `SourceMedia`, `MountableSourceMedia(Impl)`, `DataSource`, `FileDataSourceImpl`, `File::Handle(Impl)` | `asset/system/server/mod.rs` (`LayeredAssetIo`), `asset/system/locate.rs`, `shin-core/src/format/rom.rs` | matches | patch dir, patch.rom, data dir, data.rom in that order; engine-internals section 3 (patch.rom first) and section 4 (ROM2 confirmed) | none | - |
+| `SourceMedia`, `MountableSourceMedia(Impl)`, `DataSource`, `FileDataSourceImpl`, `File::Handle(Impl)` | `asset/system/server/mod.rs` (`LayeredAssetIo`), `asset/system/locate.rs`, `shin-core/src/format/rom.rs` | matches | mod folders (`--mod`), patch dir, patch.rom, data dir, data.rom in that order; engine-internals section 3 (patch.rom first) and section 4 (ROM2 confirmed) | none | - |
 | `CachedAssets::CacheDataSource(Impl)`, `RangedCacheDataSourceImpl`, `Data`, `DataImpl`, `MutableData(Impl)`, `RangedDataImpl` | `asset/system/cache.rs`, `server/accessor.rs` | matches (different shape) | Caching and ranged reads; shin's accessor reads synchronously (TODO async) | none | - |
 | `TXA4` | `asset/texture_archive.rs` | matches | used by the minigames, messagebox and menus | none | - |
 | `Font` | `asset/font.rs` | matches | text area audit | none | - |

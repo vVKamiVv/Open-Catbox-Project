@@ -187,11 +187,11 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
 
 - **Step 5, the launcher on the phone: done (2026-11-30).** One app: the launcher (Tauri) is the app's main
   screen, and the game a second activity of it.
-  - **The Android project** is Tauri's (`cargo tauri android init`, in `launcher/gen/android`), with our changes:
+  - **The Android project** is Tauri's (`cargo tauri android init`, in `launcher/gen/android`), with these changes:
     `GameActivity.kt` (a NativeActivity running `libshin_android.so`, in its own `:game` process, landscape, which
     hides the system bars), its entry in `AndroidManifest.xml`, `MainActivity` as `singleTop` (Tauri's `singleTask`
     brought the launcher to the top of the task when the app's icon was tapped, closing a game left in the
-    background), the minimum API 28 (also in `tauri.conf.json`), our
+    background), the minimum API 28 (also in `tauri.conf.json`), the app's
     icons (from `launcher/make-icons.py`, on its own dark background, `#24181A`), and two fixes to Tauri's template in
     `app/build.gradle.kts`: debug symbols were kept in release builds too (343 MB instead of 34 MB), and the target
     is API 35, as with API 37 MediaCodec refuses the game's movie input (see step 4).
@@ -245,16 +245,16 @@ Work happened on the `android` branch, merged into `master` for v0.5.0.
   - **Signing:** `build-apk.ps1` signs with the release key when `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`
     are set (alias `opencatbox`), else with the debug key. The release job fails without the key's secrets
     (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`): an APK signed with another key could not update, or be
-    updated by, the real one. The key was made on 2026-11-30 and is kept like the updater key: on the maintainer's PC
-    (`%USERPROFILE%\.open-catbox\android.keystore`, PKCS12, alias `opencatbox`, its password in
-    `android.keystore.password`) and in the two secrets. RSA 4096, valid 10,000 days, `CN=Open Catbox Project`.
+    updated by, the real one. The key was made on 2026-11-30 and is kept outside the repository like the updater key
+    (locally in `%USERPROFILE%\.open-catbox\android.keystore`, PKCS12, alias `opencatbox`, its password in
+    `android.keystore.password`, and in the two GitHub secrets). RSA 4096, valid 10,000 days, `CN=Open Catbox Project`.
     Its certificate's SHA-256 is `7c6c493b1b274113f9939574e4bdc70e9e0fb77ed6951fd07a8ea43a91940413`, which
     `apksigner verify --print-certs OpenCatbox.apk` shows for a genuine APK. Losing the key means installed copies
     can never be updated, so the folder needs a backup.
   - **The Downloads page** has an Android panel (`OpenCatbox.apk`, picked as "your system" on Android): installing,
     the 11 GB, that uninstalling deletes the saves, and updating from the app's notice or with Obtainium.
-  - **Versions:** Tauri sets the APK's version from the launcher's (`versionCode` major × 1000000 + minor × 1000 +
-    patch), so each release installs over the one before.
+  - **Versions:** `build-apk.ps1` passes the launcher's version (`launcher/Cargo.toml`) to Tauri, which sets the APK's
+    version from it (`versionCode` major × 1000000 + minor × 1000 + patch), so each release installs over the one before.
   - **Updates** (after v0.5.0): the launcher reads the GitHub releases at start (`version_history`, as the Version
     history tab does) and, when one is newer, shows the update notice; **Update now** opens that release's
     `OpenCatbox.apk` in the browser, and Android's installer puts it over the old one (`launcher/README.md`).
@@ -319,7 +319,7 @@ first build downloads Gradle and its libraries.
 
 ## Decisions (2026-11-08)
 
-1. **Setup on the phone: our launcher.** The existing launcher UI, built with Tauri 2's Android support, with the
+1. **Setup on the phone: the Open Catbox launcher.** The existing launcher UI, built with Tauri 2's Android support, with the
    game as a second screen (a native activity) of the same app. A small Kotlin part starts the game's activity; the
    launcher hands it the paths and the language in a file in the app's folder. Copying a PC-made data folder by
    hand stays a fallback for testing only.

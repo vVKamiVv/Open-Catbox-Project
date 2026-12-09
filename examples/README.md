@@ -4,7 +4,7 @@
 website offers it zipped as `example-mod.zip` (built by `.github/workflows/pages.yml`); the guide is
 `site/modding.html`.
 
-- `mod.json`: its name, author, version and description, as the launcher's Mods tab shows them.
+- `mod.json`: its name, author, version and description, as the launcher's Mods page shows them.
 - `title/logo.png`: replaces the `logo` texture of `/title.txa`, the title screen's logo (1014×360, as the game's).
 - `text.tsv`: changes line 110, the second line of Episode 1.
 

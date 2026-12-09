@@ -53,7 +53,7 @@ came out byte for byte. The other 125 are message texts stored with a different 
 
 ### 2. Common formats in
 
-The engine is ours, so it can accept common formats where a mod puts them, instead of modders needing encoders:
+Because the port controls the engine, it can accept common formats where a mod puts them, instead of modders needing encoders:
 
 - **Pictures:** a `.png` in place of a `.pic` (same name). The loader decodes the PNG into the same texture the PIC
   would give.

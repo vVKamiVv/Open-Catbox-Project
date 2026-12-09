@@ -1,6 +1,6 @@
 # Aligning shin with the original engine: audit results and plan
 
-Status checked against the code on 2026-11-07.
+Status checked against the code on 2026-12-08.
 
 An audit (November 2026) compared every part of shin with the Switch v1.0.3 executable, area by area. The full
 reports, with addresses for every claim, are in [`audit/`](audit/):
@@ -74,8 +74,8 @@ both codebases. In the table, "Audit found" is what the audit saw then, not the 
    game thread would step the gain 60 times a second and could be heard as zipper noise.
 8. **A scene and task framework** (one current scene, a task pool of menus with input priority) before any menu,
    and **input as the engine's bit mask** with a binding table for keyboard, mouse and gamepad (systems). Done:
-   the scenes (`app.rs`), the ADV task pool (`adv/menu/mod.rs`) and the binding table (`bindings.rs`); whether input
-   is one bit mask as in the engine is unverified.
+   the scenes (`app.rs`), the ADV task pool (`adv/menu/mod.rs`) and the binding table (`bindings.rs`); input is an
+   `EnumMap<AppAction, ActionState>` in the Switch's button roles (`shin-input/src/action.rs`), not a single bit mask.
 9. **A side-effect-free replayer** reused by the backlog, save thumbnails, rollback and jump (systems, commands);
    the load replay (`replay_command`) is its seed. Done: one `replay` (`adv/mod.rs`) drives load, rollback, the
    chapter jumps, event skip, the backlog and the save thumbnails.

@@ -1,6 +1,6 @@
 # Audit: layers, layer properties and effects, wipers, render programs
 
-Status checked against the code on 2026-11-07.
+Status checked against the code on 2026-12-08.
 
 > Written at the November 2026 audit and since refreshed: the Status, shin and "What differs" columns describe the
 > code as it is now; the original's addresses and the reverse-engineering facts are kept. The whirl and glass wipers,
@@ -43,7 +43,7 @@ Other counts: LAYERLOAD flags only 0, 2 (keep properties) and 3 (rain); LAYERUNL
 | Colour multiplier `0x7100074b30` | `get_color_multiplier` | matches | rgb × 0.0005 (`0x710015a938`), a = p9 × 0.001 × alpha-wobble (42/43), clamp [0,1] (`0x7100056710`), × (2,2,2,1) (disassembly) | none | – |
 | Visibility `0x7100074cb0` | `is_visible` | matches | p22, int(p12), int(p13) ≠ 0 and alpha × wobble > 0 | none | – |
 | Transform `0x7100074d80` | `get_transform` | matches | same order T(−scale origin)·S·T(so−ro)·R·T(t+ro); flip p26 bits 1/2; translation p0+p3−p20, p1+p4−p21, z p2 | none | – |
-| Wobbler slots `+0x1f18..+0x1f68`, update `0x71000c7270` | `properties.rs` wobblers, `shin-core` `LayerProperty` | matches | props 44–47 drive **rotation**, 48–51 **scale X**, 52–55 **scale Y** (amp/bias 46/47, 50/51, 54/55); a test pins the slots. Scale-bias defaults (1000) are assumed, the original's initialiser was not found | none (44–55 never used) | – |
+| Wobbler slots `+0x1f18..+0x1f68`, update `0x71000c7270` | `properties.rs` wobblers, `shin-core` `LayerProperty` | matches | props 44–47 drive **rotation**, 48–51 **scale X**, 52–55 **scale Y** (amp/bias 46/47, 50/51, 54/55); a test pins the slots. All 90 defaults (including scale-bias 1000) match the original's table at `0x7100170e08` and are pinned by a test | none (44–55 never used) | – |
 | Wobbler update `0x71000c7270` | `wobbler/mod.rs::update` | matches | phase resets only when the **mode** changes (invalid mode → 0); any non-zero period runs, a negative one backwards | none | – |
 | Wobbler value `0x71000c7370` | `Wobbler::value`, `wobbler/prng.rs` | matches (modes 2–8); random mode inferred | random: mt19937 seeded `int(t)+seed` (0 → `0x12345678`) and `+1`, lerped by frac(t), 0 for the first period; seed is wobbler `+0`, filled from `shin::randomSeed` (`0x71000c7220`), as the port (`random::random_seed`) | low (13 random-mode uses) | S |
 | Blend states (`setBlend` `0x71000cf700`, table filled by `0x71000ce600`) | `pipelines/conversions.rs` | matches | ids: 0 no colour, 1 opaque, 2/3/4 straight normal/add/sub, 5/6/7 premultiplied normal/add/sub; alpha channel always (1−dst α, 1). Id 4 is reverse-subtract (dst − src·α); shin `Layer3` and `LayerPremultiplied3` both use `ReverseSubtract` | none | – |
@@ -57,7 +57,7 @@ Other counts: LAYERLOAD flags only 0, 2 (keep properties) and 3 (rain); LAYERUNL
 | Prop 70 effect (program `0x2c`) | `pre_render` | **stub** | Logged once and skipped if ever > 0 (the effect is not decoded) | none (never set) | M |
 | Dissolve seed (layer `+0x58`) | `NewDrawableLayerState::dissolve_seed` | inferred | the port seeds it with `random::random_seed()` (marked `shortcut:`); source in the original still open | low | S |
 | Effect composite `0x7100078af0` | `try_finish_indirect_render` | matches | transparent pass programs 14–19 + blends 5–7, opaque pass 8–13 + blend 1; colour premultiplied (inferred from `0x71000566f0` multiply) | none | – |
-| Clip mode props 61–65 (read in `0x71000788e0`) | not drawn: a set clip mode is logged once (`layer::warn_unsupported_clip`) | stub | would panic | none (never set) | M |
+| Clip mode props 61–65 (read in `0x71000788e0`) | not drawn: a set clip mode is logged once (`layer::warn_unsupported_clip`) | stub | logs once and skips clipping | none (never set) | M |
 | `LayerGroup` render `0x710007d5e0` | `LayerGroup::render` → `LayerStack::render` (`layer/stack.rs`) | matches | opaque pass children back to front, then fill quad (program 0, stencil greater, (0,0,0,0)), transparent pass front to back | none | – |
 | `LayerGroup` child sort, comparator `0x7100081110` | `layer_group.rs::pre_render` sort | matches | higher RenderPosition first (|Δ| ≥ ε); ties: lower layer id first (key = Properties `+0x20`, set by LAYERLOAD from the record field `+0x58` = layer id). equal ids (the port's id-less screen and message layers) fall back to the layer bank | none | – |
 | `LayerGroup` indirect `vfunc_16` `0x710007e2c0`, fill colour `0x7100226c88` | `LayerGroupNewDrawableDelegate::render_drawable_indirect`, `stack.rs` `fill_uncovered` | matches | effect texture cleared and uncovered pixels filled with (0,0,0,0) | none | – |
@@ -77,7 +77,7 @@ Other counts: LAYERLOAD flags only 0, 2 (keep properties) and 3 (rain); LAYERUNL
 | `DefaultWiper` `0x7100062660` / program `0x24` | `wiper/default.rs` | matches (doc §7) | | none | – |
 | `MaskWiper` render `0x71000a1700` / program `0x25` | `wiper/mask.rs`, `wiper_mask.wgsl` | matches | thresholds incl. invert identical; shader `mix(new, old, clamp(min + mask.r·(max−min)))`. Scale flag is bit 3 (0x8) for the wiper, MASKLOAD keeps 0x10 | none | – |
 | `WhirlWiper` (`0x28`), `GlassWiper` (`0x29`) | `whirl.rs`, `glass.rs` | matches (doc §7; both since compared with the original on screen) | | – | – |
-| Scroll, Zoom, Turn, Wave, Scanline, Ripple wipers | `todo!()` in `AnyWiper::load` | missing | never used | none | L |
+| Scroll, Zoom, Turn, Wave, Scanline, Ripple wipers | logged and falls back to `DefaultWiper` in `AnyWiper::load` | missing | never used | none | L |
 
 ## 2. What still differs
 
@@ -92,7 +92,7 @@ argument, WIPE uses types 0, 1, 8 and 9 only, and LAYERLOAD types 4, 5, 7 and fl
    (snapshot the root group when a layer command starts while animations are blocked; render the snapshot until
    animations run again).
 4. **Unused features without the original's behaviour:** clip mode 61–65 and prop 70 are logged and not drawn,
-   a delayed LAYERUNLOAD removes at once; the six unported wipers still panic if loaded.
+   a delayed LAYERUNLOAD removes at once; the six unported wipers log a warning and crossfade instead.
 5. **Missing, never loaded:** `LayerGroup::TransitionLayer` (LAYERLOAD flag 4), layer types 4, 5 and 7.
 
 ## 3. Structural

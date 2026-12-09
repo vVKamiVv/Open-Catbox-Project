@@ -20,8 +20,9 @@ the code:
 
 And for iOS (`research/docs/ios-port.md`):
 
-- `src/platform_impl/ios/app_delegate.rs`, `src/platform/ios.rs`: the app delegate answers
-  `application:openURL:options:`, and `take_opened_files` gives the game the files opened in the app from another
-  (its access to each started, as they are opened in place). `Cargo.toml`: Foundation's `NSURL`.
+- `src/platform_impl/ios/app_delegate.rs`, `src/platform_impl/ios/mod.rs`, `src/platform/ios.rs`: the app delegate answers
+  `application:openURL:options:`, `mod.rs` re-exports `OPENED_FILES`, and `take_opened_files` gives the game the files
+  opened in the app from another (its access to each started, as they are opened in place). `Cargo.toml`: Foundation's
+  `NSURL`.
 
 To move to a newer winit: take its release, keep the same files, and carry these changes over.
