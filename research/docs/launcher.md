@@ -263,13 +263,14 @@ laid out like the game's data (`picture\…`, `bgm\…`), whose files replace th
   `shin.1.log` (the newest) to `shin.4.log`, on phones too. By default it is run with
   `RUST_LOG=warn`; **Settings → Debug logging** raises shin's own crates to `debug`, which is what a bug report
   needs. On Android the game logs at `info` to `logs/shin.log` in the app's folder, and Debug logging writes its
-  filter to `log-filter.txt` next to `launch.txt`, which the game reads.
+  filter to `log-filter.txt` next to `launch.txt`, which the game reads. On iOS it also logs at `info` to
+  `logs/shin.log` in Documents; Debug logging does not change the iOS log filter.
 
 ## Music
 
 The music player is a menu item of its own, **Music** (`#view-music`), on every system; up to v1.1.0 it sat beside Play
-on PC, with Hide and Show buttons. Its volume is remembered in the page's local storage. Where the page is at least 640
-px wide, its controls and the track list sit side by side. The player lists the Music Box's tracks in its order, titled
+on PC, with Hide and Show buttons. Its volume is remembered in the page's local storage. Where the window is wider
+than 760 px and taller than 500 px, its controls and the track list sit side by side. The player lists the Music Box's tracks in its order, titled
 by the BGM table's display names, from the selected language's script (`/main.snr` in its `patch.rom`, else `data.rom`).
 Choosing one reads `/bgm/<name>.nxa` from the same archives and hands the page its Opus frames repackaged as Ogg Opus
 (not re-encoded; `shin_core::format::audio::to_ogg_opus`, shared with `sdu audio remux`), after 12 bytes with the loop
@@ -353,7 +354,7 @@ Start menu and a desktop shortcut. **Install** then:
    works);
 3. adds Open Catbox to Installed apps: `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Open Catbox` with
    `DisplayName`, `DisplayVersion`, `Publisher` (Open Catbox Project), `DisplayIcon`, `InstallLocation`,
-   `UninstallString` (`"<folder>\Open Catbox.exe" --uninstall`), `EstimatedSize`, `NoModify` and `NoRepair`;
+   `UninstallString` (`"<folder>\Open Catbox.exe" --uninstall`), `URLInfoAbout`, `EstimatedSize`, `NoModify` and `NoRepair`;
 4. starts the installed copy and closes. On its first start the installed copy brings in settings, data and saves from
    `%APPDATA%` (above), and never shows the Install screen. Running the Setup again offers the registered folder,
    which reinstalls over it.
@@ -427,9 +428,9 @@ in its own process (`launcher/gen/android`, `GameActivity.kt`). How it was built
 - **Packages:** `OpenCatbox.apk`, built and signed by `.github/workflows/release-android.yml` once a release is
   published (`android/build-apk.ps1`).
 - **Small screens:** below 760 px of width or 500 px of height, the menu becomes a strip across the top that scrolls
-  sideways, without the name, and the open section takes the rest of the screen. Held sideways (below 500 px of
-  height) the Play section drops its tagline and Play stays pinned at the bottom of the scrolling column
-  (`style.css`). iOS uses the same rules.
+  sideways, without the name and footer, the Play section drops its tagline, and the open section takes the rest of the
+  screen. Held sideways (at or below 500 px of height) the Play section also drops its message window and Play stays
+  pinned at the bottom of the scrolling column (`style.css`). iOS uses the same rules.
 
 ## iOS
 
@@ -580,7 +581,7 @@ inside:
   backup holding the save. Achievements were not: RecompLauncher opens `RL_SESSION` only for a signed-in account, for
   a listed game with an achievement list.
 - The title ID check was tried in RecompLauncher 0.95 Beta 1's final tagged build (`7fdecf5`): an XCI named with
-  another game's ID is refused ("That's a different game's disc image"), one named without an ID or with ours is
+  another game's ID is refused ("That's a different game's disc image"), one named without an ID or with Open Catbox's is
   taken, both NSPs are taken, and setup, Play and Stop work as before. Not tried with a real XCI.
 - A real `.nup` was tried in the same build: the base game and the 1.0.3 update unpacked from the NSPs and packed
   with the [NUP tool](https://github.com/a55uka/nup) (`nup pack`, commit `a4840f0`). RecompLauncher takes it under its
@@ -602,9 +603,10 @@ with a gold frame, its title under a small Roman-numeral line ("IV · The ledger
 うみねこのなく頃に咲 down the right (Shippori Mincho B1), the line "Without love, it cannot be seen." and a message window
 in which OpenCatbox says how far the chosen save is, beside a card with the language, the save and Play (Enter also
 plays). The Play page sits at the bottom of the window (`safe flex-end`, so a window too short for it still scrolls
-to its top); below 1100 px of width the card goes under the message window, and when such a window is also under
-900 px tall the big line is hidden and Play stays pinned at the bottom while the rest scrolls. Its right padding
-(80 px) leaves room for a scrollbar, so at 1280 px wide the two stay side by side. Music has the player on the left (a disc, the controls, the playlists) and the soundtrack on the right. Saves
+to its top); below 1280 px of width the card wraps under the message window, and when such a window is also at most
+900 px tall the big line is hidden and Play stays pinned at the bottom while the rest scrolls; at or below 1100 px of
+width the vertical title hides and the right padding narrows from 80 px to 40 px. At 1280 px wide the 80 px right
+padding still leaves room for a scrollbar, so the two stay side by side. Music has the player on the left (a disc, the controls, the playlists) and the soundtrack on the right. Saves
 has the save file, its slots as cards, Back up now, Export, Import and the story progress on the left, and sending
 to another device (red Send, blue Receive) and the list of backups on the right. On small screens the sidebar becomes a strip across the top (Android above).
 
@@ -620,5 +622,5 @@ Unreleased; `changelog.html#v1.2.0` jumps to one. `.github/workflows/pages.yml` 
 `CHANGELOG.md`, the launcher's fonts and icon.
 
 The icons are a blue O and a red C in Cinzel on dark maroon, drawn by `launcher/make-icons.py`
-(`python launcher/make-icons.py`, with Pillow and fontTools), which writes every system's sizes to `launcher/icons/`,
+(`python launcher/make-icons.py`, with Pillow, fontTools and brotli), which writes every system's sizes to `launcher/icons/`,
 `ios/Assets.xcassets/` and `launcher/gen/android/app/src/main/res/mipmap-*`, and the README's name, `site/name.png`.

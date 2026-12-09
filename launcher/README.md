@@ -47,13 +47,13 @@ launcher/
   src/history.rs   the Version history tab: CHANGELOG.md embedded at build time, plus newer GitHub releases
   ui/              index.html, style.css (design tokens at the top), app.js, music.js (the music player),
                    ios-bridge.js (iOS: stands in for window.__TAURI__)
-  ui/fonts/        Cinzel and Cormorant Garamond (SIL OFL, licence files next to them)
+  ui/fonts/        Cinzel, Cormorant Garamond and Shippori Mincho B1 (SIL OFL, licence files next to them)
   make-icons.py    draws icons/, the iOS and Android icons and site/name.png from Cinzel
   capabilities/    what the window may call (dialogs, opening links, updater, exit)
   scripts/         release.ps1 (builds and signs a release), make-latest-json.ps1 (the updater's latest.json)
   recomplauncher.json
                    what RecompLauncher reads from each release download: inputs, setup step, start, settings
-  gen/android/     the Android project (Tauri's, with GameActivity.kt for the game); built by ../android/build-apk.ps1
+  gen/android/     the Android project (Tauri's, with GameActivity.kt for the game and MainActivity.kt); built by ../android/build-apk.ps1
 ```
 
 ## Running from source
@@ -85,7 +85,7 @@ cargo test -p open-catbox-launcher
 ```
 
 Unit tests cover the formats with synthetic data. The `real_dump` test in `setup.rs` runs the whole setup on a real
-dump (never committed): set `NX_BASE`, `NX_UPDATE`, `NX_KEYS`, `NX_TITLEKEYS` and `NX_OUT`, then
+dump (never committed): set `NX_BASE` (or `NX_XCI` / `NX_NUP`), `NX_UPDATE`, `NX_KEYS`, `NX_TITLEKEYS` and `NX_OUT`, then
 `cargo test --release -p open-catbox-launcher -- --ignored --nocapture`. `OPEN_CATBOX_APPDATA` stands in for
 `%APPDATA%` in tests.
 
@@ -107,8 +107,8 @@ On Android the launcher reads the GitHub releases instead (`version_history`, as
 the newest is newer than the app, the same notice offers **Update now**, which opens that release's `OpenCatbox.apk`
 in the browser; Android's installer takes it from there. The browser already may install apps, since it installed the
 first APK, and every APK is signed with the release key, so the new one installs over the old one and keeps the data.
-Downloading and installing inside the app would need its own install permission (`REQUEST_INSTALL_PACKAGES`), a
-FileProvider and Java code, for one tap less.
+Downloading and installing inside the app would need its own install permission (`REQUEST_INSTALL_PACKAGES`) and Java
+code to start the installer, for one tap less.
 
 [RecompLauncher](https://recomplauncher.com) installs and updates the launcher from the releases' portable downloads,
 as `recomplauncher.json` describes (details: [`research/docs/launcher.md`](../research/docs/launcher.md#recomplauncher)).
@@ -122,13 +122,13 @@ is then off.
 
 ## Releases
 
-The Windows half is built and signed on this PC; publishing the GitHub release then starts
+The Windows half is built and signed on Windows; publishing the GitHub release then starts
 `.github/workflows/release-unix.yml`, which builds the Linux and macOS packages, uploads them and adds them to
 `latest.json` (it needs the updater key as the secrets `TAURI_SIGNING_PRIVATE_KEY` and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). To make a release `X.Y.Z`:
 
-1. Set the version in `Cargo.toml` (the only place: `tauri.conf.json` has none, so Tauri uses Cargo's) and add a
-   `## vX.Y.Z — <date>` section to the root `CHANGELOG.md`.
+1. Set the version in `launcher/Cargo.toml` (the only place: `tauri.conf.json` has none, so Tauri uses Cargo's, and the
+   Android, iOS and game builds read it too) and add a `## vX.Y.Z — <date>` section to the root `CHANGELOG.md`.
 2. From the repository root:
 
    ```powershell
@@ -136,15 +136,16 @@ The Windows half is built and signed on this PC; publishing the GitHub release t
    ```
 
    It builds `shin.exe`, `sdu.exe` (the modding tool), then the launcher with `shin.exe` inside (dist profile, static
-   C runtime, build paths remapped, into `target\installer`), stops if any binary holds this PC's user name or
+   C runtime, build paths remapped, into `target\installer`), stops if any binary holds the build machine's user name or
    checkout path, signs the Setup with `cargo tauri signer sign` and the key in
-   `%USERPROFILE%\.open-catbox\updater.key` (+ `.password`), and writes `OpenCatbox-Setup.exe`,
+   `%USERPROFILE%\.open-catbox\updater.key` (and `updater.key.password`), and writes `OpenCatbox-Setup.exe`,
    `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-extractor-windows-x64.zip`, `OpenCatbox-X.Y.Z-windows-x64.zip`
    (RecompLauncher's download, above) and `SHA256SUMS.txt`. Needs the Tauri CLI
    (`cargo install tauri-cli --version "^2" --locked`) and CMake on the `PATH` (`winget install Kitware.CMake`),
    which builds SDL3 into `shin.exe` for controllers.
 3. Create the GitHub release `vX.Y.Z` and upload those six files. The Linux and macOS packages (and `sdu` for them,
-   and RecompLauncher's `OpenCatbox-X.Y.Z-linux-x86_64.tar.gz` and `OpenCatbox-X.Y.Z-macos-arm64.zip`) follow a few
+   and RecompLauncher's `OpenCatbox-X.Y.Z-linux-x86_64.tar.gz`, `OpenCatbox-X.Y.Z-linux-x86_64.AppImage` and
+   `OpenCatbox-X.Y.Z-macos-arm64.zip`) follow a few
    minutes later, from the workflow above, and `OpenCatbox.apk` from
    `.github/workflows/release-android.yml` (signed with the Android release key, from the secrets
    `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`; see `research/docs/android-port.md`, step 6), and

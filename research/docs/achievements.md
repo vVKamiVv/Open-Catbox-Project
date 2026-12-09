@@ -3,17 +3,17 @@
 When [RecompLauncher](https://recomplauncher.com) starts Open Catbox, the game reports achievements to it over
 [Recomp Achievements](https://github.com/elripalda/RecompAchievements)' channel (format version 1). The game's script
 still holds the PS4 version's trophy calls, which the Switch build ignores; the port turns them into achievement
-events. Started any other way, nothing is sent and nothing changes. The code is `shin/src/achievements.rs`, our own
-Rust (the channel format is under the Recomp Achievements License 1.0, kept in `third_party/recomp-achievements`).
+events. Started any other way, nothing is sent and nothing changes. The code is `shin/src/achievements.rs`, written in
+Rust for this port (the channel format is under the Recomp Achievements License 1.0, kept in `third_party/recomp-achievements`).
 
 This page is for RecompLauncher's list makers and for contributors. RecompLauncher hosts the list; it is saved through
-its developer hub (PC recomps, Achievements). [`achievements-list.json`](achievements-list.json) is ours, made from the
+its developer hub (PC recomps, Achievements). [`achievements-list.json`](achievements-list.json) is the project's list, made from the
 table below, in the format of Recomp Achievements' `docs/SPEC.md`. Until the hub has it, RecompLauncher shows no
 achievements; to test one, put the file in RecompLauncher's `achievements\dev-lists` folder as `open-catbox-project.json`.
 
 ## The channel
 
-RecompLauncher starts our launcher with `RL_SESSION` set, and the launcher starts `shin` with its own environment, so
+RecompLauncher starts the launcher with `RL_SESSION` set, and the launcher starts `shin` with its own environment, so
 the game sees it too. `RL_SESSION` names a named pipe on Windows (`\\.\pipe\RecompLauncher-<session>`; a name
 without `\\.\pipe\` gets it in front, as in the SDK), a Unix socket path on Linux and macOS, and a TCP port on Android
 (below). Without it every call is a no-op.
@@ -30,22 +30,22 @@ quarter second apart. Both sides send one JSON object a line, with its kind in `
 | `casual` | `reason` | unlocks from now on can't be Ranked |
 | `presence` | `text` | what the player is doing, when it changes |
 
-`version` is the release version, the launcher's (`launcher/Cargo.toml`, read by `shin/build.rs`). `game` is our id in
+`version` is the release version, the launcher's (`launcher/Cargo.toml`, read by `shin/build.rs`). `game` is the port's id in
 RecompLauncher's catalog, `open-catbox-project` (`GAME` in `achievements.rs`; v1.2.0 sent none). `frame`
 counts the game's updates since start.
 
 The launcher sends `quiet` (it shows the toasts; the game has none) and `list` (an events list has no rules for the
 game to run). The game reads both and drops them, about once a second, so the pipe never fills.
 
-**On Android** RecompLauncher's app (0.95 Beta 1) opens ours with the string extras `RECOMPLAUNCHER` = `1` and
+**On Android** RecompLauncher's app (0.95 Beta 1) opens Open Catbox with the string extras `RECOMPLAUNCHER` = `1` and
 `RL_SESSION` = `tcp:<port>:<key>`, a TCP port on 127.0.0.1 and a key made for this start. `MainActivity.kt` puts both
 in the launcher's environment, as on PC. The game runs in a process of its own, so on Play the launcher writes the
 session to `rl-session.txt` in the home (`start_game` in `launcher/src/lib.rs`; a start without one removes the
 file). The game reads it once at start, removes it and sets `RL_SESSION` (`take_session` in `shin/src/android.rs`).
 It then connects to the port and sends the key as the first line, then the same JSON lines as above
 (`connect_tcp`). Tested against a stand-in for RecompLauncher's end of the channel in BlueStacks; not yet tested with
-RecompLauncher itself, which opens only games its Android catalog lists (Open Catbox is not listed yet). iOS has no
-RecompLauncher.
+RecompLauncher itself, which opens only games its Android catalog lists (open to everyone since 2026-12-03, and listing
+Open Catbox). iOS has no RecompLauncher.
 
 ## Where each message comes from
 
@@ -64,8 +64,8 @@ RecompLauncher.
   `--fast-forward-to`, `--unsafe-entry-point`, `--capture-messages` or an `--episode` other than 1; `unlock_all` when the scenario
   select's "Unlock all" is accepted.
 - **`presence`**: the Discord status's text (`Scene::activity`): the piece and chapter in the story ("Episode1 Legend
-  of the golden witch - Arrival at Rokkenjima"), "In the menus" with the gallery's name in one. Checked once a second,
-  sent when it changes, whether or not Discord status is on.
+  of the golden witch - Arrival at Rokkenjima"), "In the menus" with the gallery's name in one. Checked once a second
+  and sent when it changes (at most once every 5 seconds), whether or not Discord status is on.
 
 ## The list, proposed
 
@@ -74,9 +74,9 @@ An events list (`"source": "events"`): one achievement per PS4 trophy, the event
 silver 10, gold 25. Progression: the eight episodes. Win: the two endings of Episode 8, which one is seen depends on
 the final choice. None is missable, since every chapter can be played again from the scenario select. No `bonus`.
 
-The English names are our own glosses of the Japanese ones, not official.
+The English names are project glosses of the Japanese ones, not official.
 
-| Event | PS4 name | English (our gloss) | Condition | Grade | Points | Type |
+| Event | PS4 name | English (gloss) | Condition | Grade | Points | Type |
 |---|---|---|---|---|---|---|
 | `trophy_1` | ようこそ、六軒島へ | Welcome to Rokkenjima | Episode 1: reach "Arrival at Niijima Airport", after the prologue | bronze | 5 | progression |
 | `trophy_2` | 黄金の魔女の伝説 | Legend of the Golden Witch | Finish Episode 1 | silver | 10 | progression |

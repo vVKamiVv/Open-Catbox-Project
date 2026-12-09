@@ -1,6 +1,6 @@
 # Audit: script commands, the VM and the adventure screen's command layer
 
-Status checked against the code on 2026-11-07.
+Status checked against the code on 2026-12-08.
 
 > The audit was written in November 2026, before skip and auto, read flags, rollback, the chapter jumps, event skip,
 > the banners, the notifications and the menus were ported. The table and lists below now give the current state;
@@ -67,7 +67,7 @@ Status: M matches, D diverges, S stub, X missing, T structural. Impact: H/M/L/no
 | Read flags: MSGSET ctor `+0x2dd9` (`0x71000d19f0` on seen set), writer `0x7100014f50`/`0x7100014fa0` (spec_save 6.2) | `msgset.rs` (`line_read`), `Adv::update` (`take_finished`) | M | MSGSET computes the read flag (script id − 1); a finished line is added to `seen_messages` | none | – |
 | skip/auto icons, touch HUD `+0x500`, event hint `+0x4a0` (render `0x71000125a0`) | `hud.rs`, `touch_buttons.rs` | M | Icons, touch buttons and hint drawn in the original's order. The hint takes row 1 when confirm and cancel are swapped (`0x71000fc1f0`; the port's Confirm button option), else row 0 | none | – |
 | Notification queue `0x71000148f0`, banner in ADV update/render | `AdvHud::queue_notification` | M | One pending per kind, `notify1`/`notify2`, tweens as in the NOTIFYSET row | none | – |
-| `ADV::Context` (`+0x2530..+0x9170`) | `VmState` (+`SaveState`, `LayersState`, `AudioState`, `MessageState`, `SaveInfo`) | T | System enabled, CHARS, tips, notify level, line read, line and chapter save points and line counts are now model fields written in `apply_state`. The SAVEINFO pending/committed pairs `+0x90f8..+0x9118` are in `SaveInfo` | L | S |
+| `ADV::Context` (`+0x2530..+0x9170`) | `VmState` (+`SaveState`, `LayersState`, `AudioState`, `MessageState`, `SaveInfo`) | T | System enabled, CHARS, tips, notify level, line read, line and chapter save points and line counts are now model fields written in `apply_state`. The SAVEINFO pending/committed pairs `+0x90f8..+0x9118` are in `SaveInfo` | none | – |
 | `ADV::First` (`0x7100019930`) | `Adv::new` | M | New game or load start | none | – |
 | `ADV::SceneLoader` (`0x710001b340`, `0x7100019ea0`) | `Adv::new`, `replay`, `restore.rs` | M | The same replay serves loads, rollback, the chapter jumps, event skip, the backlog and save thumbnails | none | – |
 | `ADV::HiddenWindow` (ctor `0x710001bd80`) | `menu/hidden_window.rs` | M | B / downward flick; nothing paused | none | – |
@@ -136,7 +136,7 @@ Status: M matches, D diverges, S stub, X missing, T structural. Impact: H/M/L/no
 - **Skip/auto state lives in the ADV** (`AdvState::skip_auto`, `AdvState::skipping`, set each frame from
   `is_fast_forwarding`), so instant commands read it in `start`. The wait state is not shared yet: WAIT keeps its own
   counter and EXIT its own `exit_wait`.
-- **Context model fields** are written in `apply_state` and rebuilt by replay, except the SAVEINFO pairs.
+- **Context model fields** are written in `apply_state` and rebuilt by replay, including the SAVEINFO pairs.
 - **Look-ahead and replay**: `look_ahead` and `replay` in `adv/mod.rs` give rollback, the chapter jumps and event
   skip the original's stopping rules without a per-command slot 3.
 - **One ADV overlay** (`AdvHud`, `hud.rs`) draws after the layers in the original order (`0x71000125a0`).
@@ -150,5 +150,5 @@ Status: M matches, D diverges, S stub, X missing, T structural. Impact: H/M/L/no
 - Whether the read flag changes the text colour: shin passes it (`UNUSED_FLAG`) but the message layer never reads it.
 - `isAuto` timing: shin waits for the voice, then the v10 delay; not compared with the original frame by frame.
 
-What I did not check: the layer commands' execute bodies beyond their skip tests (layer agent), the SELECT/QUIZ
+Not checked in this report: the layer commands' execute bodies beyond their skip tests (layer agent), the SELECT/QUIZ
 internals (documented), HiddenWindow/SystemMenu internals, touch gestures in detail.

@@ -19,6 +19,8 @@ does something, and how to feed that back into the PC port. Companion documents:
 
 ## Setup
 
+`re/`, `tools/` and `docs/` paths below are relative to `research/`.
+
 | Tool | Where | Notes |
 |---|---|---|
 | hactool 1.4.0 | `tools/hactool` | Extracting the dump; see `engine-internals.md` §1 for the key-file quirks |
@@ -47,7 +49,7 @@ specially. The project scripts therefore take plain space-separated arguments, n
 
 ## Scripts
 
-All scripts write their result to the file named by their last argument.
+Most Ghidra query scripts write their result to the file named by their last argument (`DecompileAt.java` takes `<out>` first).
 
 | Script | Arguments | What it does |
 |---|---|---|
@@ -58,8 +60,11 @@ All scripts write their result to the file named by their last argument.
 | `Disasm.java` | `<count> <addr>... <out>` | Raw disassembly; needed when the decompiler hides register-only helpers |
 | `Refs.java` | `<addr>... <out>` | References to an address plus the 8-byte pointers around it (for walking typeinfo and vtables) |
 | `FindPtr.java` | `<hex value>... <out>` | Every place memory stores a pointer value (e.g. all vtables pointing at a typeinfo) |
+| `FindBytes.java` | `<hex bytes>... <out>` | Every occurrence of hex byte patterns in loaded memory (e.g. magic numbers of embedded blobs) |
+| `FindPage.java` | `<hex page>... <out>` | Every instruction whose operands reference a 4 KiB page (for AArch64 `adrp` + `add`/`ldr` references missed by auto-analysis) |
 | `DumpData.java` | `<addr>... <out>` | 16 bytes at each address as hex, floats, ints and string (constants, tables) |
 | `DumpBytes.java` | `<addr> <length> <out>` | Raw bytes of a range to a binary file (tables too big for `DumpData`); game data, keep it out of the repository. Run it as the only `-postScript` of a Ghidra run |
+| `ExtractShaders.java` | `<hex table addr> <program id>... <out dir>` | Extracts the embedded NVN vertex and fragment shader `.code` and `.ctrl` blobs (see Shaders) |
 | `RttiInventory.java` | `<out>` | Every RTTI class with typeinfo, base, vtables and virtual methods (TSV) |
 | `ApplySymbols.java` | `<symbols.csv>` | Names functions and data from the symbol file, in C++ namespaces |
 | `tools/re/make_symbols.py` | `<re dir>` | Builds `re/symbols.csv` from the RTTI inventory plus `re/manual_symbols.csv` |
@@ -114,8 +119,9 @@ bound to slot 0 and 1 appear as `tcb_8` and `tcb_A`.
 ### Adding a shader to the port
 
 `shin-render-shaders/build.rs` turns every `wgsl/*.wgsl` into a program (`wiper_whirl.wgsl` → `WiperWhirl`,
-`WiperWhirlBindings`; textures/samplers are paired by their `*_texture`/`*_sampler` names). It watches each shader
-and the `wgsl/` folder itself, so adding or removing a `.wgsl` file regenerates the bindings on the next build.
+`WiperWhirlBindings`; textures/samplers are paired by their `*_texture`/`*_sampler` names). It rewrites `types.wgsl`
+only when its contents change, and watches each shader (except `types.wgsl`) and the `wgsl/` folder itself, so adding
+or removing a `.wgsl` file regenerates the bindings on the next build without rebuilding unchanged builds.
 
 ## Finding the same moment in the port and the original
 
@@ -135,15 +141,15 @@ them, `MSGSET { msg_id: 301, ... }`) and each saves a PNG per line once it has t
 - **Port:** `shin --capture-messages 297,301,420 --capture-dir captures/port` fast-forwards from the start, stops
   at each line, saves `<id>.png` at the canvas size (1920x1080 on a 100% scaled display) and quits after the last.
 - **Original (Eden):** enable Settings > Debug > *Enable GDB Stub* (port 6543), then run
-  `python -I research/tools/compare/eden_capture.py --messages 297,301,420 --out captures/original`, start
+  `python -I research/tools/compare/eden_capture.py --messages 297,301,420 --out captures/original` (from the repository root; pass `--shot <name>` to grab a menu screen), start
   Episode 1 (title → *Start*; the title cursor starts on *Continue*) and turn on skip (*R*). The tool breaks on the
   MSGSET constructor, turns skip off a few lines before each target, steps line by line, and saves Eden's own
-  screenshot (5760x3240 at 3x scale). Restart Eden before each run. How it works around Eden's debugger is
+  screenshot (1920x1080 at 1x scale, or 5760x3240 at 3x). Restart Eden before each run. How it works around Eden's debugger is
   described in the script.
 
 The game passes the script's message id minus one internally (engine-internals §10); both tools take and print the
 script's ids. Expect differences from animation timing (blinks, the pulsing wait arrow) as well as real ones.
 
 For a later episode add `--episode N`, so the port reaches the line through that episode's own set-up. To score a
-pair for the port's accuracy figure, scale Eden's screenshot to 1920x1080 and take the share of pixels at most 32/255
+pair for the port's accuracy figure, capture Eden at 1x (1920x1080, no resizing) and take the share of pixels at most 32/255
 away from the port's; [alignment-plan.md](alignment-plan.md#accuracy) lists every scored comparison and the formula.

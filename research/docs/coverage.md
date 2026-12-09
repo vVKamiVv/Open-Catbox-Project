@@ -52,7 +52,7 @@ comments at the top of the named file.
 | Port settings and the Advanced tab (`port_settings.rs`) | EI §18; module doc | documented | documented |
 | Window modes, supersampling, frame cap | EI §18 (Rendering); `shin-window/src/lib.rs` module doc | documented | documented |
 | Discord status (`discord.rs`, v0.3.2) | EI §18; module doc; README | – | documented |
-| RecompLauncher achievements (`achievements.rs`) | [achievements.md](achievements.md); EI §18; launcher.md (RecompLauncher); module doc | – | documented |
+| RecompLauncher achievements (`achievements.rs`, v1.1.0; Android v1.2.1) | [achievements.md](achievements.md); EI §18; launcher.md (RecompLauncher); [android-port.md](android-port.md); module doc | – | documented |
 | Touch buttons, touch as an input device (`ui/touch_bar.rs`, v0.5.0) | EI §18 (Touch buttons); [android-fixes.md](android-fixes.md) §2; module doc | – | documented |
 | Android: start-up, folders, settings, gallery exports, graphics backend (`android.rs`, `shin-android`, v0.5.0) | [android-port.md](android-port.md); EI §18, §19; module docs | – | documented |
 | Quick save and quick load (`adv/mod.rs`, v0.6.0) | EI §14, §18 (Bindings) | – | documented |
@@ -77,8 +77,8 @@ comments at the top of the named file.
 | `shin-render-shaders` (WGSL, build-time bindings) | module doc; [architecture.md](architecture.md); reverse-engineering-guide.md (Shaders) | partial | documented |
 | `shin-render-shader-types` | module doc | missing | documented |
 | `shin-audio` | module doc; [architecture.md](architecture.md) | partial | documented |
-| `shin-video` (MP4, AAC, H.264 decoders) | `shin-video/README.md` (now lists Media Foundation); module docs of the decoders; EI §8; android-port.md (step 4, MediaCodec) | partial | documented |
-| `shin-input` | module doc; [architecture.md](architecture.md) | missing | documented |
+| `shin-video` (MP4, AAC, H.264 decoders) | `shin-video/README.md` (lists Media Foundation, GStreamer, VideoToolbox, MediaCodec); module docs of the decoders; EI §8; android-port.md (step 4, MediaCodec) | partial | documented |
+| `shin-input` (keyboard, mouse, SDL3 controllers on desktop since v1.1.0) | module doc; [architecture.md](architecture.md) | missing | documented |
 | `shin-input` on Android: touch, pinch, the Back button, controllers (`raw_input_state.rs`, `android.rs`, v0.5.0) | android-port.md (steps 2, 3, 5); EI §17, §18; `android.rs` module doc | – | documented |
 | `shin-window` | module doc; [architecture.md](architecture.md) | missing | documented |
 | The engine crates on iOS: controllers through GameController (`shin-input/src/ios.rs`), an output that can be paused (`shin-audio/src/ios_output.rs`), the launcher in the game's event loop (`shin-window`'s `Prelude`, `run_window_after`, `end_game`), v1.0.0 and v1.0.1 | ios-port.md; EI §8, §18; architecture.md; module docs and doc comments | – | documented |
@@ -94,7 +94,7 @@ comments at the top of the named file.
 | Subsystem | Where documented | Before | Now |
 |---|---|---|---|
 | Setup from the dump (`setup.rs`) | [launcher.md](launcher.md); module doc | documented | documented |
-| Switch dump reader: PFS0, NCA, keys, RomFS, BKTR (`nx/`) | launcher.md; module docs | documented | documented |
+| Switch dump reader: NSP (PFS0), XCI (HFS0), NCA, keys, RomFS, BKTR, `.nup` (`nx/`) | launcher.md; module docs | documented | documented |
 | Translations and languages (`langs.rs`) | launcher.md; module doc | documented | documented |
 | Starting the game (`lib.rs` `launch`) | launcher.md (now with `--fullscreen`) | partial (stale) | documented |
 | Install, update, uninstall (`install/`), the move in from `%APPDATA%` (`home.rs`) | launcher.md; launcher/README.md; module docs | documented | documented |
@@ -105,12 +105,12 @@ comments at the top of the named file.
 | Saves: slots, backups, several saves (`saves.rs`, v0.3.1) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
 | Mods: folders, order, `--mod`, PNG/Ogg/folder forms, text tables, script patches (`mods.rs`, `locate.rs`, `server/mod.rs`, `text_table.rs`, `script_text.rs`; v0.4.0) | launcher.md (Mods); [modkit.md](modkit.md); module doc | – | documented |
 | Linux and macOS: packages, home, updates (`install/other.rs`, `release-unix.yml`, v0.3.0) | launcher.md (Linux and macOS); [linux-macos-port.md](linux-macos-port.md); launcher/README.md | – | documented |
-| Android: one app with the game, picked files, home, the update notice after v0.5.0 (`android.rs`, `gen/android`, `android/build-apk.ps1`, `release-android.yml`, v0.5.0) | android-port.md (steps 5, 6); launcher.md (Android); launcher/README.md | – | documented |
-| Save progress for the Saves tab (`progress.rs`, v1.0.0); the title picture behind the launcher (after v1.1.0) | launcher.md (Settings and logs: Progress, Title picture); launcher/README.md; module doc | – | documented |
+| Android: one app with the game, picked files, home, the update notice (v0.5.1), RecompLauncher on Android (v1.2.1) (`android.rs`, `gen/android`, `android/build-apk.ps1`, `release-android.yml`, v0.5.0) | android-port.md (steps 5, 6); launcher.md (Android); launcher/README.md | – | documented |
+| Save progress for the Saves tab (`progress.rs`, v1.0.0); the title picture behind the launcher (v1.2.0) | launcher.md (Settings and logs: Progress, Title picture); launcher/README.md; module doc | – | documented |
 | Moving a save to another device (`transfer.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
 | Screenshots tab (`screenshots.rs`, v1.0.0) | launcher.md (Settings and logs); launcher/README.md; module doc | – | documented |
 | iOS: the page without Tauri, its bridge and the AltStore sources (`ios.rs`, `ios_tauri.rs`, `ui/ios-bridge.js`, `.github/workflows/ios.yml`, v1.0.0) | ios-port.md; launcher.md (iOS); launcher/README.md; module docs | – | documented |
-| RecompLauncher: its home, the `--prepare` and `--play` command lines, `recomplauncher.json`, the portable release downloads (`recomp.rs`, after v1.0.2) | launcher.md (RecompLauncher); launcher/README.md; module doc | – | documented |
+| RecompLauncher: its home, the `--prepare` and `--play` command lines, `recomplauncher.json`, the portable release downloads (`recomp.rs`, v1.1.0; Android v1.2.1) | launcher.md (RecompLauncher); launcher/README.md; module doc | – | documented |
 | UI (`ui/`) and design, and the website's (`site/`) | launcher.md (Design) | documented | documented |
 
 ## Research tooling
@@ -125,9 +125,9 @@ comments at the top of the named file.
 | | Documented | Partial | Missing |
 |---|---|---|---|
 | Before | 42 | 20 | 6 |
-| Now | 86 | 1 | 0 |
+| Now | 87 | 1 | 0 |
 
-87 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
+88 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
 stale).
 
 ## Not implemented, and documented as such

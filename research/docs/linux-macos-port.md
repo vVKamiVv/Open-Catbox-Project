@@ -3,6 +3,8 @@
 Where the port stands on Linux and macOS, what is in the way, and the order to do it in. The decisions are at the end;
 work started on 2026-11-07.
 File references are as of v0.2.7. Android has its own plan: [android-port.md](android-port.md).
+Linux and macOS shipped in v0.3.0 (2026-11-07): "Where it stands" and "The order of work" are the plan as written then;
+Status says what was done.
 
 ## Where it stands
 
@@ -117,8 +119,13 @@ Shipped in v0.3.0 (2026-11-07). Done, in this order of the plan:
    (`install/windows.rs`), the home is the user's data folder, updates go through the updater plugin. In WSL the
    `.deb` installs with apt (dependencies resolved), the installed launcher finds the game data and lists the
    music (215 tracks).
-4. **Packages and updates:** `release-unix.yml` builds the AppImage, `.deb`, `.rpm` and `.dmg` on a published release,
-   signs the update files and adds them to `latest.json`. Built in WSL: 94 MB, 16 MB, 16 MB.
+4. **Packages and updates:** `.github/workflows/release-unix.yml` builds the AppImage, `.deb`, `.rpm` and `.dmg` on a
+   published release, signs the update files and adds them to `latest.json` (built in WSL: 94 MB, 16 MB, 16 MB). Since
+   v0.4.0 and RecompLauncher support, the same workflow also builds `sdu-extractor-linux-x86_64.tar.gz`,
+   `sdu-extractor-macos-universal.tar.gz`, `OpenCatbox-<version>-linux-x86_64.tar.gz`,
+   `OpenCatbox-<version>-linux-x86_64.AppImage` and `OpenCatbox-<version>-macos-arm64.zip`. CI on pushes and pull
+   requests (`.github/workflows/unix.yml`) builds and tests `shin` and the launcher on `ubuntu-22.04` and
+   `macos-latest`. On Linux the launcher sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` unless already set.
 5. **macOS signing:** none, by decision; the README and the website say how to open the app the first time.
 
 Left:

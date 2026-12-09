@@ -11,7 +11,8 @@ It supports only H264 + aac packed in `mp4`.
 - **Linux:** `gstreamer`, the system's media framework (linked dynamically; LGPL). It needs an H.264 plugin, which
   most distributions install apart from GStreamer itself (gst-libav, or openh264 on Fedora); `can_decode_h264`
   checks the registry before a movie starts.
-- **macOS:** `video_toolbox`, the system's own H.264 decoder, on a thread per movie, its pictures put in display order.
+- **macOS and iOS:** `video_toolbox`, the system's own H.264 decoder, on a thread per movie, its pictures put in display
+  order (on iOS there is no `ffmpeg` to fall back to, so a movie it cannot decode is skipped).
 - **Android:** `media_codec`, the system's MediaCodec through the NDK (hardware where the phone has it). There is no
   ffmpeg to fall back to, so a phone without an H.264 decoder skips the movies.
 - **Fallback:** `spawn_ffmpeg` pipes the video to an `ffmpeg` on the PATH and reads raw frames back (no linking, so
