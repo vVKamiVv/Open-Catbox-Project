@@ -563,7 +563,9 @@ The new Setup opens no window. It:
 
 If a file cannot be replaced (for example `shin.exe` while the game is running), the Setup starts the old launcher
 with `--update-failed <reason>`, and the banner shows the reason. Because `shin.exe` is replaced first, a running game
-stops the update before anything has changed.
+stops the update before anything has changed. If `shin.exe` was replaced but `Open Catbox.exe` cannot be, the Setup
+puts the old `shin.exe` back (or removes the new one if there was none), so the old launcher keeps the game it came
+with.
 
 ### Uninstall
 
