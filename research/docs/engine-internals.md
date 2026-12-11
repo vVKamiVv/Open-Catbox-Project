@@ -9,8 +9,46 @@ No game code or assets are reproduced. Addresses refer to the v1.0.3 executable 
 `7616F8963DACCD70E20FF3904E13367F96F2D9B3`) as loaded by Ghidra's Switch loader (base `0x7100000000`).
 
 Status markers: **confirmed** (read from code and/or checked in-game), **inferred** (consistent with the code but not
-fully traced), **open** (not known yet). Sections 18 to 21 describe what the port adds; nothing in them is in the
-original.
+fully traced), **open** (not known yet). Sections 18 to 21, and paragraphs that start with "Port-only", describe what
+the port adds; nothing in them is in the original.
+
+### How to use this document
+
+This is a reference, not a tutorial. Before changing a subsystem, read its section here for what the original engine
+does, then follow the "In the port" pointers to the Rust code that reproduces it. File paths without a crate are in
+`shin/src/` (for example `adv/command/quiz.rs` is `shin/src/adv/command/quiz.rs`); shader paths starting with `wgsl/`
+are in `shin-render-shaders/`. For the crates, the frame loop and the threads, read [architecture.md](architecture.md)
+first.
+
+Addresses written `0x71...` are functions or data in the original executable (see the base address above); they let
+anyone re-check a claim in Ghidra and do not exist in the port. Shorter hex numbers are one of three things: script
+addresses, i.e. offsets in the bytecode `main.snr` (the text says "script address" or names a script site, e.g.
+`0x0a1124`); field offsets inside an object, written `+0x500`; or plain values such as program ids (`0x24`) and sizes.
+
+"Compared with the original" or "in Eden" means the original game was run in Eden, a Nintendo Switch emulator, and
+its screen or audio was compared with the port's at the same point of the story. `research/tools/compare/` holds the
+capture scripts.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| ADV | The engine's story scene (`shin::ADV`): it runs the script, shows the message box and owns the layers. In the port: `adv/` |
+| VM | The bytecode interpreter that runs `main.snr` and hands each command to the ADV. In the port: `shin-core/src/vm` |
+| Command | One script instruction with an effect on screen or sound (`MSGSET`, `WIPE`, ...), a class `shin::ADV::<NAME>` in the original and a module in `adv/command/` in the port |
+| Layer | Anything drawn on screen by the script: a picture, a character sprite (bustup), a movie, rain, a minigame. Created by `LAYERLOAD` |
+| Layer property | One of the numbered values of a layer (position, colour, effects, ...) that `LAYERCTRL` sets and animates. Scripts store them ×1000: `1000` means 1.0 |
+| Tweener | An animated value: start, target, duration and easing. Every layer property is one |
+| Plane, layerbank | A plane is a separate set of layer ids (`PLANESELECT` picks the current one); scripts address layers by id on the current plane. A layerbank is the slot that holds one loaded layer (`adv/vm_state/layers.rs`) |
+| Wiper | A screen transition (crossfade, mask wipe, shattering glass...), started by `WIPE` |
+| Program | A shader program, by its index in the original's program table (§7); the port has a WGSL file for each one it uses |
+| NVN | The Nintendo Switch's graphics API, which the original draws with. The port uses wgpu |
+| Save point | A command where the game can be saved and loaded (§14) |
+| Route | The results of choices, quizzes and SGETs in a save, in the order they happened (§14) |
+| Persist data | Values kept across all playthroughs in the save file (unlocks, flags), read by SGET and written by SSET |
+| Setting vN | The Nth setting in the save file, named in `shin-core/src/format/save/mod.rs` (for example `v11_disallowskipunread`) |
+| Catbox | The fan English translation of this release; it ships its own `patch.rom`, `main` and IPS patch (§3) |
+| Eden | A Nintendo Switch emulator, used to run the original for comparisons |
 
 ---
 
@@ -27,7 +65,7 @@ original.
    - On Windows, if Ghidra is launched from a packaged (MSIX) app, `%APPDATA%` is virtualized and Ghidra's OSGi script
      host fails ("The data file must be inside the data dir"); set `application.settingsdir`/`cachedir`/`tempdir` in
      `support/launch.properties` to a normal folder **without spaces**.
-4. Helper scripts used for these notes live in `tools/ghidra_scripts/` (string cross-references, pointer search,
+4. Helper scripts used for these notes live in `research/tools/ghidra_scripts/` (string cross-references, pointer search,
    vtable walking, decompile/disassemble at address, raw constant dumps).
 
 The executable is **not stripped of RTTI**: C++ type names such as `N4shin9RainLayerE` are present, which makes it
@@ -60,15 +98,16 @@ The executable contains 284 classes with RTTI, 282 of them in namespace `shin`:
 - **Infrastructure:** `TaskPool`/`AsyncQueue`, `CachedAssets`, `SourceMedia`, `TXA4`, `Font`, `RenderTexture`,
   `DepthStencil`, `MaskTexture`, `Audio`/`VoicePlayer`/`BGMPlayer`, `Movie`, `Trophy`.
 
-### What the reimplementation still lacks (as of this writing)
+### What the port implements and what it leaves out
 
-The November 2026 audit's prioritised list, with what has been done since, is in [alignment-plan.md](alignment-plan.md);
-its Accuracy section gives the port's measured likeness to the original.
+The audit of the port against the original is in [audit/](audit/); the prioritised list of differences it found, and
+which are fixed, is in [alignment-plan.md](alignment-plan.md), whose Accuracy section gives the port's measured
+likeness to the original.
 
-| Area | Original | shin | Missing or stubbed in shin |
+| Area | Original | Port | Missing or stubbed in the port |
 |---|---|---|---|
 | Script commands | 61 | all 49 that Umineko uses | SHOWCHARS (1 use, Episode 5) opens the Characters screen and waits for it, as the original; compared with Eden. TROPHY does nothing visible, as on the Switch; started by RecompLauncher it reports the PS4 trophy as an achievement ([achievements.md](achievements.md)). The commands Umineko never uses (TRANSSET, TRANSWAIT, VOICESTOP, BGMWAIT, MSGSYNC, LAYERSWAP, MASKUNLOAD, RESUME, RESUMESET) finish at once. SYSCALL 0 slides the touch buttons out and turns skip and auto off, as the original |
-| Layer types | 10 | 7, all that Umineko loads | Animation (4), Effect (5), FocusLine (7), none used by Umineko. Quiz (9) has all four minigames (§13); the culprit game's texts come from the player's executable (§3) |
+| Layer types (ids 0–9) | 10 | 7, all that Umineko loads: null (0), tile (1), picture (2), bustup (3), movie (6), rain (8), quiz (9) | Animation (4), Effect (5), FocusLine (7), none used by Umineko. Quiz (9) has all four minigames (§13); the culprit game's texts come from the player's executable (§3) |
 | Wipers | 11 | 5, all that Umineko uses (Whirl and Glass compared with the original, §7) | Ripple, Scanline, Scroll, Turn, Wave, Zoom (none used by Umineko) |
 | Systems | all menus and modes | all: adventure screen, saving and loading (§14), every scene and menu (§15), voices (§16), touch gestures and the touch effect (§17) | – |
 
@@ -102,13 +141,14 @@ records, offsets = NSO image offset + `0x100`). They are the texts the engine ke
 game's testimonies `0x71001db528` and evidence `0x71001db270`, the system dialogs, "Yes"/"No"/"OK"/"End"/"%dm") and one
 code byte: `0x71000b39da` turns `orr w0, wzr, #0x20000` into `#0x100000`, a constructor's buffer of 128 KB raised to
 1 MB (room for the longer English text). Nothing adds word wrapping: the layouter breaks between any two characters
-unless a kinsoku rule forbids it, so these texts, which have `@r` only between paragraphs, wrap mid-word in the original
-too (to confirm on screen). The port reads them from the player's executable and IPS (`--exefs`, `SHIN_EXEFS`, or an
-`exefs` folder next to the assets; `shin/src/asset/executable.rs`). **confirmed** (the wrapping: inferred)
+unless a kinsoku rule (the Japanese rules against starting or ending a line with certain characters) forbids it, so
+these texts, which have `@r` (a line break) only between paragraphs, wrap mid-word in the original too, as seen in Eden
+for the culprit game's Check screen (§13). The port reads them from the player's executable and IPS (`--exefs`,
+`SHIN_EXEFS`, or an `exefs` folder next to the assets; `shin/src/asset/executable.rs`). **confirmed**
 
 Port-only: the HUD's texts (the system menu's scene title and play time, the scene and song banners) keep Latin
 words whole (`LayoutParams::word_wrap`: no soft break between two Latin letters or punctuation marks), so a long
-scene title no longer reads "Valent / ine". Every other text breaks as the original does.
+scene title does not break as "Valent / ine". Every other text breaks as the original does.
 
 ---
 
@@ -302,7 +342,7 @@ Render: one full-screen quad, old screen in texture slot 0, new screen in slot 1
 5. Output `mix(old, new, s)` sampled at that rotated UV.
 
 Implemented in shin as `shin/src/wiper/whirl.rs`; compared with the original on screen (Ep2, after line 11555, with
-ghosting 900): the same spiral and unwinding (alignment-plan).
+ghosting 900): the same spiral and unwinding ([alignment-plan.md](alignment-plan.md#effects-compared-with-the-original)).
 
 ### GlassWiper **confirmed** (constructor `0x710006b930`, update `0x710006c980`, render `0x710006cae0`, shader program `0x29`)
 
@@ -392,16 +432,16 @@ Movies are H.264 MP4 files (`movie/*.mp4`), opaque or with a transparency mode; 
 (the effect overlays `no80`–`no84` have 45–86 frames each, all of which decode fine).
 
 Transparent movies (51) carry their alpha below the picture (§15); the port plays them with it, and the looping fire
-(`no0011`, Ep8 line 64886) was compared with the original and matches (alignment-plan).
+(`no0011`, Ep8 line 64886) was compared with the original and matches
+([alignment-plan.md](alignment-plan.md#effects-compared-with-the-original)).
 
-Port note (**confirmed**, not an engine property): shin's ffmpeg-pipe decoder used to lose the end of the stream, and
-sometimes all of it, because on Windows `async-process` writes ffmpeg's stdin through a buffered background thread and
-the pipe was dropped without being flushed. Under load (several movies at once, as in the game) a clip then came out
-truncated or empty and the movie layer panicked ("No frames available"). The pipe is now closed explicitly; the
-ignored test `concurrent_decodes_yield_every_frame` in `shin-video` (`SHIN_TEST_MOVIE=<mp4>`) decodes a clip 40 times,
-four at once, and checks every run gets every frame.
+Port-only, the ffmpeg pipe (**confirmed**): `spawn_ffmpeg.rs` must close ffmpeg's stdin explicitly. On Windows
+`async-process` writes that pipe through a buffered background thread, and a pipe that is only dropped is not
+flushed: under load (several movies at once, as in the game) a clip comes out truncated or empty and the movie layer
+panics ("No frames available"). The ignored test `concurrent_decodes_yield_every_frame` (run it with
+`SHIN_TEST_MOVIE=<path to an mp4>`) decodes a clip 40 times, four at once, and checks that every run gets every frame.
 
-Port note (**confirmed**, the port's decoders): `shin-video` demuxes the MP4 itself (`mp4.rs`), decodes AAC with
+Port-only, the decoders (**confirmed**): `shin-video` demuxes the MP4 itself (`mp4.rs`), decodes AAC with
 symphonia and picks the H.264 decoder at build time (`shin-video/src/h264_decoder/mod.rs`): on Windows, Media
 Foundation's own decoder on one thread per movie, up to 8 frames ahead (`media_foundation.rs`), falling back to the
 ffmpeg pipe when Media Foundation cannot be set up (the "N" editions without the Media Feature Pack); on Linux,
@@ -417,17 +457,18 @@ the bottom half of the frame (§15).
 
 ## 9. Open questions
 
-- What property 27 is for besides gating particle simulation.
-- Answered: the particle renderer's blend table (`0x7100226840` = `{2, 3, 4}`, `ColorBlendType::Layer1..3`, straight
-  alpha) and shader table (`0x7100226838`, default → program 8) are confirmed in §6 (`shin-render/src/lib.rs`).
-- `SYSCALL` (`shin::ADV::SYSCALL`, execute `0x7100007c10`): ids other than 0 do nothing; id 0 (`FUN_7100012550`) tweens
-  an ADV context value at `+0x500` to 0 over the shared constant 0.1 if the flag at `+0x4f8` is set, then clears that
-  flag and `+0x47c`. Answered: `+0x500` is the touch buttons' slide and `+0x47c` the skip/auto mode; the port slides
-  the buttons out and turns skip and auto off, and the command never waits (`adv/command/syscall.rs`).
-- Answered: chapter titles (e.g. "Letter and Umbrella") are the AUTOSAVE scene-title banner
-  ([audit/commands.md](audit/commands.md), AUTOSAVE), drawn by the port. The quiz layers are in §13; `EVBEGIN`/`EVEND`,
-  `NOTIFYSET`, `CHARS` and `TIPSGET` are in the audit and the port. `FocusLineLayer` and `AnimationLayer` remain
-  unstudied, as Umineko never loads them.
+Things not yet known, collected from the sections below:
+
+- What layer property 27 is for besides gating the particle simulation (§6).
+- Whether the port's rain is really brighter than the original's, and which texture the original's particle renderer
+  binds (§6, Verification).
+- Where the ADV wait timer's "interruptible" flag is read, i.e. what ends such a wait early (§10).
+- Where the seed of the dissolve effect's random numbers (layer field `+0x58`) comes from (§11).
+- Whether a Switch save resumes on the same line in the port as on the Switch (§14).
+- `FocusLineLayer` and `AnimationLayer` are unstudied, because Umineko never loads them.
+
+Chapter titles (e.g. "Letter and Umbrella") are the AUTOSAVE scene-title banner ([audit/commands.md](audit/commands.md),
+AUTOSAVE). `EVBEGIN`/`EVEND`, `NOTIFYSET`, `CHARS` and `TIPSGET` are described in the same audit.
 
 ---
 
@@ -436,9 +477,15 @@ the bottom half of the frame (§15).
 ### Execution model **confirmed**
 
 Each script command is a small object (`shin::ADV::<NAME>`) with a 5-slot vtable. Slot 4 is the execute function; the
-ADV loop calls it every frame until it returns true (done), so waiting commands simply keep returning false. Fields:
-`+0x8` the ADV context, `+0x10` the scene/system context, arguments from `+0x18` in declaration order. Slot 3 returns
-1 for every command looked at except `EXIT` (0); its meaning is **open**.
+ADV loop calls it every frame until it returns true (done), so waiting commands simply keep returning false. Slot 2
+is the replay used while a save loads (§14). Slot 3, "skippable", tells the chapter jumps whether they may pass the
+command (§15): it returns 1 for every command looked at except `EXIT` (0). Fields: `+0x8` the ADV context, `+0x10` the
+scene/system context, arguments from `+0x18` in declaration order.
+
+In the port (`adv/command/mod.rs`, one module per command): `StartableCommand::apply_state` first updates the scene
+model (`VmState`) as the original's listener does; `StartableCommand::start` then acts on what is drawn and heard and
+either finishes at once or returns an `ExecutingCommand`, which is updated every frame until it finishes (the
+original's slot 4). `replay_command` stands in for both while a save loads (slot 2).
 
 The VM hands each command to the ADV through a listener interface; the ADV constructs the command object in place at
 ADV `+0x25a0`, stores it as the current command at `+0x2590` and destroys the previous one through `+0x2598`. For
@@ -478,11 +525,13 @@ Other things checked the same way:
 ### Sound status bits **confirmed**
 
 The status that the *WAIT commands test against their mask (`0x71000f2fd0` for sound effects, `0x7100033e00` for
-music) is: 2 = a sound is on that channel, +1 for one kind of track (a field at `+0xc` is 0; probably "not looping"),
-+4 / +8 / +16 = a volume / pan / speed tween is still running. shin's `AudioWaitStatus` already uses this layout. The
-voice status (`0x710011a980`) is 3 if any voice is in state 0, otherwise 2 if any is in state 1, otherwise 0.
+music) is: 2 = a sound is on that channel, +1 when a field at `+0xc` is 0, +4 / +8 / +16 = a volume / pan / speed
+tween is still running. The port's `AudioWaitStatus` (`shin-core/src/vm/command/types/flags.rs`) uses the same bits
+and calls the 1 bit `LOADING`: the stream has not started yet. Each frame the update `0x71000f3210` starts every sound
+whose stream is ready and sets its `+0xc` field to 1, which clears the bit. The port starts every sound at once, so it
+never sets `LOADING`. The voice status (`0x710011a980`) is 3 if any voice is in state 0, otherwise 2 if any is in state 1, otherwise 0.
 
-### Commands added to the port in this round **confirmed**
+### What the less common commands do **confirmed**
 
 - `SEONCE` (execute `0x7100007320`): `(se, wait mask, volume, pan, 1000)`. In skip mode (`0x7100012430`) it ends at
   once without sound. Otherwise its first run plays the sound once, without loop or fade-in, on the first automatic
@@ -497,8 +546,12 @@ voice status (`0x710011a980`) is 3 if any voice is in state 0, otherwise 2 if an
 - `EXIT` (`0x7100004b10`): first frame: the SYSCALL 0 fade, hide the banners, close the message box, stop the
   voice, fade and stop all sound effects, and start a 30-frame uninterruptible wait (`0x71000138d0`). Then, once the
   wait, the fade and the task pool are done, it leaves for the menus (`0x710000fab0`, `0x71000147e0`). The music is
-  not stopped. The port does the same and returns to the title. (Earlier notes read the banner calls `0x71000643c0` and `0x710009e4a0`
-  as clearing the layer banks; see audit/commands.md, EXIT. An earlier version of these notes also read the 30-frame wait as a music fade-out.)
+  not stopped. The port does the same and returns to the title. The banner calls are `0x71000643c0` and
+  `0x710009e4a0` ([audit/commands.md](audit/commands.md), EXIT).
+- `SYSCALL` (execute `0x7100007c10`): ids other than 0 do nothing. Id 0 (`0x7100012550`), if the touch buttons are
+  shown (flag `+0x4f8`), slides them out of view by tweening `+0x500` to 0 at 0.1 per frame, then clears that flag
+  and the skip/auto mode (`+0x47c`). Its listener (`0x7100002ce0`) also sets whether the system (skip, auto, menus)
+  is enabled from the second argument. It never waits. In the port: `adv/command/syscall.rs`.
 - The **ADV wait timer** (context `+0x490` interruptible flag, `+0x494` frames left as a float): `0x71000138d0`
   starts it with `(interruptible, frames)`, `0x71000138f0` cancels it (skip mode), `0x7100013900` reports it active
   while frames > 0. `WAIT` (`0x7100005090`) is just "start it, cancel it while skipping, done when inactive"; `EXIT`
@@ -507,21 +560,16 @@ voice status (`0x710011a980`) is 3 if any voice is in state 0, otherwise 2 if an
 - `MSGCLOSE` (`0x7100005880`): closes the message box with its animation unless skipping (`0x71000b13a0`); with
   `wait_for_close` it stays until the close animation is over (`0x71000b19c0`).
 - `LAYERLOAD` flags used by Umineko: 2 ("keep previous properties", 180 uses) and 2 + 1 ("don't block animations",
-  4); shin already handled both but asserted that no flag was ever set.
+  4). The port handles both (`adv/command/layerload.rs`).
 - Related: `SESTOPALL` (`0x7100007020`) uses the same skip test and drops its fade-out to 0 in skip mode; its
   stop-all (`0x71000f2d20`) also stops the automatic channels.
-
-### Still missing, in rough order of impact
-
-All three items once listed here are done: voice playback (§16), the menus (§15), and the culprit game's testimony
-and evidence texts (§13, read from the executable with the translation's IPS patch applied).
 
 ---
 
 ## 11. Layer effects
 
-Every effect below was compared with the original in Eden (blur, ripple, mosaic, dissolve, raster; places and
-figures in [alignment-plan.md](alignment-plan.md#effects-compared-with-the-original)) and matches.
+Every effect below (blur, ripple, mosaic, dissolve, raster) was compared with the original in Eden and matches; the
+scenes used and the measurements are in [alignment-plan.md](alignment-plan.md#effects-compared-with-the-original).
 
 ### The effect chain **confirmed** (`0x71000762e0`, shared by every drawable layer)
 
@@ -662,11 +710,11 @@ register `$v38`.
   a bar is hit between x 460 and 1460 (`0x71000f1940`); pressing on it moves the cursor and raises the flash,
   releasing over it picks, releasing elsewhere drops the flash (`0x71000f19e0`, `0x71000f1aa0`). The menu starts without a cursor unless a flag (`+0x79` bit 7) is set;
   played with a controller in Eden it starts without one.
-- Tween easing codes as elsewhere (0 linear, 1 sine-in, 2 sine-out); `0x80` holds the current value for the
-  duration (a delay); `0x40` makes the duration argument a rate per frame: the step lasts |target − start| / rate frames
-  (`0x71000bb620`; corrected November 2026, it was read as seconds before). The low 6 bits of the flags pick the
-  easing; `0x80` makes the target relative (target 0 is a hold), `0x100` restarts from the current value, `0x1000`
-  marks a point where skipping stops fast-forwarding.
+- Tween flags, the same everywhere (`LayerCtrlFlags` in `shin-core/src/vm/command/types/flags.rs`): the low 6 bits
+  pick the easing (0 linear, 1 sine-in, 2 sine-out); `0x40` makes the duration argument a rate per frame, so the step
+  lasts |target − start| / rate frames (`0x71000bb620`); `0x80` makes the target relative to the current value, so a
+  relative target of 0 holds the value for the duration (a delay); `0x100` restarts from the
+  current value; `0x1000` marks a point where skipping stops fast-forwarding.
 
 ### The text object (constructor `0x7100100ea0`, layout `0x71001011d0` → `0x7100101360`, draw `0x7100101a90`)
 
@@ -761,7 +809,8 @@ Fragment: `mix(mix(texture.rgb, tint1.rgb, tint1.a), tint2.rgb, tint2.a) × vert
 
 In the port: `layer/user/quiz_layer.rs`, `adv/command/quiz.rs`, with what the minigames share in
 `layer/user/minigame.rs`. Mouse input follows the original's touch listener (below, Mouse and touch). Compared with
-the original in Eden at Episode 8's question 2: same layout, no offset (alignment-plan).
+the original in Eden at Episode 8's question 2: same layout, no offset
+([alignment-plan.md](alignment-plan.md#effects-compared-with-the-original)).
 
 ### What the minigames share
 
@@ -856,14 +905,16 @@ answers so far; the script loads the game again after each scene it answers with
   face and 60 more frames. The answer is right only when exactly Rudolf, Kyrie and Battler are marked.
 
 In the port: `layer/user/murderer/` (one file per screen, `tree.rs` for the table and the 2D cursor). Debug
-fast-forwarding goes straight to Select and marks the right answer.
+fast-forwarding (`--fast-forward-to` and `--capture-messages`, §21), which cannot wait for a player, goes straight to Select
+and marks the right answer.
 
 ### Text colours
 
 `@cRGB` in a message sets the colour from three decimal digits in the order red, green, blue, each mapped to
 0, 0x1c, 0x39, 0x55, 0x71, 0x8e, 0xaa, 0xc6, 0xe3, 0xff: `@c649`, the purple of the testimonies and of purple truths,
-is (170, 113, 255) in the original (measured in Eden). shin read the digits in reverse (blue, green, red), which drew
-it pink; fixed in `shin-primitives` `UnormColor::from_decimal_rgb`. **confirmed**
+is (170, 113, 255) in the original (measured in Eden). The port decodes it in `UnormColor::from_decimal_rgb`
+(`shin-primitives/src/color.rs`); reading the digits in the reverse order (blue, green, red), as the upstream shin code
+did, turns this purple pink. **confirmed**
 
 ### Mouse and touch
 
@@ -915,15 +966,20 @@ In the port: `adv/vm_state/save.rs` (counter, route, pending SSETs, snapshot), `
 group properties, BGM, looping sounds) and `savedata.rs` (the file, by default `SAVEDATA` in `shin` in the user's data folder: `%APPDATA%` on Windows,
 `~/.local/share` on Linux, `~/Library/Application Support` on macOS; on Android and iOS `saves/` in the app's folder).
 The save and load screens (section 15) save and load, and `--load auto` or `--load <1-100>` loads at start.
-Port-only quick save and quick load (`Adv::quick_save`, `Adv::quick_load` in `adv/mod.rs`): the Save action (F5, P,
-ZR) writes the last save point to the slot the save menu would open at (`save_menu_position`, the slot it last
-used) under the game's "Writing save data" notice (`SaveNotice`); the Quick load action (F9, L, ZL) asks the save
+
+When a save loads, the new screen crossfades from the old one over 30 frames (load mode 0); a rollback cuts instead (load mode 1).
+The port differs from the original in two ways: the crossfade starts at once instead of once the scene has loaded,
+and the rebuild does not restore the message box style (it does restore a minigame's answer, §13). A Switch save
+(Tsubasa Story03, save points 316 and 182) replays in 40–80 ms and resumes on a line; whether it is the same line as
+on the Switch is **open**.
+
+Port-only, quick save and quick load (`Adv::quick_save`, `Adv::quick_load` in `adv/mod.rs`): the Save action (keys F5 and P,
+pad ZR) writes the last save point to the slot the save menu would open at (`save_menu_position`, the slot it last
+used) under the game's "Writing save data" notice (`SaveNotice`); the Quick load action (keys F9 and L, pad ZL) asks the save
 menu's "Continue reading from this bookmark?" and loads that slot, or plays the error sound when it is empty. Both
-are read only where the system menu could open (the ADV's own buttons, with no task up: not inside an event, a
-choice or a minigame, nor with auto or skip on). With `--dev`, F9 is also the dev tools' "faster", so both happen. The new screen crossfades from the old one over 30 frames (mode 0;
-rollback cuts). shortcuts: the crossfade starts at once instead of once the scene has loaded, and the rebuild does
-not restore the message box style (a minigame's answer it does, §13). A Switch save (22 h, Tsubasa Story03, save points 316 and 182) replays in 40–80 ms and resumes
-on a line; that it is the same line as on the Switch is still to be checked.
+work only where the system menu could open (the ADV's own buttons, with no task up: not inside an event, a choice
+or a minigame, nor with auto or skip on). With `--dev`, F9 is also the dev tools' "double the speed" key (§21), so
+one press does both.
 
 ## 15. Scenes, menus and the story's controls **confirmed** (compared with the original on screen)
 
@@ -1028,9 +1084,10 @@ black doors on white (the light through the opening) at 1/4 to 1/32 size, blurre
 (51 of them) carry their alpha in the bottom half of each frame. **One BGM player serves every scene** (its update
 `0x7100033eb0` is in the main loop): music runs from the story into the title, which crossfades it.
 
-Every one of these screens takes the original's touch gestures with the mouse (§17.1). shortcuts: the dialog fades
-its pieces instead of a render texture; the glow's blur reads black past its shrunk picture's edges. Keyboard: Y and X keys for the Y and X buttons, = and -
-for + and -.
+Every one of these screens takes the original's touch gestures with the mouse (§17.1). On the keyboard, the Y and X
+keys stand for the Y and X buttons, and = and - for + and -. The port differs from the original in two details: the
+dialog fades each of its pieces instead of fading one render texture, and the bridge glow's blur reads black past the
+edges of its shrunk picture.
 
 ## 16. Voices: panning and lip-sync **confirmed** (code; the pans and level tables checked in the port's log, not by ear)
 
@@ -1217,10 +1274,10 @@ option moves the cursor as a press does, without the flash.
 
 Nothing in this section exists in the Switch release; it records what the port adds on top.
 
-**The settings file.** `settings.json` next to the save file (`%APPDATA%\shin\settings.json` on Windows, or beside
-the file given by `--savedata`), or the file given by `--settings` (the launcher passes one shared by all its saves),
-JSON, read at startup and rewritten whenever a value changes; `SAVEDATA` keeps the
-original's format untouched. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`; `exclusive` is Windows-only
+**The settings file.** The port keeps its own settings in a JSON file, so that `SAVEDATA` keeps the original's format
+untouched. The file is `settings.json` next to the save file (`%APPDATA%\shin\settings.json` on Windows, or beside
+the file given by `--savedata`), or the file given by `--settings` (the launcher passes one shared by all its saves).
+The game reads it at startup and rewrites it whenever a value changes. Fields: `window_mode` (`windowed`, `borderless`, `exclusive`; `exclusive` is Windows-only
 and treated as `borderless` elsewhere), `window_size` (logical
 pixels while windowed: 1280x720, 1600x900, 1920x1080, 2560x1440 or 3840x2160 from the menu), `vsync`, `frame_cap`
 (0 = none, 30/60/120/144/240; on Android and iOS 30/60/90/120; a value the system does not offer, such as a file from the
@@ -1245,18 +1302,23 @@ plays the decide sound and writes it on a thread of its own as `<date> <time>.pn
 `thumbs/` for the launcher's list. The folder is `--screenshot-dir` (the launcher passes its own), else `screenshots`
 next to the save file. The touch bar and the touch effect are not in the picture.
 
-**The Advanced tab** (called the PC tab until 2026-11-30, when the port reached Android). A fourth Config tab
-(`shin/src/adv/menu/config_menu.rs`): the tabs are recentred (left edges at `960 - 150 * 4 + 300 * page`), the
-Advanced tab is the first tab's ends with mirrored strips of the parchment beside its
-lettering between them, and its label in Cinzel, condensed to fit between the tab's pointed ends when it is wider
-than the art's "MISCELLANEOUS" (226 px, `TAB_LABEL_MAX`), as the art condenses its own longer labels. The labels and option words are in Gelasio, bold and narrowed to the
-art's lettering, with its soft shadow, their capitals centred 46 px down the 88 px row as the art's are
-(`shin/src/ui/serif.rs`: rasterised with ab_glyph at twice the virtual size, fonts in `shin/fonts`, SIL OFL). Japanese,
-which these faces lack, uses the system font. Window mode and supersampling are rows of the existing buttons with text, V-Sync uses the
-art's Off/On, as does Discord status, window size, frame cap and button prompts are one wide button stepped by left/right or by tapping its
-halves, and "Controls…" (A or a tap) opens the Controls screen. The Advanced tab is taller than the 666 px view, so its
-list is clipped and scrolls to the cursor. Sounds, keys, pad and touch behave as on the other tabs; Reset also
-resets these (not `bindings`).
+**The Advanced tab** is a fourth Config tab that holds the port's settings (`shin/src/adv/menu/config_menu.rs`,
+`ADVANCED_PAGE`).
+
+- Tab art: the original's art has only three tabs, so the four tabs are recentred (left edges at
+  `960 - 150 * 4 + 300 * page`). The Advanced tab is built from the first tab's art: its two pointed ends, with
+  mirrored strips of the parchment beside that tab's lettering filling the middle. Its label is drawn in Cinzel and
+  condensed to fit between the pointed ends when it is wider than the art's "MISCELLANEOUS" (226 px,
+  `TAB_LABEL_MAX`), as the art condenses its own longer labels.
+- Rows: the labels and option words are in Gelasio, bold and narrowed to match the art's lettering, with its soft
+  shadow, their capitals centred 46 px down the 88 px row as the art's are (`shin/src/ui/serif.rs`: rasterised with
+  ab_glyph at twice the virtual size; fonts in `shin/fonts`, SIL OFL). The texts are English, or Japanese when the
+  executable's texts are Japanese (`config_menu::japanese`); Japanese uses the system font, as these faces lack it.
+- Controls: window mode and supersampling are rows of the art's buttons with text; V-Sync and Discord status use
+  the art's Off/On; window size, frame cap and button prompts are one wide button stepped by left/right or by
+  tapping its halves; "Controls…" (A or a tap) opens the Controls screen (below).
+- The tab is taller than the 666 px view, so its list is clipped and scrolls to the cursor. Sounds, keys, pad and
+  touch behave as on the other tabs. Reset also resets these settings, except `bindings`.
 
 **On Android** the rows are per system (`PC_ONLY`, `PHONE_ONLY`): window mode, window size, V-Sync, supersampling
 and Discord status are hidden; the frame-rate cap offers 30, 60, 90 and 120 (60 by default); and six rows are added.
@@ -1315,9 +1377,9 @@ scenario select's "Unlock all"), and sends the Discord status's text as "now pla
 it): keys by winit's names (`KeyS`, `F5`, `Space`), `MouseRight`/`MouseMiddle`/`WheelUp`/`WheelDown` (the left
 button is the pointer), pad buttons by position (`PadSouth` = Switch B, `PadEast` = A, `PadWest` = Y, `PadNorth` =
 X, `PadL1`/`PadR1` = L/R, `PadL2`/`PadR2` = ZL/ZR, `PadStart`/`PadSelect` = +/−, `PadL3`, `PadR3`, `PadUp`...)
-and stick directions (`LStickUp`, `RStickDown`...). The defaults are the bindings the port always had, plus Save
-on P and ZR (F5 kept), a Quick load action on F9, L and ZL (§14) and a separate Roll back action (the story's up,
-defaulting to the menus' up). `bindings` in `settings.json` maps an action (`confirm`, `cancel`, `system_menu`,
+and stick directions (`LStickUp`, `RStickDown`...). The default table is in `bindings.rs`; among its entries are
+Save on F5, the P key and pad ZR, Quick load on the F9 and L keys and pad ZL (§14), and Roll back, a separate action
+from the menus' up although it defaults to the same input. `bindings` in `settings.json` maps an action (`confirm`, `cancel`, `system_menu`,
 `backlog`, `auto`, `skip`, `hold_skip`, `next_chapter`, `previous_chapter`, `save`, `quick_load`, `screenshot`, `roll_back`, `page_up`, `page_down`, `fullscreen`) to its whole input
 list; unknown names are skipped with a warning, and an action left with no valid input, or sharing an input with
 another action read in the same place (story or menus), keeps its defaults. Menu navigation (arrows, d-pad, left
@@ -1357,7 +1419,7 @@ and entries that only name a button (move, switch pages) are dropped, as gesture
 game's Scroll hint is hidden too. In the story, wherever the system menu could open, `Adv::offer_quick_buttons`
 adds Quick save, Quick load and Screenshot buttons (text labels, §14), unless the Advanced tab's Quick buttons row
 (Android and iOS, `quick_buttons`) hides them; hidden, they are not drawn and take no taps. The screens' own buttons stay. The buttons are drawn in the empty bars around the canvas by
-`ShinApp::render_margins`, a pass over the whole drawable area whose coordinates extend the canvas's
+`App::render_margins` (the `ShinApp::render_margins` hook of `shin-window`), a pass over the whole drawable area whose coordinates extend the canvas's
 (`Margins`, in canvas units); `Pointer::extended` gives presses there. Wider than 16:9: a column up from the right
 bar's bottom, Back (Cancel) at the top of the left bar, when both side bars are at least 120 units wide; otherwise a
 row leftwards from the right edge, in the bar below when it is at least 56 units tall, else over the canvas's bottom
@@ -1403,7 +1465,7 @@ curtain wipe into the scenario select in one step.
 
 The Switch galleries only show their items; the port can also write them to disk (`shin/src/export.rs`, used by
 `picture_box.rs`, `music_box.rs`, `movie_box.rs` and `character_box.rs`). Each of those screens gets a "Save" entry at
-the end of its key help (the ZR glyph). The Save action (F5, P and ZR by default, §18), − (the keyboard's `-`) or a
+the end of its key help (the ZR glyph). The Save action (keys F5 and P, pad ZR by default, §18), − (the keyboard's `-`) or a
 click on the entry saves the current item on a compute thread, and a two-second notice (the last half second fading)
 with the decide sound tells where the file went, or why it failed. Nothing else on those screens changes.
 
@@ -1431,10 +1493,11 @@ On iOS the files go to `Umineko` in the app's Documents, which the Files app sho
 
 **Where the assets are** (`shin/src/asset/system/locate.rs`). The first of these folders that holds a `data` folder or
 a `data.rom` is used: `--assets-dir`, `SHIN_ASSETS`, an `assets` folder next to the executable, an `assets` folder in
-the working directory, then a shared data folder (see the note at the end of this section).
+the working directory, then `<data dir>/shin/assets` (`%APPDATA%\shin\assets` on Windows; see `locate_assets`'s doc
+comment for the other systems).
 
 **Layers.** Files are read through a `LayeredAssetIo`: the first layer that has a path wins, in this order: any `--mod`
-folders (first given on top, §21), a `patch` folder, `patch.rom`, a `data` folder, `data.rom`. `patch` and `patch.rom` are looked for in `--patch-dir` when it is
+folders (first given on top, §21; see [modkit.md](modkit.md)), a `patch` folder, `patch.rom`, a `data` folder, `data.rom`. `patch` and `patch.rom` are looked for in `--patch-dir` when it is
 given, else in the assets folder; a `--patch-dir` without them (the original Japanese) leaves `data.rom` alone. This
 is the console's own rule (§3). Paths are resolved first: each `dir/..` pair is dropped, as the original's file system
 does (the title's sea sound is BGM `../se/umilse_002`). Loaded assets are cached by path and arguments as weak
@@ -1442,7 +1505,8 @@ references (`AssetServer`), so an asset stays loaded only while something holds 
 
 **Languages.** The launcher keeps each language in its own folder and starts the game with `--assets-dir <data>
 --patch-dir <data>\languages\<lang> --exefs <data>\languages\<lang>\exefs` ([launcher.md](launcher.md)): English and
-Catbox X bring their own `patch.rom`, `main` and `.ips`; Japanese is the 1.0.3 update's `patch.rom` and `main` with
+Catbox X (a revised English translation, see [launcher.md](launcher.md)) bring their own `patch.rom`, `main` and
+`.ips`; Japanese is the 1.0.3 update's `patch.rom` and `main` with
 no `.ips`. The port has no language setting of its own: the language is whatever those files are. On Android the
 launcher writes the same command line to `launch.txt` in the app's folder, which `shin::android::main` reads
 ([android-port.md](android-port.md), step 5). On iOS the launcher runs in the game's own app and hands it the same
@@ -1451,11 +1515,8 @@ command line there ([ios-port.md](ios-port.md), step 2).
 **The executable's texts** (`shin/src/asset/executable.rs`, `shin-core/src/format/executable.rs`). The folder holding
 `main` is the first of `--exefs`, `SHIN_EXEFS` and an `exefs` folder next to the assets; its `.ips` patches are
 applied over it (§3). Without one, those texts (the culprit game's testimonies and evidence, the system dialogs) stay
-empty. The Advanced tab draws its own labels in English, or in Japanese when the executable's texts are Japanese (§18).
-
-The last asset folder is `<data dir>/shin/assets` (`%APPDATA%\shin\assets` on Windows), as `locate_assets`'s doc
-comment says; the code inherited from shin joined `../../..` to the data dir instead, which pointed outside it, and
-was fixed.
+empty. The port's own texts (the Advanced tab, §18) follow them: Japanese when the executable's texts are Japanese,
+else English (`config_menu::japanese`).
 
 ## 21. Port-only: the developer tools (**not in the original**)
 

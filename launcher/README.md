@@ -1,82 +1,91 @@
 # Open Catbox launcher
 
-A small app for Windows, Linux, macOS, Android and iOS that sets the game up from the player's own Switch dump, downloads
-the translations, manages the saves and mods and starts the game (`shin`). On Windows it installs, updates and
-uninstalls itself: a release there is one `OpenCatbox-Setup.exe`. On Linux and macOS a package installs it (AppImage,
-`.deb`, `.rpm`, `.dmg`), and it updates itself in place. On Android it is one app with the game inside
-(`OpenCatbox.apk`). On iOS it is the page of the game's own app (`OpenCatbox.ipa`), shown without Tauri. On PC,
-[RecompLauncher](https://recomplauncher.com) can install, set up and start it instead (`src/recomp.rs`). Built with
-[Tauri 2](https://tauri.app); the front end is plain HTML/CSS/JS in `ui/` (no npm, no bundler). Setup is fully native Rust: no external tools are needed or started.
+The launcher is the program players open first, on Windows, Linux, macOS, Android and iOS. It sets the game up from
+the player's own Switch dump, downloads the English translations, manages saves and mods, and starts the game
+(`shin`). It is built with [Tauri 2](https://tauri.app): a Rust back end in `src/` and a plain HTML/CSS/JS front end
+in `ui/` (no npm, no bundler). Setup is native Rust and starts no external tools.
 
-How it works, step by step (for players and contributors): [`research/docs/launcher.md`](../research/docs/launcher.md).
+This file covers building, testing and releasing the launcher. How it works (setup, data layout, starting the game,
+installing and updating, RecompLauncher) is in [`research/docs/launcher.md`](../research/docs/launcher.md).
 
-## Structure
+## Repository map
 
 ```
 launcher/
-  src/lib.rs       Tauri commands: state, settings, setup, downloads, launching the game, moving the data folder,
-                   the saves, installing, uninstalling, updating, version history; `run` (Tauri's entry on Android)
+  src/lib.rs       the Tauri commands the page calls (state, settings, setup, downloads, starting the game, moving
+                   the data folder, saves, mods, music, installing, uninstalling, updating, version history), and
+                   `run`, the entry point (Tauri's mobile entry on Android)
   src/main.rs      the PC program: calls `run`
-  src/android.rs   Android: the home, files the player picks (content:// links), starting the game's activity
-  src/ios.rs       iOS: the page's calls from the game's app (shin/src/ios.rs), run without Tauri; ios_tauri.rs
-                   stands in for the few pieces of Tauri the commands use
-  src/install/     installing the launcher itself: windows.rs (copy, shortcuts, Installed apps entry, update,
-                   uninstall), other.rs (Linux and macOS, where the package installs it), mod.rs (which one)
-  src/home.rs      where things live (the portable home), the one-time move in from %APPDATA%, checked copy/move,
-                   using an existing game folder, deleting the player's data on uninstall
-  src/recomp.rs    RecompLauncher: its home, and the windowless `--prepare` (setup) and `--play` command lines
-  src/setup.rs     first-run setup: from an NSP, XCI or .nup, extracts and hash-checks data.rom, main, patch.rom
+  src/home.rs      where things live (the home), the one-time move from %APPDATA%, checked copy and move, using an
+                   existing game folder, deleting the player's data on uninstall
+  src/setup.rs     first-run setup: extracts and hash-checks data.rom, main and patch.rom from an NSP, XCI or .nup
   src/nx/          Switch dump reader
-    mod.rs           Storage trait, file regions, format detection, PFS0 (NSP / ExeFS) and HFS0 (XCI) listing,
-                     streaming copy + SHA-256
+    mod.rs           Storage trait, file regions, format detection, PFS0 (NSP, ExeFS) and HFS0 (XCI) listing,
+                     streaming copy with SHA-256
     nup.rs           .nup packages: table of contents, file lookup, raw and zstd files
     keys.rs          prod.keys, title.keys, tickets
     nca.rs           NCA header (AES-XTS), section key derivation, AES-CTR sections
     romfs.rs         IVFC level lookup, RomFS file table
-    bktr.rs          update RomFS as a patch over the base: IndirectStorage + per-range CTR (AesCtrEx)
+    bktr.rs          the update's RomFS as a patch over the base: IndirectStorage and per-range CTR (AesCtrEx)
   src/langs.rs     translation downloads from the translators' GitHub releases
-  src/saves.rs     the save manager: the save's slots, backups, restore/import/export, several saves (profiles)
-  src/progress.rs  a save's progress for the Saves tab: lines read per episode, stories finished, galleries filled;
-                   the title picture the save has reached, as a JPEG for the page's backdrop
+  src/saves.rs     the save manager: slots, backups, restore, import, export, several saves (profiles)
+  src/progress.rs  a save's progress for the Saves tab, and the title picture the save has reached (as a JPEG)
   src/transfer.rs  moving a save to another device on the same network, with a 6-digit code
   src/screenshots.rs
                    the game's screenshots, for the Screenshots tab
-  src/mods.rs      mods: the folders in data\mods, their order and on/off, adding from a folder or .zip
-  src/music.rs     the music player: the Music Box's tracks from the game data, as Ogg Opus for the page; its settings
-                   (music.json)
+  src/mods.rs      mods: the folders in data/mods, their order and on/off state, adding from a folder or .zip
+  src/music.rs     the music player's tracks (from the game data, as Ogg Opus) and its settings (music.json)
   src/history.rs   the Version history tab: CHANGELOG.md embedded at build time, plus newer GitHub releases
-  ui/              index.html, style.css (design tokens at the top), app.js, music.js (the music player),
-                   ios-bridge.js (iOS: stands in for window.__TAURI__)
-  ui/fonts/        Cinzel, Cormorant Garamond and Shippori Mincho B1 (SIL OFL, licence files next to them)
-  make-icons.py    draws icons/, the iOS and Android icons and site/name.png from Cinzel
-  capabilities/    what the window may call (dialogs, opening links, updater, exit)
-  scripts/         release.ps1 (builds and signs a release), make-latest-json.ps1 (the updater's latest.json)
+  src/recomp.rs    RecompLauncher: its home, and the windowless `--prepare` and `--play` command lines
+  src/install/     installing the launcher itself: windows.rs (copy, shortcuts, Installed apps entry, update,
+                   uninstall), other.rs (Linux and macOS, where the package installs it), mod.rs (picks one)
+  src/android.rs   Android: the home, files the player picks (content:// links), starting the game's activity
+  src/ios.rs       iOS: runs the page's calls from the game's app (shin/src/ios.rs) without Tauri;
+                   ios_tauri.rs stands in for the few pieces of Tauri the commands use
+  ui/              index.html, style.css (design variables at the top), app.js, music.js (the music player),
+                   ios-bridge.js (iOS: stands in for window.__TAURI__), THIRD-PARTY-NOTICES.txt (generated)
+  ui/fonts/        Cinzel, Cormorant Garamond and Shippori Mincho B1 (SIL OFL; licence files next to them)
+  capabilities/    what the window may call: dialogs, opening links, the updater, exit
+  scripts/         release.ps1 (builds and signs a Windows release), make-latest-json.ps1 (the updater's
+                   latest.json), notices.ps1 (regenerates ui/THIRD-PARTY-NOTICES.txt)
   recomplauncher.json
-                   what RecompLauncher reads from each release download: inputs, setup step, start, settings
-  gen/android/     the Android project (Tauri's, with GameActivity.kt for the game and MainActivity.kt); built by ../android/build-apk.ps1
+                   what RecompLauncher reads from each release download
+  bundle.linux.json, bundle.macos.json
+                   extra Tauri config for the Linux and macOS packages (used by the release workflow)
+  gen/android/     the Android project (Tauri's, plus GameActivity.kt for the game and MainActivity.kt); built by
+                   ../android/build-apk.ps1
+  make-icons.py    draws icons/, the iOS and Android icons and site/name.png
 ```
 
 ## Running from source
 
-```
-cargo build --release -p shin                 # the game, found at target/release/shin(.exe)
-cargo run -p open-catbox-launcher             # the launcher (debug)
-```
+You need the Rust toolchain from the repository's `rust-toolchain.toml`. On Linux, Tauri also needs WebKitGTK and
+GTK development packages; the exact `apt-get` list is in `.github/workflows/unix.yml`.
 
-A debug launcher only uses `target/release/shin(.exe)` (a debug `shin` overflows its stack at startup). The
-front end is embedded at compile time, so rebuild after editing `ui/`.
-
-With the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`), from this folder:
+From the repository root:
 
 ```
-cargo tauri dev      # build and run with the CLI's file watching
+cargo build --release -p shin                 # the game, built to target/release/shin(.exe)
+cargo run -p open-catbox-launcher             # the launcher (debug build)
 ```
 
-Builds from source never show the install screen: only a launcher built with the `installer` feature (by
-`scripts/release.ps1`, below) has `shin.exe` inside and can install itself.
+- A debug launcher only starts `target/release/shin(.exe)`, never a debug `shin`, which overflows its stack at
+  startup. So build `shin` with `--release` first.
+- The front end is embedded at compile time, so rebuild the launcher after editing `ui/`.
+- A build from source keeps its settings, data and saves in the non-portable home: `%APPDATA%\OpenCatbox` and
+  `%APPDATA%\shin` on Windows, the user's data folder on Linux and macOS
+  ([data layout](../research/docs/launcher.md#data-layout)).
+- A build from source never shows the Install screen: only a launcher built with the `installer` feature
+  ([below](#release-builds-the-installer-feature)) has `shin.exe` inside and can install itself.
 
-Debug the web view with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`, then open
-`http://127.0.0.1:9333` in Chrome/Edge.
+With the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`), from `launcher/`:
+
+```
+cargo tauri dev      # build and run, rebuilding when the sources change
+```
+
+To debug the web view on Windows, set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` before
+starting the launcher, then open `http://127.0.0.1:9333` in Chrome or Edge.
 
 ## Tests
 
@@ -84,108 +93,99 @@ Debug the web view with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debuggin
 cargo test -p open-catbox-launcher
 ```
 
-Unit tests cover the formats with synthetic data. The `real_dump` test in `setup.rs` runs the whole setup on a real
-dump (never committed): set `NX_BASE` (or `NX_XCI` / `NX_NUP`), `NX_UPDATE`, `NX_KEYS`, `NX_TITLEKEYS` and `NX_OUT`, then
-`cargo test --release -p open-catbox-launcher -- --ignored --nocapture`. `OPEN_CATBOX_APPDATA` stands in for
-`%APPDATA%` in tests.
+The unit tests cover the formats with synthetic data. Tests use `OPEN_CATBOX_APPDATA` in place of `%APPDATA%`, so
+they never touch the real one.
 
-## Installing, updating, uninstalling
+The ignored `real_dump` test in `src/setup.rs` runs the whole setup on a real dump, which is never committed. Set
+`NX_BASE` (an NSP; or `NX_XCI` for an XCI, or `NX_NUP` for a `.nup` without `NX_UPDATE`), `NX_UPDATE`, `NX_KEYS`,
+`NX_TITLEKEYS` and `NX_OUT`, then run:
 
-How it works for players: [`research/docs/launcher.md`](../research/docs/launcher.md#installing-updating-uninstalling).
-In short, `OpenCatbox-Setup.exe` is the launcher itself with `shin.exe` embedded (`include_bytes!` of the file named by
-`OPEN_CATBOX_SHIN`, behind the `installer` feature). Not installed, it shows the Install screen and copies itself to
-`%LOCALAPPDATA%\Programs\Open Catbox\Open Catbox.exe` (folder of the player's choice) with `shin.exe` beside it,
-shortcuts and an HKCU Installed apps entry; no administrator rights. `--uninstall` shows the Uninstall screen,
-`--update <folder>` replaces only `Open Catbox.exe` and `shin.exe` without a window and starts the launcher. The
-window is created in `lib.rs` (`"create": false` in `tauri.conf.json`) so its WebView2 data can live in the home.
+```
+cargo test --release -p open-catbox-launcher -- --ignored --nocapture
+```
 
-Updates use `tauri-plugin-updater` only to check `latest.json` and download the new Setup, whose minisign signature is
-checked against the public key in `tauri.conf.json`. The launcher then starts that Setup with `--update <its folder>`
-and exits.
+## Release builds: the `installer` feature
+
+`OpenCatbox-Setup.exe` is the launcher built with the `installer` feature. That feature:
+
+- embeds `shin.exe` with `include_bytes!` from the path in the `OPEN_CATBOX_SHIN` environment variable;
+- serves the front end from the embedded files, as `cargo tauri build` does (`tauri/custom-protocol`);
+- drops the source checkout's path, so `find_shin` looks only next to the launcher.
+
+The window is created in code in `run` (`"create": false` in `tauri.conf.json`) so that an installed copy keeps its
+WebView2 data in its own folder. `scripts/release.ps1` does the whole build; what the Setup does on a player's PC
+(`--uninstall`, `--update <folder>`) is in
+[launcher.md, Installing, updating, uninstalling](../research/docs/launcher.md#installing-updating-uninstalling-windows).
+
+The updater plugin checks every download's minisign signature against the public key in `tauri.conf.json`. On
+Windows the launcher uses the plugin only to check `latest.json` and download the new Setup, which it then starts
+with `--update <install folder>`. On Linux and macOS the plugin also installs the download and the launcher restarts.
+
+## Updates on Android
 
 On Android the launcher reads the GitHub releases instead (`version_history`, as the Version history tab does). When
-the newest is newer than the app, the same notice offers **Update now**, which opens that release's `OpenCatbox.apk`
-in the browser; Android's installer takes it from there. The browser already may install apps, since it installed the
-first APK, and every APK is signed with the release key, so the new one installs over the old one and keeps the data.
-Downloading and installing inside the app would need its own install permission (`REQUEST_INSTALL_PACKAGES`) and Java
-code to start the installer, for one tap less.
-
-[RecompLauncher](https://recomplauncher.com) installs and updates the launcher from the releases' portable downloads,
-as `recomplauncher.json` describes (details: [`research/docs/launcher.md`](../research/docs/launcher.md#recomplauncher)).
-It starts it with `RECOMPLAUNCHER=1` and `RECOMPLAUNCHER_DATA`, which becomes the home; the updater, installing,
-uninstalling and moving the data folder out of it are then off. It uses two command lines without a window
-(`src/recomp.rs`): `--prepare --game=<NSP, XCI or .nup> [--update=<NSP>] [--prod-keys=<file>]
-[--title-keys=<file>] [--translation=en|enx]`, its setup step, which prints `progress` and `wrong-input` lines, and
-`--play [--lang=<id>] [--fullscreen]`, which starts the game as Play does and waits for it. On Android it installs the
-APK and opens the app with `RECOMPLAUNCHER` and `RL_SESSION` as intent extras (`MainActivity.kt`); the update notice
-is then off.
+the newest release is not the installed version, the update notice offers **Update now**, which opens that release's
+`OpenCatbox.apk` in the browser; Android's installer takes it from there. The browser can already install apps,
+because it installed the first APK, and every release APK is signed with the same release key, so the new one installs
+over the old one and keeps the data. Downloading and installing inside the app would need its own install permission
+(`REQUEST_INSTALL_PACKAGES`) and Java code to start the installer, to save the player one tap.
 
 ## Releases
 
-The Windows half is built and signed on Windows; publishing the GitHub release then starts
-`.github/workflows/release-unix.yml`, which builds the Linux and macOS packages, uploads them and adds them to
-`latest.json` (it needs the updater key as the secrets `TAURI_SIGNING_PRIVATE_KEY` and
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). To make a release `X.Y.Z`:
+The Windows files are built and signed on a Windows PC. Publishing the GitHub release then starts the workflows that
+build the other systems' packages. To make release `X.Y.Z`:
 
-1. Set the version in `launcher/Cargo.toml` (the only place: `tauri.conf.json` has none, so Tauri uses Cargo's, and the
-   Android, iOS and game builds read it too) and add a `## vX.Y.Z — <date>` section to the root `CHANGELOG.md`.
+1. Set the version in `launcher/Cargo.toml`. It is the only place: `tauri.conf.json` has none, so Tauri uses Cargo's,
+   and the Android, iOS and game builds read it too. Add a `## vX.Y.Z — <date>` section to the root `CHANGELOG.md`;
+   the release notes and the Version history tab come from it.
 2. From the repository root:
 
    ```powershell
    .\launcher\scripts\release.ps1 -OutDir release
    ```
 
-   It builds `shin.exe`, `sdu.exe` (the modding tool), then the launcher with `shin.exe` inside (dist profile, static
-   C runtime, build paths remapped, into `target\installer`), stops if any binary holds the build machine's user name or
-   checkout path, signs the Setup with `cargo tauri signer sign` and the key in
-   `%USERPROFILE%\.open-catbox\updater.key` (and `updater.key.password`), and writes `OpenCatbox-Setup.exe`,
-   `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-extractor-windows-x64.zip`, `OpenCatbox-X.Y.Z-windows-x64.zip`
-   (RecompLauncher's download, above) and `SHA256SUMS.txt`. Needs the Tauri CLI
-   (`cargo install tauri-cli --version "^2" --locked`) and CMake on the `PATH` (`winget install Kitware.CMake`),
-   which builds SDL3 into `shin.exe` for controllers.
-3. Create the GitHub release `vX.Y.Z` and upload those six files. The Linux and macOS packages (and `sdu` for them,
-   and RecompLauncher's `OpenCatbox-X.Y.Z-linux-x86_64.tar.gz`, `OpenCatbox-X.Y.Z-linux-x86_64.AppImage` and
-   `OpenCatbox-X.Y.Z-macos-arm64.zip`) follow a few
-   minutes later, from the workflow above, and `OpenCatbox.apk` from
-   `.github/workflows/release-android.yml` (signed with the Android release key, from the secrets
-   `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`; see `research/docs/android-port.md`, step 6), and
-   `OpenCatbox.ipa` with its AltStore source `altstore.json` from `.github/workflows/ios.yml` (unsigned: AltStore or
-   SideStore sign it on the player's side; see `research/docs/ios-port.md`).
+   The script:
+   - runs `notices.ps1`, which regenerates `ui/THIRD-PARTY-NOTICES.txt`, and stops if that file (or the notice
+     configuration) is changed or not committed. Commit it and run again;
+   - builds `shin.exe`, `sdu.exe` (the modding tool) and the launcher with `shin.exe` inside, with the `dist` profile,
+     a static C runtime and build paths remapped, into `target\installer`;
+   - stops if any of the three binaries contains the build PC's user name or the checkout's path;
+   - signs the Setup for the updater with `cargo tauri signer sign`, using `updater.key` and `updater.key.password`
+     from `%USERPROFILE%\.open-catbox` (or `-KeyDir`);
+   - writes `OpenCatbox-Setup.exe`, `OpenCatbox-Setup.exe.sig`, `latest.json`, `sdu-extractor-windows-x64.zip`,
+     `OpenCatbox-X.Y.Z-windows-x64.zip` (RecompLauncher's download) and `SHA256SUMS.txt` into `-OutDir`.
 
-The private key never goes into the repository; without it (and its password) no update can be published.
+   It needs:
+   - the Tauri CLI: `cargo install tauri-cli --version "^2" --locked`;
+   - CMake on the `PATH` (`winget install Kitware.CMake`), which builds SDL3 into `shin.exe` for controllers;
+   - cargo-about 0.9.3 for `notices.ps1`: `cargo install cargo-about --version 0.9.3 --locked --features cli`.
+3. Create the GitHub release `vX.Y.Z` and upload those six files. Publishing it starts:
+   - `.github/workflows/release-unix.yml`: the Linux and macOS packages, `sdu` for them, RecompLauncher's
+     `OpenCatbox-X.Y.Z-linux-x86_64.tar.gz`, `OpenCatbox-X.Y.Z-linux-x86_64.AppImage` and
+     `OpenCatbox-X.Y.Z-macos-arm64.zip`, and their entries in `latest.json`. It needs the updater key as the secrets
+     `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`;
+   - `.github/workflows/release-android.yml`: `OpenCatbox.apk`, signed with the Android release key from the secrets
+     `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` ([android-port.md](../research/docs/android-port.md),
+     step 6);
+   - `.github/workflows/ios.yml`: `OpenCatbox.ipa` and its AltStore source `altstore.json`, unsigned; AltStore or
+     SideStore sign it on the player's device ([ios-port.md](../research/docs/ios-port.md)).
 
-## Where things are
+   These files appear on the release a few minutes after publishing.
 
-On Windows:
+The updater's private key never goes into the repository. Without it and its password, no update can be published.
 
-| What | Where |
-| --- | --- |
-| home | the launcher's folder (`%LOCALAPPDATA%\Programs\Open Catbox` by default) if writable, else `%APPDATA%\OpenCatbox` (also for source builds) |
-| `shin.exe` | next to the launcher (release builds), then `target\release\shin.exe` of the source checkout (other builds) |
-| Installed apps entry | `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Open Catbox` |
-| settings | `<home>\launcher.json` |
-| game data | `<home>\data`, or `data_dir` in the settings (absolute, or relative to the home) |
-| saves | `<home>\saves\SAVEDATA` (the main save) and `settings.json` (home in `%APPDATA%`: `%APPDATA%\shin`); other saves in `profiles\<name>\`, backups in `backups\` beside each save |
-| web view data | `<home>\webview` |
-| game log | `<data>\logs\shin.log` (the 4 runs before: `shin.1.log` to `shin.4.log`) |
+## Building for Android and iOS
 
-On Linux and macOS there is no portable home: the home is `OpenCatbox` in the user's data folder
-(`$XDG_DATA_HOME`, else `~/.local/share`, on Linux; `~/Library/Application Support` on macOS), and the saves are in
-`shin` next to it, as with a Windows home in `%APPDATA%`. `shin` sits next to the launcher in the package.
-
-On Android the home is the app's external files folder (`Android/data/io.github.vvkamivv.opencatbox/files`), with
-`data/`, `saves/` and `logs/` as above, and `launch.txt`, `log-filter.txt` and (when RecompLauncher opened the app)
-`rl-session.txt`, which the game reads when it starts (`research/docs/launcher.md`, Android).
-
-On iOS the home is the app's Documents folder, which the Files app shows, laid out the same way
-(`research/docs/ios-port.md`).
-
-Under RecompLauncher, on any PC system, the home is the data folder it gives the game (`RECOMPLAUNCHER_DATA`), laid
-out as a portable home: `launcher.json`, `data/`, `saves/`, `screenshots/`, `webview/`.
+- **Android:** `android/build-apk.ps1` builds the game for each ABI and the launcher's Gradle project in
+  `gen/android` into one APK. What it needs and how to install the result:
+  [android-port.md, Building and running](../research/docs/android-port.md#building-and-running).
+- **iOS:** the launcher is compiled into the game's app, without Tauri (`build.rs` skips `tauri_build` for iOS). CI
+  builds the IPA (`.github/workflows/ios.yml`); see [ios-port.md](../research/docs/ios-port.md).
 
 ## Not done yet
 
 - Code signing (Authenticode) of the Setup, so SmartScreen stops warning about it.
-- Android: the fixes still open are in `research/docs/android-fixes.md`.
-- RecompLauncher: a first run on Linux and macOS (`research/docs/launcher.md`).
+- Android: the open fixes are listed in [android-fixes.md](../research/docs/android-fixes.md).
+- RecompLauncher: a first run on Linux and macOS
+  ([launcher.md, Known limits](../research/docs/launcher.md#known-limits)).
 - Setup from a real XCI: XCI reading is tested only on built test files.

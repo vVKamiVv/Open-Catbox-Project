@@ -1,234 +1,284 @@
-# Modkit: the plan
+# Mods
 
-Whether players can make mods for the port, what is in the way, and the order to do it in. Written 2026-11-28;
-progress is under "Status" below. File references are as of v0.3.2. The decisions are at the end.
+How mods work in the port: where the game looks for a mod's files, which formats a mod may use, how text tables and
+story patches change the game's text and script, and what a mod can break. Mods arrived in v0.4.0 (2026-11-29).
 
-A mod here means anything that changes what the game shows or plays without changing the engine: pictures, sprites,
-music, voices, movies, text, and at the far end the script itself. Engine changes stay Rust code in this repository.
+This page is the technical reference. For a step-by-step walkthrough (downloading `sdu`, extracting the game's files,
+making and sharing a first mod), read the website's
+[Modding page](https://vvkamivv.github.io/Open-Catbox-Project/modding.html) (source: `site/modding.html`). For how
+the launcher installs, orders and turns mods on, read [launcher.md, Mods](launcher.md#mods).
 
-## Where it stands
+A mod changes what the game shows or plays: pictures, sprites, music, voices, movies, text and the story script. It
+does not change the engine. Engine changes are Rust code in this repository.
 
-**Loose files already override the game's.** The game builds one file system from layers, first match wins
-(`shin/src/asset/system/locate.rs`, `LayeredAssetIo` in `asset/system/server/mod.rs`):
+Mods work only in this port. The original Switch game does not read them.
 
-1. a `patch/` folder, then `patch.rom`, both in the language's folder (`--patch-dir`);
-2. a `data/` folder, then `data.rom`, in the data folder.
+## What a mod is
 
-A file put at the right path in `patch/` already replaces the original, in the game's own format. The Catbox English
-patch is in effect a mod made this way: a `patch.rom` of 185 pictures, 15 texture archives, 2 sounds and its own
-`main.snr`, plus its own `main` for the engine's built-in text.
+A mod is a folder laid out like the game's data (`picture/…`, `bgm/…`). A file in it at the same path as a game file
+replaces that file. A mod may also hold:
 
-**Every format can be read.** `sdu` (the repository's data tool) extracts from the player's own `data.rom` and
-converts to common formats: `rom extract`, `picture decode` (PNG), `bustup decode` and `bake` (PNG per part or per
-state), `texture-archive decode`, `mask decode`, `font decode`, `audio decode` (WAV) and `remux` (Opus, lossless),
-`sysse decode`, `scenario disassemble`. The game's data holds 105,970 `.nxa` sounds, 2,601 `.pic` pictures, 581
-`.bup` sprites, 372 `.txa` texture archives, 232 `.mp4` movies, 30 `.msk` masks, 3 `.fnt` fonts and one script.
+| File | Where in the mod | What it does |
+|---|---|---|
+| `mod.json` | root | Optional. `name`, `author`, `version`, `description`, shown in the launcher's Mods tab |
+| `text.tsv` | root | Changes texts without touching the script ([Text tables](#text-tables)) |
+| `script.patch` | root | Changes the story script ([Story patches](#story-patches)) |
 
-**The script writes back.** Every instruction type in `shin-core` can be written as well as read (`Instruction` is
-`BinWrite`). A test on 2026-11-28 read all 446,935 instructions of the English `main.snr` and wrote each back: 446,810
-came out byte for byte. The other 125 are message texts stored with a different but equivalent encoding choice.
+All three are UTF-8 text and may start with a byte-order mark, as some Windows editors write.
 
-**Missing:**
+`examples/example-mod/` is a complete small mod: a `mod.json`, a `text.tsv` that changes one line, and
+`title/logo.png`, which replaces the title screen's logo texture. It contains no game files. The website build offers
+it zipped as `example-mod.zip`.
 
-- **Nothing writes the game's formats.** `sdu` only decodes: no PNG to `.pic`, `.txa` or `.bup`, no audio to `.nxa`,
-  no `.rom` packing.
-- **One patch layer.** It belongs to the chosen language, and the launcher replaces it when the translation updates.
-  There is no place for several mods side by side.
-- **The script is one file.** `main.snr` (13 MB) holds every episode, and its jumps are absolute addresses into it.
-  The assembler (`shin-asm`) knows 4 of the 59 commands (EXIT, WAIT, MSGINIT, MSGSET), and the disassembler's
-  output is a debug listing, not something it reads back.
-- **Built-in text lives in the program.** Menu words and dialog questions come from the game's `main` executable
-  (`shin/src/asset/executable.rs`, `text_at`), not from the data.
+## How the game finds a mod's files
 
-## The order of work
+The launcher installs mods into `data/mods/<name>/` and passes each mod that is turned on to the game as
+`--mod <folder>`, top of the Mods tab first ([launcher.md, Mods](launcher.md#mods)). Without the launcher, pass
+`--mod` yourself; it can be repeated.
 
-### 1. Mod folders
+The game builds one file system out of layers. For each file it reads, the first layer that has the file wins
+(`shin/src/asset/system/locate.rs`; `LayeredAssetIo` in `shin/src/asset/system/server/mod.rs`). From top to bottom:
 
-- `mods/<name>/` in the data folder, each laid out like the game's data (`/picture/...`, `/bgm/...`), with a small
-  `mod.json`: name, author, version, description.
-- The game layers the enabled mods above the language (`--mod <folder>`, repeatable, highest first), using the same
-  `try_with_dir` the patch folder uses.
-- A **Mods** tab in the launcher: the installed mods, on/off, their order, "Open folder", and adding one from a `.zip`
-  or a folder.
+1. each `--mod` folder, the first given on top;
+2. the language's `patch/` folder, then its `patch.rom` (both in the folder `--patch-dir` names, which the launcher
+   sets to `data/languages/<language>/`);
+3. a `data/` folder, then `data.rom`, in the data folder.
 
-### 2. Common formats in
+So where two mods replace the same file, the one higher in the Mods tab wins, and every mod wins over the translation
+and the base game. The Mods tab shows which mods have files covered by a mod above them.
 
-Because the port controls the engine, it can accept common formats where a mod puts them, instead of modders needing encoders:
+File and folder names are matched without regard to case, as inside the game's archives, so a mod works the same on
+Linux's case-sensitive file systems.
 
-- **Pictures:** a `.png` in place of a `.pic` (same name). The loader decodes the PNG into the same texture the PIC
-  would give.
-- **Sound:** an `.ogg` (Opus) in place of an `.nxa`, which already holds Opus; `audio remux` shows the mapping.
-- **Texture archives and sprites:** a folder of PNGs plus a small JSON of what `sdu` decodes (the names and
-  positions of the textures; for a sprite, its base, expressions, mouths and eyes), so decode, edit, then drop the
-  folder in works.
-- **Movies** are already `.mp4`; masks and fonts last (few files, rarely modded).
+The language's `patch/` folder also accepts loose files and the formats below, but the launcher replaces the whole
+language folder when the translation updates, so files put there are lost. Use a mod folder instead.
 
-Mods run on the port only (decision 2), so `sdu` needs no `encode` commands for now.
+**A mod can only replace files the game already has.** The script finds pictures, sounds and movies by number through
+tables at the start of `main.snr`, and a story patch changes only the script's code, not those tables
+(`shin-core/src/format/scenario/script_text.rs`, `apply_and_move`). A file at a path the game never asks for is
+ignored.
 
-### 3. Text mods
+## Getting the game's files and the tools
 
-- A text table per mod: message number to new text (`msg_id`, as `MSGSET` carries it), applied when the script loads.
-  Typo fixes, retranslations and edited lines need nothing else.
-- A table for the built-in text (`text_at` addresses to new text), so menus and dialogs can be changed too.
-- `sdu scenario export-text` writes the current lines as a table to start from.
+`sdu` is the repository's command-line data tool. Each release ships it, so modders need no Rust:
+`sdu-extractor-windows-x64.zip`, `sdu-extractor-linux-x86_64.tar.gz` and `sdu-extractor-macos-universal.tar.gz` (a
+universal binary). Releases up to v1.0.2 named them `sdu-windows.zip`, `sdu-linux.tar.gz` and `sdu-macos.tar.gz`; the
+word "extractor" tells RecompLauncher they are a tool, not the game. The Windows archive is built by
+`launcher/scripts/release.ps1`, the other two by `.github/workflows/release-unix.yml`.
 
-### 4. Script mods
+`sdu` reads the game's files from your own setup and converts them to common formats. It does not convert back: there
+is no PNG to `.pic`, no audio to `.nxa`, and no `.rom` packing. The game reads the common formats directly instead (next
+section).
 
-- A readable script format that the disassembler writes and the assembler reads back, with jumps as labels, so code
-  can be added or removed and the addresses are worked out again. The round trip above shows the writing side works;
-  what is missing is the text form of all 59 commands.
-- A mod then ships the changed script, or a patch to it (added and replaced blocks by label), so that two mods
-  editing different scenes can both apply.
+| Command | Does |
+|---|---|
+| `sdu rom extract <file.rom> <folder>` | Unpacks `data.rom` (the base game) or a language's `patch.rom` |
+| `sdu picture decode <name.pic> <name.png>` | A picture to PNG |
+| `sdu texture-archive decode <name.txa> <folder>` | A texture archive to one PNG per texture |
+| `sdu bustup decode <name.bup> <folder>` | A sprite to one PNG per part |
+| `sdu bustup bake <name.bup> <folder>` | A sprite to one finished PNG per state (for viewing, not for mods) |
+| `sdu audio decode <name.nxa> <name.wav>` | A sound to WAV |
+| `sdu audio remux <name.nxa> <name.ogg>` | A sound to Ogg Opus, losslessly |
+| `sdu mask decode`, `sdu font decode`, `sdu sysse decode` | Masks, fonts and system sounds, for viewing |
+| `sdu scenario export-text <main.snr> <text.tsv>` | Every text of the script as a text table |
+| `sdu scenario export-script <main.snr> <listing>` | The script as a listing to copy into a story patch |
+| `sdu scenario apply-patch <main.snr> <out> <patches...>` | Applies story patches as the game does, to check them |
 
-### 5. Documentation and an example
+A file in the language's `patch.rom` overrides the same file in `data.rom`, so extract both and take the language's
+copy where both have one. The script, `main.snr`, is at the root of each.
 
-- A modding guide on the website: extracting, the folder layout, what each format needs.
-- An example mod of the port's own making (a menu picture and one changed line), with no game files in it.
+## Formats a mod may use
 
-## Status
+A mod may hold a game file in the game's own format, or one of these common formats in its place. The lookup is in
+`read_from_layers` and `common_format` (`shin/src/asset/system/server/mod.rs`): in each folder layer the game's file
+name is looked for first, then the common form. A common form found there wins at that layer and also gets the
+game's own file from the layers below, so it can change only part of it. The galleries' Save buttons read the same
+files.
 
-Work happened on the `modkit` branch until all five steps were done (decision 1); released in v0.4.0
-(2026-11-29).
+| Game file | Common form in a mod | Rules |
+|---|---|---|
+| `name.pic` (picture) | `name.png` | A PNG the same size as the game's picture takes the game's picture's anchor point, so it lands in the same place; a PNG of any other size is anchored at its own centre (`shin/src/asset/picture.rs`) |
+| `name.nxa` (sound, music, voice) | `name.ogg` | Ogg **Opus** only, mono or stereo; Ogg Vorbis is refused. Every packet must have the same length, as encoders write by default (20 ms). A `LOOPSTART` tag, in samples at 48 kHz, sets where looping music starts again; without it, the start (`read_ogg_opus` in `shin-core/src/format/audio/ogg.rs`) |
+| `name.txa` (texture archive) | folder `name/` | Each `<texture>.png`, named as `sdu texture-archive decode` writes it, replaces the texture of that name; the others stay the game's. PNGs with other names are ignored (`read_archive` in `shin/src/asset/texture_archive.rs`) |
+| `name.bup` (sprite) | folder `name/` | The PNGs `sdu bustup decode` writes: `base.png`, `<expression>_face1.png`, `<expression>_face2.png`, `<expression>_mouth_<n>.png`, `<expression>_eye_<n>.png`. Only the parts given are replaced; each keeps the game's position and shape, and only the pixels the game draws come from the PNG (`read_sprite` in `shin/src/asset/bustup.rs`) |
+| `name.mp4` (movie) | none needed | Movies are already `.mp4` |
+| `.msk` (mask), `.fnt` (font) | none | Only the game's format works, and `sdu` cannot write it |
 
-- **Step 1, mod folders: done (2026-11-28).** `--mod <folder>` (repeatable, first on top) layers folders above the
-  language (`locate.rs`, `LayeredAssetIo::try_with_dir_on_top`); the launcher's Mods tab adds mods from a folder or
-  a `.zip`, turns them on and off, orders and removes them, and says which mods replace files of the ones below
-  (`launcher/src/mods.rs`; launcher.md, Mods).
-- **Step 2, common formats: done (2026-11-28).** A mod folder (or the language's `patch/`) may hold, in place of a
-  game file at the same path:
-  - **a picture** `name.png` for `name.pic`. It is cut into blocks as the game's pictures are (`image_blocks`) and
-    placed as the game's picture was when it is the same size, else around its centre.
-  - **a sound** `name.ogg` (Ogg Opus, mono or stereo, every packet the same length: encoders' default) for
-    `name.nxa`. A `LOOPSTART` tag (samples) sets where looping music starts again (`read_ogg_opus`).
-  - **a texture archive** as a folder `name/` for `name.txa`: each `<texture>.png` replaces the texture of that name,
-    the rest stay the game's; other files there are left alone, as the folder may also hold pictures (`title/` holds
-    `/title.txa`'s textures and `/title/bg01.pic`'s PNG) (`texture_archive.rs`, `read_archive`).
-  - Several mods' folders for the same texture archive or sprite stack, the higher one's PNGs winning.
-  - `text.tsv`, `script.patch` and `mod.json` may start with a UTF-8 byte-order mark.
-  - **a sprite** as a folder `name/` for `name.bup`, with the PNGs `sdu bustup decode` writes: `base.png`,
-    `<expression>_face1.png`, `_face2.png`, `_mouth_<n>.png`, `_eye_<n>.png`. Only the parts given are built again
-    (a part keeps the game's place and shape, and only the pixels the game draws come from the PNG); the rest stay
-    the game's blocks (`bustup.rs`, `read_sprite`).
+The same folder can serve a texture archive and pictures at once: `title/` holds `/title.txa`'s textures and also
+`/title/bg01.pic`'s replacement `bg01.png`.
 
-  The lookup is `LayeredAssetIo` (`read_from_layers`, `common_format`): at each folder layer the game's name is
-  looked for first, then the common form, which then carries the game's own file from the layers below. The
-  galleries' Save buttons read the same forms. Checked on Episode 1 line 301 against captures of the unchanged game:
-  a PNG background, the message box textures and a sprite's parts from `sdu`'s output draw identically (0 pixels
-  over 2 %); a whole sprite base in a PNG differs in about 160 pixels at the game's half-pixel tile seams.
+Several mods may each hold a folder for the same texture archive or sprite. Their PNGs combine, and where two give the
+same texture or part, the higher mod's wins.
 
-  On the way, `sdu`'s picture and sprite decoders, the sprite bake and the galleries' saved pictures were one pixel
-  off (each block's texture border pasted at its position), and the sprite tidy-up cleared each part's last drawn
-  row and column: all now draw blocks as the game does (`picture::draw_block`).
-- **Step 3, text mods: done (2026-11-28).** A mod's `text.tsv` (at its root, as the language's `patch/` may also have)
-  changes texts without touching the script: one `key<TAB>text` per line, `#` for comments, `\n` for a line break,
-  the game's markup (`@r`, `@v…`) kept as the script has it. Every layer's table is read at startup and merged, a
-  higher mod's entry winning (`shin/src/asset/texts.rs`; the format in `shin-core/src/format/text_table.rs`).
+Known difference: a sprite whose whole base is replaced from a PNG can differ from the original in a few pixels along
+the game's tile seams, where the game samples half a pixel into the neighbouring tile. Pictures, texture-archive textures
+and the other sprite parts, made from `sdu`'s output, draw the same as the original.
 
-  | Key | Text | Applied in |
-  |---|---|---|
-  | `msg:<number>` | a line, by message number (what `--capture-messages` takes) | the script VM (`Scenario::set_texts`) |
-  | `choice:<address>`, `choice:<address>:<n>` | a choice's title and option `n` | the script VM |
-  | `chapter:<address>` | an episode or chapter title (`SAVEINFO`) | the script VM |
-  | `tip:<n>:title`, `tip:<n>:content` | tip `n` | the scenario's tables, when it loads |
-  | `char:<n>:<segment>:name`, `…:description` | the Characters screen | the scenario's tables |
-  | `music:<n>` | music track `n`'s title | the scenario's tables |
-  | `exe:<address>` | a text the engine keeps in its executable | `executable::text_at`, `text_at_pointer` |
+## Text tables
 
-  Lines, choices and chapter titles are changed as the VM issues their commands, so playing, the backlog, loading
-  and the save slots all see the mod's text; the save-point count is untouched, so text mods keep saves working.
-  `sdu scenario export-text <main.snr> <text.tsv>` writes every key of the script with its current text (the English
-  script: 72,958 lines, 147 choice entries, 236 chapter titles, 68 tip entries, 876 character texts, 224 music
-  titles; no key twice). Checked: line 301 of Episode 1 shows a mod's text in the game; run on the real script, a
-  table changes a chapter title by address, a tip and a music title.
+A mod's `text.tsv` changes texts the player reads without touching the script. The format is in
+`shin-core/src/format/text_table.rs`; the game side is `shin/src/asset/texts.rs`.
 
-  The executable's texts the port reads, for `exe:` keys:
+- One entry per line: a key, a tab, then the new text.
+- A line starting with `#` is a comment.
+- In the text, `\n` is a line break, `\t` a tab and `\\` a backslash.
+- The game's own markup (`@r`, `@v…` and the rest) is written as the script has it.
 
-  | Address | English | Where |
-  |---|---|---|
-  | `710015b467` | `%dh %dm` (play time) | system menu |
-  | `7100164021` | `%dm` | system menu |
-  | `7100162ebe` | Go back to the title screen? | system menu |
-  | `710015c8eb` | Start reading from the selected line? | backlog |
-  | `710015dd4e`, `7100161aae`, `7100162105`, `7100163263`, `7100161ac7` | Current position, In-game position, Highlight position, Start, End | chapter list |
-  | `710015dd7a` | クイズ (the minigames' label) | chapter list |
-  | `710015fb2d`, `71001619f6`, `710015eedb` | Return to the last chapter?, Skip this chapter?, the Japanese skip-to-unread question | story |
-  | `7100162147`, `7100162fd0`, `7100162c2a`, `7100162c58`, `710015f8f8`, `71001632c1` | Place this bookmark…?, Move this bookmark…?, Continue reading…?, Remove this bookmark?, Unused bookmark, loading... | save menu |
-  | `710015f024` | Writing save data.@rPlease do not close the game. | saving |
-  | `710015f87a`, `7100161d8e` | Reset ALL settings to default?, the sleep notice | config |
-  | `7100161a50`, `7100161d57`, `7100163da3` | Yes, No, OK | dialogs |
-  | `710016468c`, `710016119c` | Start the game?, the "unlock all" warning | scenario select |
-  | `7100161ace`, `710015c930`, `710015f8dc` | damaged, newer and unreadable save notices | startup |
-  | `71001db528 + 8 × id`, evidence entries from `71001db270` | the murder mystery's testimonies and evidence (pointers) | `murderer/check.rs` |
-- **Step 4, story mods: done (2026-11-28).** A mod's `script.patch` changes the script itself: it adds, replaces or
-  removes instructions, and the game works out every address again (`shin-core/src/format/scenario/script_text.rs`;
-  the game side `shin/src/asset/script_patches.rs`).
-  - **The listing.** `sdu scenario export-script <main.snr> <file>` writes the script one instruction per line,
-    address first, in RON: `000a97c8  Command(MSGSET((msg_id:301,auto_wait:true,text:"Rudolf@r...")))`. A place
-    something jumps to is marked `L_<address>:`, and jumps name it so. Every instruction type has this text form
-    (serde on the instruction types; numbers as integers or register names like `"$v0"`); all 446,935
-    instructions of the English script write and read back unchanged. The listing of the English script is 38 MB.
-  - **The patch.** `@script <hash>` (from the listing's header) names the script it was made for; `@replace <from>
-    <to>` replaces the instructions from one address up to, not including, another (with none: removes them);
-    `@insert <at>` puts instructions before one, and jumps to that address reach them first. Instructions are
-    written as in the listing (a leading address is ignored, so lines can be copied), and a patch's own code jumps
-    to its own `name:` labels or to `L_<address>` in the game's. For example, a line before Episode 1's line 301:
+Example, from `examples/example-mod/text.tsv`:
 
-    ```text
-    @script c600e23a623c4527
-    @insert 000a97c8
-    Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))
-    ```
+```text
+msg:110	@r(This line was changed by the example mod.)
+```
 
-    New lines take message numbers above the script's highest (72,967 in the English script), so read flags and
-    text tables do not mix them up. `sdu scenario apply-patch <main.snr> <out> <patches...>` applies patches as the
-    game does, to check one.
-  - **Applying.** At startup the game reads every layer's `script.patch` (top first). One made for another script
-    (another language or version) is skipped with a warning in the log; the rest are applied together when the
-    script loads (about a second for the whole script): replacements that overlap, inserts inside replaced code
-    and the game's jumps into removed code are refused, and then the script is left unchanged and the reason
-    logged. The header's size and highest message number are updated.
-  - **The launcher.** The Mods tab says which installed languages a mod's story patch was made for (by the
-    script's hash), or that none fits. Each save remembers the story mods it was played with (`story-mods.txt`
-    beside it); pressing Play with others asks first, since a save's place is counted in save points, which added
-    or removed lines move (engine-internals §14).
-  - **Checked.** The patch above in the game: the new line shows before line 301, and line 301's frame is unchanged
-    (0 pixels differ). On the English script with that patch, all 166,362 jump targets land on the same instruction
-    as before (`relinks_a_real_script`, run with `SHIN_TEST_SCRIPT`). When patches apply, the whole script is
-    written anew, and 125 lines take a shorter but equivalent encoding of their text, so addresses after them
-    shift; nothing in the port depends on fixed script addresses (they appear only in logs and the developer
-    overlay).
-- **Step 5, the guide and an example: done (2026-11-29).** The website's Modding page (`site/modding.html`) covers
-  installing, getting `sdu` and the game's files, the folder layout, each format, text tables, story patches and
-  sharing. `examples/example-mod/` replaces the title screen's logo texture (`title/logo.png` for `/title.txa`'s
-  `logo`, drawn from the launcher icon's wings and fonts) and line 110, the second of Episode 1, with a `text.tsv`;
-  the Pages build offers it zipped as `example-mod.zip`. Checked in the game with the English script: the title
-  shows the new logo in the game logo's place, and line 110 the new text.
-- **`sdu` in the releases (2026-11-29).** So modders need no Rust, each release carries `sdu` too:
-  `sdu-extractor-windows-x64.zip` (built and checked by `launcher/scripts/release.ps1` as `shin.exe` is), and
-  `sdu-extractor-linux-x86_64.tar.gz` and `sdu-extractor-macos-universal.tar.gz` (a universal binary) from
-  `.github/workflows/release-unix.yml`. The guide and the Downloads page link the latest ones. Up to v1.0.2 they were
-  `sdu-windows.zip`, `sdu-linux.tar.gz` and `sdu-macos.tar.gz`; "extractor" in the name tells RecompLauncher they are
-  a tool, not the game.
+At each game start the game reads `text.tsv` from every layer and merges them; where two give the same key, the higher
+layer's text wins. A table that cannot be read is skipped with a warning in the log (`data/logs/shin.log`).
 
-## Risks
+| Key | Changes | Applied |
+|---|---|---|
+| `msg:<number>` | a line of the story, by its message number | as the script shows the line |
+| `choice:<address>` | a choice's title | as the script shows the choice |
+| `choice:<address>:<n>` | a choice's option `n`, counted from 0 | as the script shows the choice |
+| `chapter:<address>` | an episode or chapter title (`SAVEINFO`) | as the script sets it |
+| `tip:<n>:title`, `tip:<n>:content` | tip `n`, counted from 0 | when the script file loads |
+| `char:<n>:<segment>:name`, `char:<n>:<segment>:description` | an entry of the Characters screen | when the script file loads |
+| `music:<n>` | music track `n`'s title | when the script file loads |
+| `exe:<address>` | a menu or dialog text the engine keeps in its executable | when the text is shown |
 
-- **Saves.** A save holds a count of save points passed, and loading replays the script to it (engine-internals §14).
-  Text mods keep the count and so keep saves working; a script mod that adds or removes lines, choices or minigames
-  moves it, and saves made without the mod can land elsewhere. The launcher's several saves help: one save per mod
-  set, and a warning when a save was made with other script mods.
-- **What a mod may contain.** A mod ships only what it adds or changes. A changed picture is still based on the
-  game's; whether to share it is the modder's call, but the kit itself never bundles game files, and the example mod
-  uses only the port's own art (`examples/`).
-- **Mods that clash.** Two mods replacing the same file: the higher one wins, and the Mods tab says which files
-  overlap.
-- **Translations.** A script mod is made against one language's `main.snr`; it is marked with that language and
-  refused with another.
+Addresses are hexadecimal without `0x`. You rarely need to work them out:
+`sdu scenario export-text <main.snr> <file>` writes every `msg:`, `choice:`, `chapter:`, `tip:`, `char:` and `music:`
+key of the script with its current text. Copy the lines you want to change into your `text.tsv`. The message number is
+also the one `shin --capture-messages` takes.
 
-## Decisions (2026-11-28)
+Lines, choices and chapter titles are replaced as the script runs, so the story, the backlog, loading and the save
+slots all show the mod's text. A text table does not change the script's save points, so saves keep working with or
+without it.
 
-1. **The whole workflow before the first release.** Steps 1 to 5, script mods included, ship together; no partial
-   modkit is released.
-2. **Mods run on the port only.** Nothing has to work on the original engine yet, so mods use the common formats of
-   step 2 and `sdu` gets no `encode` commands. This can be revisited later.
-3. **Installed from files only.** The Mods tab adds a mod from a `.zip` or a folder the player picks; there is no
-   download list, as no mods exist yet.
+### Executable texts (`exe:` keys)
+
+Menu words and dialog questions are not in the game data; the engine reads them from the game's executable
+(`shin/src/asset/executable.rs`, `text_at` and `text_at_pointer`). These are the ones the port reads, with the English
+patch's text:
+
+| Address | English | Where |
+|---|---|---|
+| `710015b467` | `%dh %dm` (play time) | system menu |
+| `7100164021` | `%dm` | system menu |
+| `7100162ebe` | Go back to the title screen? | system menu |
+| `710015c8eb` | Start reading from the selected line? | backlog |
+| `710015dd4e`, `7100161aae`, `7100162105`, `7100163263`, `7100161ac7` | Current position, In-game position, Highlight position, Start, End | chapter list |
+| `710015dd7a` | クイズ (the minigames' label) | chapter list |
+| `710015fb2d`, `71001619f6`, `710015eedb` | Return to the last chapter?, Skip this chapter?, the Japanese skip-to-unread question | story |
+| `7100162147`, `7100162fd0`, `7100162c2a`, `7100162c58`, `710015f8f8`, `71001632c1` | Place this bookmark…?, Move this bookmark…?, Continue reading…?, Remove this bookmark?, Unused bookmark, loading... | save menu |
+| `710015f024` | Writing save data.@rPlease do not close the game. | saving |
+| `710015f87a`, `7100161d8e` | Reset ALL settings to default?, the sleep notice | config |
+| `7100161a50`, `7100161d57`, `7100163da3` | Yes, No, OK | dialogs |
+| `710016468c`, `710016119c` | Start the game?, the "unlock all" warning | scenario select |
+| `7100161ace`, `710015c930`, `710015f8dc` | damaged, newer and unreadable save notices | startup |
+| `71001db528 + 8 × id`; evidence entries from `71001db270` | the murder mystery's testimonies and evidence (read through pointers) | `shin/src/layer/user/murderer/check.rs` |
+
+## Story patches
+
+A mod's `script.patch` changes the story script itself: it adds, replaces or removes instructions, and the game
+recomputes every address in the script. The format is in `shin-core/src/format/scenario/script_text.rs`; the game
+side is `shin/src/asset/script_patches.rs`.
+
+### The listing
+
+`sdu scenario export-script <main.snr> <file>` writes the script one instruction per line: the address, then the
+instruction in RON (a Rust data notation). For example:
+
+```text
+000a97c8  Command(MSGSET((msg_id:301,auto_wait:true,text:"Rudolf@r...")))
+```
+
+A place something jumps to is marked with a line `L_<address>:`, and jumps name it the same way. Numbers are written as
+integers or as register names such as `"$v0"`. The listing's header line `@script <hash>` identifies the script it was
+made from. The English script's listing is about 38 MB.
+
+### The patch format
+
+```text
+@script c600e23a623c4527
+@insert 000a97c8
+Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))
+```
+
+- `@script <hash>`: the script the patch was made for, copied from the listing's header. The hash is a fingerprint of
+  that language's `main.snr`.
+- `@replace <from> <to>`: the instructions from `<from>` up to, not including, `<to>` become the instructions that
+  follow. With no instructions after it, they are removed.
+- `@insert <at>`: the instructions that follow go before the instruction at `<at>`. Jumps to `<at>` reach the new
+  instructions first.
+- Instructions are written as in the listing. A leading address is ignored, so lines can be copied as they are.
+- New code jumps to the game's code by `L_<address>`, and to places of its own by labels it declares as `name:` lines.
+
+The example above adds a line before Episode 1's line 301. A new line needs a message number that the script does not
+use yet, above the highest one `sdu scenario export-text` lists, so read flags and text tables do not confuse it with
+an existing line. The game raises the script header's line count to cover it.
+
+Check a patch with `sdu scenario apply-patch <main.snr> <out> <patches...>`. It applies patches the way the game does
+and stops with the reason when they cannot apply. Unlike the game, it also stops on a patch made for another script
+instead of skipping it.
+
+### How the game applies patches
+
+At each game start the game reads `script.patch` from every layer, top first, and applies them when the script
+loads (about a second for the whole script):
+
+- A patch made for another script (another language, or another version of the translation) is skipped with a
+  warning in the log.
+- The remaining patches are applied together. If they cannot all apply (two replacements overlap, an insert falls
+  inside replaced code, or the game's code jumps into removed code), **none** of them is applied: the script stays
+  unchanged and the reason is logged.
+- Applying rewrites the whole script. Even outside the patched code, some lines re-encode their text in a shorter but
+  equivalent form, so addresses after them shift. Nothing in the port depends on fixed script addresses: `choice:`
+  and `chapter:` keys in text tables move with the code (`shin/src/asset/scenario.rs`), so a text table made from the
+  unpatched script still works.
+
+In the launcher, the Mods tab says which installed languages a story patch fits, or that it fits none
+([launcher.md, Mods](launcher.md#mods)).
+
+## Saves and compatibility
+
+- **Saves.** A save stores how many save points the story has passed, and loading replays the script up to that
+  count ([engine-internals.md](engine-internals.md) §14). Text tables and file replacements do not change the count,
+  so they keep saves working. A story patch that adds or removes lines, choices or minigames moves the save points, so
+  a save made with a different set of story mods can open in the wrong place. The launcher remembers which story mods
+  each save was played with (`story-mods.txt` beside the save) and asks before Play when they differ. Keep one save
+  per set of story mods.
+- **Languages.** A story patch is made against one language's `main.snr` and is skipped for any other. A text
+  table's `choice:` and `chapter:` keys are script addresses, which differ between the languages' scripts, so make a
+  text table from the script of the language it is for.
+- **Clashes.** Two mods replacing the same file: the higher one wins, and the Mods tab shows the overlap.
+- **Achievements.** Starting the game with any mod marks RecompLauncher achievements earned in that run as Casual
+  ([achievements.md](achievements.md)).
+
+## What a mod may contain
+
+A mod ships only what it adds or changes. A changed picture is still based on the game's art; whether to share it is
+the modder's decision. The project's own tools and examples never include game files, and the example mod uses only
+the port's own art (`examples/`).
+
+## Status and history
+
+The modkit was planned on 2026-11-28 as five steps, built on the `modkit` branch, and released complete in v0.4.0
+(2026-11-29). Code comments still refer to the steps by number:
+
+| Step | What | Described in |
+|---|---|---|
+| 1 | Mod folders, `--mod`, the launcher's Mods tab (`launcher/src/mods.rs`) | [How the game finds a mod's files](#how-the-game-finds-a-mods-files) |
+| 2 | Common formats in place of the game's | [Formats a mod may use](#formats-a-mod-may-use) |
+| 3 | Text tables | [Text tables](#text-tables) |
+| 4 | Story patches | [Story patches](#story-patches) |
+| 5 | The website's Modding page and `examples/example-mod/` | [What a mod is](#what-a-mod-is) |
+
+`sdu` has been attached to every release since v0.4.0 ([Getting the game's files and the tools](#getting-the-games-files-and-the-tools)).
+
+## Design decisions (2026-11-28)
+
+1. **The whole workflow shipped at once.** Mod folders, common formats, text tables, story patches and the guide were
+   released together in v0.4.0; no partial version was released.
+2. **Mods run on the port only.** Nothing has to work on the original engine, so mods use the common formats above
+   and `sdu` has no encode commands. This can be revisited.
+3. **Installed from files only.** The Mods tab adds a mod from a `.zip` or a folder the player picks. There is no
+   download list.
