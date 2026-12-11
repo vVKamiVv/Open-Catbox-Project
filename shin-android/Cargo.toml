@@ -8,7 +8,7 @@ license = "MPL-2.0"
 authors = ["TruEKami"]
 publish = false
 
-# libshin_android.so, which Android's NativeActivity loads (android/AndroidManifest.xml)
+# libshin_android.so, which Android's NativeActivity loads (launcher/gen/android/app/src/main/AndroidManifest.xml)
 [lib]
 crate-type = ["cdylib"]
 

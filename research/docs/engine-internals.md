@@ -83,8 +83,9 @@ for how to continue this research. How the port itself is put together (crates, 
 
 The executable contains 284 classes with RTTI, 282 of them in namespace `shin`:
 
-- **Script commands:** every bytecode command is a class `shin::ADV::<NAME>` (61 of them, e.g. `ADV::LAYERLOAD`,
-  `ADV::WIPE`, `ADV::SELECT`), plus `ADV::Command` (base), `ADV::Context`, `ADV::SceneLoader`, `ADV::SystemMenu`.
+- **Script commands:** every bytecode command is a class `shin::ADV::<NAME>` (60 of them, e.g. `ADV::LAYERLOAD`,
+  `ADV::WIPE`, `ADV::SELECT`), plus `ADV::Command` (base), `ADV::Context`, `ADV::First`, `ADV::HiddenWindow`, `ADV::SceneLoader` and
+  `ADV::SystemMenu`, which are not commands.
 - **Layers:** `Layer` → `DrawableLayer`/`NewDrawableLayer` → `TileLayer`, `PictureLayer`, `BustupLayer`,
   `AnimationLayer`, `SakuraAnimationLayer`, `EffectLayer`, `MovieLayer`, `FocusLineLayer`, `RainLayer`, `QuizLayer`,
   plus containers (`LayerGroup`, `PageLayer`, `ScreenLayer`), each with a matching `*LayerLoader`.
@@ -106,7 +107,7 @@ likeness to the original.
 
 | Area | Original | Port | Missing or stubbed in the port |
 |---|---|---|---|
-| Script commands | 61 | all 49 that Umineko uses | SHOWCHARS (1 use, Episode 5) opens the Characters screen and waits for it, as the original; compared with Eden. TROPHY does nothing visible, as on the Switch; started by RecompLauncher it reports the PS4 trophy as an achievement ([achievements.md](achievements.md)). The commands Umineko never uses (TRANSSET, TRANSWAIT, VOICESTOP, BGMWAIT, MSGSYNC, LAYERSWAP, MASKUNLOAD, RESUME, RESUMESET) finish at once. SYSCALL 0 slides the touch buttons out and turns skip and auto off, as the original |
+| Script commands | 60 | all 49 that Umineko uses (the other 11 are listed in §10) | SHOWCHARS (1 use, Episode 5) opens the Characters screen and waits for it, as the original; compared with Eden. TROPHY does nothing visible, as on the Switch; started by RecompLauncher it reports the PS4 trophy as an achievement ([achievements.md](achievements.md)). The commands Umineko never uses (TRANSSET, TRANSWAIT, VOICESTOP, BGMWAIT, MSGSYNC, LAYERSWAP, MASKUNLOAD, RESUME, RESUMESET) finish at once. SYSCALL 0 slides the touch buttons out and turns skip and auto off, as the original |
 | Layer types (ids 0–9) | 10 | 7, all that Umineko loads: null (0), tile (1), picture (2), bustup (3), movie (6), rain (8), quiz (9) | Animation (4), Effect (5), FocusLine (7), none used by Umineko. Quiz (9) has all four minigames (§13); the culprit game's texts come from the player's executable (§3) |
 | Wipers | 11 | 5, all that Umineko uses (Whirl and Glass compared with the original, §7) | Ripple, Scanline, Scroll, Turn, Wave, Zoom (none used by Umineko) |
 | Systems | all menus and modes | all: adventure screen, saving and loading (§14), every scene and menu (§15), voices (§16), touch gestures and the touch effect (§17) | – |
