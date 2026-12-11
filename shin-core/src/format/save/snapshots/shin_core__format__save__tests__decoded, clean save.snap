@@ -103,7 +103,7 @@ SaveData(
     v7: 0,
     v8: 0,
     v9_msgspeed: 50,
-    v10_skipspeed: 50,
+    v10_autospeed: 50,
     v11_disallowskipunread: true,
     v12: true,
     v13_msgwinalpha: 85,
