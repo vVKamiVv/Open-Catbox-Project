@@ -14,6 +14,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="board">
   <header class="topbar">
@@ -32,10 +33,8 @@
 
     <main>
       <section class="wrap hero short">
-        <p class="kicker">Downloads</p>
-        <h1 class="display page-title">Get Open Catbox</h1>
+        <h1 class="display page-title">Downloads</h1>
         <p class="release" id="latest">The latest version. Free and open source.</p>
-        <p class="dim">No game data is included: you need your own Switch copy of the game.</p>
         <nav class="chips" aria-label="Systems">
           <a href="#windows">Windows</a>
           <a href="#mac">macOS</a>
@@ -46,12 +45,16 @@
       </section>
 
       <section class="wrap block">
-        <div class="trio">
-          <div class="panel"><p class="num">1</p><h3>Download</h3><p>The launcher for your system, below.</p></div>
-          <div class="panel"><p class="num">2</p><h3>Set it up</h3><p>Pick your game dump, your <code>prod.keys</code>
-            for an NSP or XCI, and a language.</p></div>
-          <div class="panel"><p class="num">3</p><h3>Play</h3><p>The launcher keeps itself, the translations and your
-            save backups up to date.</p></div>
+        <div class="needs cut">
+          <div class="needs-head">
+            <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8zM8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/></svg>
+            <div><h2 class="h3">You need</h2><p class="box-line">No game data is included: the box ships empty, and you bring the game.</p></div>
+          </div>
+          <ul>
+            <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
+            <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
+            <li>For Japanese, also the 1.0.3 update, if your dump doesn't hold it</li>
+          </ul>
         </div>
       </section>
 
@@ -62,7 +65,8 @@
           <div class="panel system" data-os="windows" id="windows">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">Windows</h2>
-            <p class="dim">Windows 10 or 11, 64-bit.</p>
+            <p class="said red">Tested the most.</p>
+            <p class="dim">Windows 10 or later, 64-bit.</p>
             <div class="buttons">
               <a class="btn play" data-file="OpenCatbox-Setup.exe"
                  href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">Setup<span class="size"></span></a>
@@ -77,6 +81,7 @@
           <div class="panel system" data-os="mac" id="mac">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">macOS</h2>
+            <p class="said blue">Not yet tried on a real Mac.</p>
             <p class="dim">macOS 11 or later, Apple Silicon or Intel.</p>
             <div class="buttons">
               <a class="btn play" data-file="OpenCatbox-macOS.dmg"
@@ -94,6 +99,7 @@
           <div class="panel system" data-os="linux" id="linux">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">Linux</h2>
+            <p class="said blue">Tested less than Windows so far.</p>
             <p class="dim">64-bit (x86_64).</p>
             <div class="buttons">
               <a class="btn play" data-file="OpenCatbox-x86_64.AppImage"
@@ -115,6 +121,7 @@
           <div class="panel system" data-os="android" id="android">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">Android</h2>
+            <p class="said blue">Tested less than Windows so far.</p>
             <p class="dim">Android 9 or later: phones, tablets and Chromebooks. The game data takes about 11 GB.</p>
             <div class="buttons">
               <a class="btn play" data-file="OpenCatbox.apk"
@@ -132,6 +139,7 @@
           <div class="panel system" data-os="ios" id="ios">
             <p class="yours" hidden>Your system</p>
             <h2 class="display">iPhone and iPad</h2>
+            <p class="said blue">Tried on iPhone, not yet on an iPad.</p>
             <p class="dim">iOS 15 or later. The game data takes about 11 GB.</p>
             <div class="buttons">
               <a class="btn" data-file="OpenCatbox.ipa"
@@ -148,21 +156,13 @@
             </ol>
           </div>
         </div>
-        <p class="dim caution">As of 2026-12-08, Linux, macOS, Android and iOS have not been tested as much as Windows:
-          the macOS version has not been tried on a real Mac, nor the iOS one on an iPad. Problems are welcome as
+        <p class="dim caution">As of 2026-12-08: <span class="red">red</span> is tested the most, <span class="blue-word">blue</span>
+          is still being proven. Problems are welcome as
           <a href="https://github.com/vVKamiVv/Open-Catbox-Project/issues/new/choose">issues</a>.</p>
       </section>
 
       <section class="wrap block">
         <div class="grid">
-          <div class="panel">
-            <h3>You also need</h3>
-            <ul class="plain">
-              <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
-              <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
-              <li>For Japanese, also the 1.0.3 update, if your dump doesn't hold it</li>
-            </ul>
-          </div>
           <div class="panel">
             <h3>RecompLauncher</h3>
             <p><a href="https://recomplauncher.com/game/open-catbox-project">RecompLauncher</a> can install, set up and
