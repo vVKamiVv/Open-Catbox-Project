@@ -148,9 +148,25 @@ fn put_files(folder: &Path, wait: Duration) -> Result<PathBuf, String> {
 fn put(folder: &Path, shin: &[u8], launcher: &[u8], wait: Duration) -> Result<PathBuf, String> {
     fs::create_dir_all(folder).map_err(|e| format!("Cannot create {}: {e}", folder.display()))?;
     // shin.exe first: if the game is running and it cannot be replaced, nothing has changed yet
-    place(&folder.join(SHIN_EXE), shin, wait)?;
+    let game = folder.join(SHIN_EXE);
+    let old = match fs::read(&game) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(format!("Cannot read {}: {e}", game.display())),
+    };
+    place(&game, shin, wait)?;
     let exe = folder.join(EXE);
-    place(&exe, launcher, wait)?;
+    if let Err(e) = place(&exe, launcher, wait) {
+        // the old launcher stays, so it gets its own game back rather than the new one
+        let undone = match old {
+            Some(old) => place(&game, &old, wait),
+            None => fs::remove_file(&game).map_err(|e| e.to_string()),
+        };
+        return Err(match undone {
+            Ok(()) => e,
+            Err(u) => format!("{e} The game could not be put back either: {u}"),
+        });
+    }
     Ok(exe)
 }
 
@@ -400,6 +416,17 @@ mod tests {
             .collect();
         names.sort();
         assert_eq!(names, [EXE, "data", "launcher.json", "saves", SHIN_EXE]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_launcher_that_cannot_be_replaced_keeps_its_own_game() {
+        let dir = temp("half");
+        put(&dir, b"shin 1", b"launcher 1", Duration::ZERO).unwrap();
+        fs::remove_file(dir.join(EXE)).unwrap();
+        fs::create_dir(dir.join(EXE)).unwrap(); // a folder of that name stands in for a locked launcher
+        assert!(put(&dir, b"shin 2", b"launcher 2", Duration::ZERO).is_err());
+        assert_eq!(fs::read(dir.join(SHIN_EXE)).unwrap(), b"shin 1");
         fs::remove_dir_all(dir).unwrap();
     }
 
