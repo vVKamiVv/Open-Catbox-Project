@@ -67,7 +67,8 @@ impl FromNumber for AudioWaitStatus {
 }
 
 bitflags! {
-    /// Flags modifying LAYERLOAD behavior. Unused in umi
+    /// Flags modifying LAYERLOAD behavior. Umineko uses only DONT_BLOCK_ANIMATIONS and KEEP_PREVIOUS_PROPERTIES
+    /// (`shin/src/adv/command/layerload.rs`)
     #[derive(PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Clone, Copy)]
     pub struct LayerLoadFlags: i32 {
         /// Prevents setting some flag in ADV

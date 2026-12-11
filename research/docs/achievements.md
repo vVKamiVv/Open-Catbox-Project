@@ -28,7 +28,7 @@ in the format of Recomp Achievements' `docs/SPEC.md`, made from the [table below
 | `game` | `open-catbox-project`, the port's id in RecompLauncher's catalog |
 | `source` | `events`: the game sends named events; the list has no memory rules for RecompLauncher to evaluate |
 | `console` | `switch` |
-| `versions` | `>=1.2.0` |
+| `versions` | `>=1.2.1` (the first version that sends `game`) |
 
 RecompLauncher's hub holds this list (as of 2026-12-11), so RecompLauncher shows Open Catbox's achievements.
 

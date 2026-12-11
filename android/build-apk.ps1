@@ -14,7 +14,7 @@
 
   Needs the Android SDK (build-tools), the NDK, a JDK (on Windows, Android Studio's by default), the Rust targets
   aarch64-linux-android and x86_64-linux-android, cargo-ndk (`cargo install cargo-ndk`) and the Tauri CLI
-  (`cargo install tauri-cli`). ANDROID_HOME defaults to %LOCALAPPDATA%/Android/Sdk, the NDK to the newest one in it.
+  (`cargo install tauri-cli`). ANDROID_HOME defaults to %LOCALAPPDATA%/Android/Sdk on Windows (set it elsewhere), the NDK to the newest one in it.
   Runs in Windows PowerShell, and in PowerShell on Linux (the release workflow).
 
 .EXAMPLE
@@ -31,7 +31,10 @@ $onWindows = $env:OS -eq "Windows_NT"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path -replace '\\', '/'
 $out = "$root/android/build"
 
-if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA "Android/Sdk" }
+if (-not $env:ANDROID_HOME) {
+  if (-not $onWindows) { throw "Set ANDROID_HOME to the Android SDK folder (and JAVA_HOME to a JDK 17 or newer)." }
+  $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA "Android/Sdk"
+}
 if (-not $env:ANDROID_NDK_HOME) {
   $env:ANDROID_NDK_HOME = (Get-ChildItem (Join-Path $env:ANDROID_HOME "ndk") -Directory | Sort-Object Name | Select-Object -Last 1).FullName
 }

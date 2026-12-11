@@ -3,7 +3,7 @@
   "game": "open-catbox-project",
   "source": "events",
   "console": "switch",
-  "versions": ">=1.2.0",
+  "versions": ">=1.2.1",
   "achievements": [
     {"id": 1, "title": "Welcome to Rokkenjima", "description": "Episode 1: reach “Arrival at Niijima Airport”, after the prologue", "points": 5, "type": "progression", "event": "trophy_1"},
     {"id": 2, "title": "Legend of the Golden Witch", "description": "Finish Episode 1", "points": 10, "type": "progression", "event": "trophy_2"},
