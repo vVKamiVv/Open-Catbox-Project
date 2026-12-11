@@ -6,6 +6,8 @@
 .DESCRIPTION
   OpenCatbox-Setup.exe is the launcher with shin.exe inside: run, it installs itself (see launcher/src/install/windows.rs).
 
+  0. notices.ps1 rewrites launcher/ui/THIRD-PARTY-NOTICES.txt; if that changed it, the release stops until it is
+     committed.
   1. shin.exe, then the launcher with the "installer" feature (which embeds that shin.exe), are built with the dist
      profile into target\installer, so normal builds are untouched. They carry their own C runtime (+crt-static), so a
      PC needs nothing installed first, and build paths are rewritten (--remap-path-prefix), so no folder or user name
@@ -13,7 +15,8 @@
   2. The Setup is signed for the updater with the key in -KeyDir (updater.key and updater.key.password). They are read
      into environment variables for the signing command only and never printed.
   3. make-latest-json.ps1 writes latest.json for the GitHub release v<version>; sdu.exe, built and checked as shin.exe,
-     is zipped as sdu-extractor-windows-x64.zip; then SHA256SUMS.txt lists the files.
+     is zipped with LICENSE and THIRD-PARTY-NOTICES.txt as sdu-extractor-windows-x64.zip; then SHA256SUMS.txt lists
+     the files.
   4. OpenCatbox-<version>-windows-x64.zip is the same launcher as Open Catbox.exe with shin.exe and
      launcher/recomplauncher.json beside it: what RecompLauncher installs, as it runs no installers (see
      launcher/src/recomp.rs). Unzipped by hand, it is a portable copy.
@@ -48,6 +51,15 @@ $version = [regex]::Match($manifest, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].V
 $key = Join-Path $KeyDir "updater.key"
 $password = Join-Path $KeyDir "updater.key.password"
 foreach ($f in $key, $password) { if (-not (Test-Path -LiteralPath $f)) { throw "The updater key is missing: $f" } }
+
+# the licence texts the launcher shows and the sdu archives carry must match Cargo.lock
+& (Join-Path $PSScriptRoot "notices.ps1")
+# (status, not diff: an untracked or only staged file must stop it too)
+$noticeFiles = "launcher/ui/THIRD-PARTY-NOTICES.txt", "launcher/scripts/notices.ps1", "about.toml", "about.hbs"
+$dirty = Invoke-Native "Checking the notices" { git -C $root status --porcelain -- $noticeFiles }
+if ($dirty) {
+  throw "The third-party notices were out of date or are not committed: commit them, then run this again."
+}
 
 $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE ".cargo" }
 $rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE ".rustup" }
@@ -113,7 +125,8 @@ try {
 
 & (Join-Path $PSScriptRoot "make-latest-json.ps1") -Version $version -NotesFile $NotesFile -OutDir $OutDir
 
-Compress-Archive -LiteralPath (Join-Path $built "sdu.exe") -DestinationPath (Join-Path $OutDir "sdu-extractor-windows-x64.zip") -Force
+$sduFiles = (Join-Path $built "sdu.exe"), (Join-Path $root "LICENSE"), (Join-Path $root "launcher\ui\THIRD-PARTY-NOTICES.txt")
+Compress-Archive -LiteralPath $sduFiles -DestinationPath (Join-Path $OutDir "sdu-extractor-windows-x64.zip") -Force
 
 # RecompLauncher's download: the files at the top of the zip, as an installed copy has them
 $portable = "OpenCatbox-$version-windows-x64.zip"

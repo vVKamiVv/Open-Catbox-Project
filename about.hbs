@@ -1,0 +1,13 @@
+Open Catbox Project is licensed under the Mozilla Public License 2.0.
+Source code: https://github.com/vVKamiVv/Open-Catbox-Project
+
+It includes the third-party software below, under these licenses. The source of each Rust crate listed is at
+https://crates.io/crates/<name>/<version>.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+Used by: {{#each used_by}}{{crate.name}} {{crate.version}}{{#unless @last}}, {{/unless}}{{/each}}
+
+{{{text}}}
+{{/each}}

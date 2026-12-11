@@ -1352,6 +1352,19 @@ document.addEventListener("click", (e) => {
   if (a) { e.preventDefault(); opener.openUrl(a.href); }
 });
 
+// About: the licence texts (about 1 MB) load the first time they are opened
+$("#notices").addEventListener("toggle", async (e) => {
+  const pre = $("#notices-text");
+  if (!e.target.open || pre.textContent) return;
+  try {
+    const r = await fetch("THIRD-PARTY-NOTICES.txt");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    pre.textContent = await r.text();
+  } catch (err) {
+    pre.textContent = "The licence texts could not be loaded: " + err;
+  }
+});
+
 // iOS: files opened in the app from another (Files, Messages, Mail, AirDrop): a .zip is added as a mod, anything else
 // imported as the save, once asked (launcher/src/ios.rs); they wait until the game is set up. One run at a time: the
 // event and the page's start may both ask, and each file is asked about after the last is done

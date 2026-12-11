@@ -279,6 +279,11 @@ option { background: var(--panel-solid); }
 
 .prose > p { margin: 14px 0; max-width: 70ch; }
 .prose h3 { margin-top: 24px; }
+.prose summary { cursor: pointer; color: var(--gold-light); }
+.notices {
+  font-family: var(--font-mono); font-size: 12px; color: var(--ink-dim);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100ch;
+}
 
 /* Music: the player on the left over a red glow, the soundtrack on the right */
 #view-music .playlist { flex: 1; min-width: 0; display: flex; min-height: 0; padding: 0; position: relative; }
