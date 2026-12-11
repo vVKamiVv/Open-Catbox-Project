@@ -77,3 +77,7 @@ characters used (`launcher/ui/fonts`). All are under the SIL Open Font License 1
 
 shin is licensed under the Mozilla Public License 2.0, and so is this project (see [LICENSE](LICENSE)): files from
 shin keep that license, and changes to them and new files in this repository are released under it too.
+
+The licences of every library and font the port is built with are in
+[`launcher/ui/THIRD-PARTY-NOTICES.txt`](launcher/ui/THIRD-PARTY-NOTICES.txt), which the launcher shows under About and
+the sdu downloads carry. `launcher/scripts/notices.ps1` rewrites it (cargo-about, `about.toml`).

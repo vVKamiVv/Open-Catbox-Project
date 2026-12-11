@@ -1,10 +1,11 @@
 # The Linux and macOS packages of a release: once the release is published (with the Windows Setup and latest.json
 # from launcher/scripts/release.ps1), this builds the AppImage, .deb and .rpm on Linux and the .dmg (and the updater's
 # .app.tar.gz) on macOS, signs the update files with the updater key, uploads them to the release under stable names,
-# and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, as
-# sdu-extractor-linux-x86_64.tar.gz and sdu-extractor-macos-universal.tar.gz (the Windows sdu-extractor-windows-x64.zip
-# comes from release.ps1), and RecompLauncher's downloads, OpenCatbox-<version>-linux-x86_64.tar.gz and
-# OpenCatbox-<version>-macos-arm64.zip with recomplauncher.json inside, and OpenCatbox-<version>-linux-x86_64.AppImage.
+# and adds their entries to the release's latest.json. It also uploads sdu, the modding tool, with LICENSE and
+# THIRD-PARTY-NOTICES.txt, as sdu-extractor-linux-x86_64.tar.gz and sdu-extractor-macos-universal.tar.gz (the Windows
+# sdu-extractor-windows-x64.zip comes from release.ps1), and RecompLauncher's downloads,
+# OpenCatbox-<version>-linux-x86_64.tar.gz and OpenCatbox-<version>-macos-arm64.zip with recomplauncher.json inside,
+# and OpenCatbox-<version>-linux-x86_64.AppImage.
 #
 # A dry run (workflow_dispatch with dry_run) builds everything for any branch or tag and keeps the files as the run's
 # artifacts, to test them (with RecompLauncher's "Add a build", say) before a release; it uploads nothing.
@@ -101,7 +102,8 @@ jobs:
       - name: sdu, the modding tool
         run: |
           cargo build --profile dist -p sdu
-          tar -czf out/sdu-extractor-linux-x86_64.tar.gz -C target/dist sdu
+          tar -czf out/sdu-extractor-linux-x86_64.tar.gz -C target/dist sdu \
+            -C "$PWD" LICENSE -C "$PWD/launcher/ui" THIRD-PARTY-NOTICES.txt
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -150,7 +152,8 @@ jobs:
           cargo build --profile dist -p sdu --target x86_64-apple-darwin
           mkdir universal
           lipo -create -output universal/sdu target/aarch64-apple-darwin/dist/sdu target/x86_64-apple-darwin/dist/sdu
-          tar -czf out/sdu-extractor-macos-universal.tar.gz -C universal sdu
+          tar -czf out/sdu-extractor-macos-universal.tar.gz -C universal sdu \
+            -C "$PWD" LICENSE -C "$PWD/launcher/ui" THIRD-PARTY-NOTICES.txt
       - uses: actions/upload-artifact@v4
         with:
           name: macos

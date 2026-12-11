@@ -1,0 +1,51 @@
+# cargo-about: writes launcher/ui/THIRD-PARTY-NOTICES.txt (launcher/scripts/notices.ps1)
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MPL-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "MIT-0",
+    "0BSD",
+    "CC0-1.0",
+    "Unlicense",
+    "BlueOak-1.0.0",
+    "CDLA-Permissive-2.0",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+ignore-dev-dependencies = true
+
+# salsa's components carry no license field; the repository is "Apache-2.0 OR MIT"
+[salsa-2022.clarify]
+license = "Apache-2.0 OR MIT"
+[[salsa-2022.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+[salsa-2022-macros.clarify]
+license = "Apache-2.0 OR MIT"
+[[salsa-2022-macros.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+# sdl3-src (SDL, built into the game) declares only Zlib, so cargo-about would list every source file's zlib header
+# and miss the BSD parts: SDL's own licence, HIDAPI (BSD chosen of its three) and yuv2rgb
+[sdl3-src.clarify]
+license = "Zlib AND BSD-3-Clause"
+[[sdl3-src.clarify.files]]
+path = "SDL/LICENSE.txt"
+license = "Zlib"
+checksum = "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd"
+[[sdl3-src.clarify.files]]
+path = "SDL/src/hidapi/LICENSE-bsd.txt"
+license = "BSD-3-Clause"
+checksum = "30eb1bef29b46f8ba7ab8b416035dbd93cb034a45481dd97815b944284582cd2"
+[[sdl3-src.clarify.files]]
+path = "SDL/src/video/yuv2rgb/LICENSE"
+license = "BSD-3-Clause"
+checksum = "f7d74004cc75778cae46c5f0139f244d67c07ef64cf51937e8272352197dcb18"
