@@ -21,8 +21,8 @@
 
 </div>
 
-A native version of *Umineko no Naku Koro ni Saku \~Nekobako to Musou no Koukyoukyoku\~*. Bring your own Switch copy
-of the game; no emulator needed.
+*Umineko no Naku Koro ni Saku \~Nekobako to Musou no Koukyoukyoku\~*, rebuilt to run directly on your computer or
+phone, without an emulator. You need your own Switch copy of the game.
 
 ## 🟥 Spoken in red
 
@@ -46,8 +46,9 @@ of the game; no emulator needed.
 
 ## 🦋 The Golden Land so far
 
-**100 % like the original.** Measured against the original game, screen by screen
-([how](research/docs/alignment-plan.md#accuracy)). Every command, effect and transition the game uses is implemented.
+**100 % like the original.** We compared it with the original game screen by screen
+([how](research/docs/alignment-plan.md#accuracy)). Everything the game's story uses works, including every effect and
+screen transition.
 
 **Extras over the Switch version:**
 
@@ -55,7 +56,7 @@ of the game; no emulator needed.
 |---|---|
 | ⚙️ **Advanced settings** | Window mode and size, V-Sync, frame-rate cap, supersampling. On phones and tablets: resolution, keeping the screen on, sound in the background, black borders, hiding the quick buttons, the status bar on Android and vibration on iOS. |
 | 🎮 **Controls** | Rebindable keyboard, mouse and controller, with Xbox, PlayStation and Switch button prompts. |
-| 💾 **Quick save and load** | In the story, to the bookmark the save menu last used. |
+| 💾 **Quick save and load** | In the story, one key saves to the slot you last used in the save menu, and another loads it. |
 | 🖼️ **Save from the galleries** | Pictures, music, movies and character sprites. |
 | 📸 **Screenshots** | F12, or a button beside the picture on a phone; shown in the launcher. |
 | 🖥️ **Any refresh rate** | 120, 144 and 240 Hz run at the right speed. |
@@ -67,11 +68,15 @@ of the game; no emulator needed.
 
 ## 🍰 Preparing the tea party
 
+You do steps 1 to 3 once. After that, start the launcher and press **Play**.
+
 1. **Download** the launcher for your system from the
    [latest release](https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest) and install it (below).
-2. **Pick your game dump:** an NSP, XCI or `.nup`; for Japanese also the 1.0.3 update, unless your dump holds it.
-   For an NSP or XCI, also your `prod.keys`.
-3. **Pick a language:** **English**, **English (Catbox X)** (up to Episode 7) or **Japanese**.
+2. **Start the launcher and pick your game dump**, the game file copied from your own Switch: an NSP, XCI or `.nup`
+   file. For Japanese, also pick the 1.0.3 update, unless your dump already holds it. For an NSP or XCI, also pick
+   your Switch's keys file, `prod.keys`. The launcher then sets the game up from these files.
+3. **Pick a language:** **English**, **English (Catbox X)** (up to Episode 7) or **Japanese**. The launcher downloads
+   the English translations from their authors.
 4. Press **Play**.
 
 | System | Download | |
@@ -87,13 +92,13 @@ of the game; no emulator needed.
 <summary><b>Linux</b></summary>
 
 - `OpenCatbox-x86_64.AppImage`, for any distribution: make it executable (`chmod +x`) and run it. Some systems need
-  FUSE for AppImages (`libfuse2t64` on Ubuntu 24.04).
+  the FUSE library to run AppImages (`libfuse2t64` on Ubuntu 24.04).
 - `OpenCatbox-amd64.deb` for Debian and Ubuntu: `sudo apt install ./OpenCatbox-amd64.deb`
 - `OpenCatbox-x86_64.rpm` for Fedora: `sudo dnf install ./OpenCatbox-x86_64.rpm`
 
-The movies play through GStreamer, which needs its H.264 plugin. The `.deb` and `.rpm` bring it in; with the AppImage,
-install `gstreamer1.0-libav` (Debian, Ubuntu) or `gstreamer1-plugin-openh264` (Fedora). Without it the game skips
-its movies.
+The game plays its movies with GStreamer, which needs its H.264 video plugin. The `.deb` and `.rpm` install it for
+you. With the AppImage, install `gstreamer1.0-libav` (Debian, Ubuntu) or `gstreamer1-plugin-openh264` (Fedora)
+yourself. Without the plugin the game skips its movies.
 
 </details>
 
@@ -114,9 +119,9 @@ From then on it opens normally. (macOS 14 and older: Control-click the app, choo
 <details>
 <summary><b>Android</b></summary>
 
-Open `OpenCatbox.apk` and allow installing apps from your browser when asked. Copy your dump and keys to the device,
-then run setup in the app. The game data takes about 11 GB. Uninstalling the app deletes the game data and your
-saves, so export your saves first. When a new version is out, the app offers it.
+Open `OpenCatbox.apk` on the device and allow installing apps from your browser when asked. Copy your dump and keys
+to the device, then pick them in the app's setup. The game data takes about 11 GB. Uninstalling the app deletes the
+game data and your saves, so export your saves first. When a new version is out, the app offers it.
 
 </details>
 
@@ -153,9 +158,10 @@ trophies as achievements. As of 2026-12-08, not yet tested on Linux, macOS or Re
 cargo build --release -p shin
 ```
 
-Put the `assets` folder next to `shin.exe` (`shin` on Linux and macOS), or set `SHIN_ASSETS` to its path. Movies use
-the system's own decoder: Media Foundation on Windows, GStreamer with an H.264 plugin on Linux (building needs its dev
-packages), VideoToolbox on macOS; ffmpeg on the PATH is the fallback. More options: `shin --help`.
+Put the `assets` folder next to `shin.exe` (`shin` on Linux and macOS), or set the `SHIN_ASSETS` environment variable
+to its path. Movies use the system's own video decoder: Media Foundation on Windows, GStreamer with an H.264 plugin on
+Linux (building needs its dev packages), VideoToolbox on macOS. If that fails, the game uses ffmpeg when it is
+installed, and otherwise skips the movies. More options: `shin --help`.
 
 </details>
 
