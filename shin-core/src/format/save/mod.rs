@@ -298,7 +298,9 @@ pub struct Settings {
     pub v7: u8,
     pub v8: u8,
     pub v9_msgspeed: u8,
-    pub v10_skipspeed: u8,
+    /// How fast auto mode advances: the message layer waits `delay * (100 - this) / 100`
+    #[serde(alias = "v10_skipspeed")] // its old name, in RON files from older sdu
+    pub v10_autospeed: u8,
     pub v11_disallowskipunread: bool,
     pub v12: bool,
     pub v13_msgwinalpha: u8,
@@ -329,7 +331,7 @@ impl Default for Settings {
             v7: 0,
             v8: 0,
             v9_msgspeed: 50,
-            v10_skipspeed: 50,
+            v10_autospeed: 50,
             v11_disallowskipunread: true,
             v12: true,
             v13_msgwinalpha: 85,
@@ -357,7 +359,7 @@ impl Settings {
         let v7 = reader.read_int(2)?;
         let v8 = reader.read_int(2)?;
         let v9_msgspeed = reader.read_int(7)?;
-        let v10_skipspeed = reader.read_int(7)?;
+        let v10_autospeed = reader.read_int(7)?;
         let v11_disallowskipunread = reader.read_bool()?;
         let v12 = reader.read_bool()?;
         let v13_msgwinalpha = reader.read_int(7)?;
@@ -379,7 +381,7 @@ impl Settings {
             v7,
             v8,
             v9_msgspeed,
-            v10_skipspeed,
+            v10_autospeed,
             v11_disallowskipunread,
             v12,
             v13_msgwinalpha,
@@ -404,7 +406,7 @@ impl Settings {
             v7,
             v8,
             v9_msgspeed,
-            v10_skipspeed,
+            v10_autospeed,
             v11_disallowskipunread,
             v12,
             v13_msgwinalpha,
@@ -426,7 +428,7 @@ impl Settings {
         writer.write_int(2, v7);
         writer.write_int(2, v8);
         writer.write_int(7, v9_msgspeed);
-        writer.write_int(7, v10_skipspeed);
+        writer.write_int(7, v10_autospeed);
         writer.write_bool(v11_disallowskipunread);
         writer.write_bool(v12);
         writer.write_int(7, v13_msgwinalpha);
@@ -565,6 +567,13 @@ mod tests {
         let savedata = SaveData::decode(TEST_CLEAN_SAVE).unwrap();
 
         assert_ron_snapshot!("decoded, clean save", savedata);
+    }
+
+    #[test]
+    fn settings_written_with_the_old_name_still_read() {
+        let settings = SaveData::decode(TEST_CLEAN_SAVE).unwrap().settings;
+        let old = ron::to_string(&settings).unwrap().replace("v10_autospeed", "v10_skipspeed");
+        assert_eq!(ron::from_str::<crate::format::save::Settings>(&old).unwrap(), settings);
     }
 
     #[test]

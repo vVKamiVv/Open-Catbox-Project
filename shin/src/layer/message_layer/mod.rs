@@ -855,7 +855,7 @@ impl AdvUpdatable for MessageLayer {
 
                             self.ticks_since_last_wait = Ticks::ZERO;
                             // the auto-advance speed setting (`0x71000b1ff0`)
-                            let auto_speed = self.settings.v10_skipspeed as f32;
+                            let auto_speed = self.settings.v10_autospeed as f32;
                             self.time_to_skip_wait.set_time_left(
                                 wait.wait_auto_delay * (100.0 - auto_speed) * 0.01,
                             );

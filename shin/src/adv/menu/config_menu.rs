@@ -174,7 +174,7 @@ const PHONE_ONLY: usize = if cfg!(any(target_os = "android", target_os = "ios"))
 } else {
     HIDDEN
 };
-/// The Advanced tab on Android only (the status bar, sound in the background: iOS hides one and pauses the other)
+/// The Advanced tab on Android only (the status bar)
 const ANDROID_ONLY: usize = if cfg!(target_os = "android") {
     ADVANCED_PAGE
 } else {
@@ -306,8 +306,8 @@ const ITEMS: &[ItemDef] = &[
         page: 2,
         label: Label::Art(10),
         kind: Kind::Slider(2),
-        get: |s| s.v10_skipspeed,
-        set: |s, v| s.v10_skipspeed = v,
+        get: |s| s.v10_autospeed,
+        set: |s, v| s.v10_autospeed = v,
     },
     ItemDef {
         page: 2,
