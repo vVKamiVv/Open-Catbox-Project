@@ -14,6 +14,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="board">
   <header class="topbar">
@@ -31,7 +32,7 @@
   </header>
 
     <main class="wrap hero guide">
-      <p class="kicker">Make your own</p>
+      <p class="kicker">The workshop</p>
       <h1 class="display page-title">Modding</h1>
       <p class="dim">A mod changes what the game shows or plays: pictures, sprites, music, voices, movies, text, even
         the story. Mods work in Open Catbox only, not in the original game.</p>
@@ -99,8 +100,9 @@ sdu rom extract data/languages/en/patch.rom game-en</pre>
         <h3>Pictures, sprites, sounds</h3>
         <p>Turn a game file into a common one with <code>sdu</code>, edit it, and put it in your mod at the same path.
           The game reads these forms directly.</p>
-        <table>
-          <tr><th>Game file</th><th>In your mod</th><th>To start from it</th></tr>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="File types"><table>
+          <thead><tr><th>Game file</th><th>In your mod</th><th>To start from it</th></tr></thead>
+          <tbody>
           <tr><td>picture <code>name.pic</code></td><td><code>name.png</code></td>
             <td><code>sdu picture decode name.pic name.png</code></td></tr>
           <tr><td>textures <code>name.txa</code></td><td>a folder <code>name/</code> with only the PNGs you change,
@@ -111,7 +113,8 @@ sdu rom extract data/languages/en/patch.rom game-en</pre>
           <tr><td>music, voice, sound <code>name.nxa</code></td><td><code>name.ogg</code> (Opus)</td>
             <td><code>sdu audio remux name.nxa name.ogg</code></td></tr>
           <tr><td>movie <code>name.mp4</code></td><td><code>name.mp4</code></td><td>as it is</td></tr>
-        </table>
+          </tbody>
+        </table></div>
         <p>Keep a picture the size of the one it replaces. To make your own music:</p>
 <pre>ffmpeg -i song.wav -c:a libopus -b:a 160k -metadata LOOPSTART=441000 song.ogg</pre>
         <p class="dim"><code>LOOPSTART</code> is optional: the sample (48,000 a second) where the music starts again

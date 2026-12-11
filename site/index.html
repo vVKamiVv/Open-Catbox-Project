@@ -15,6 +15,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
   <header class="topbar">
@@ -33,39 +34,35 @@
 
   <main>
     <section class="hero-board board">
-      <p class="vertical" aria-hidden="true">うみねこのなく頃に咲</p>
-      <div class="hero">
-        <a class="pill" id="pill" href="changelog.html">See what's new in the latest version →</a>
-        <p class="kicker">Umineko · The Symphony of Catbox and Dreams</p>
-        <h1 class="headline">The witch's game,<br>on your own screen.</h1>
-        <div class="gold-rule" aria-hidden="true"></div>
-        <p class="lead">OpenCatbox plays the Switch release natively on PC, Android and iOS, in English or Japanese.
-          Free and open source.</p>
-        <div class="actions">
-          <a class="btn play" id="download" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">Download for Windows</a>
-          <a class="btn" href="downloads.html">Other systems</a>
+      <div class="hero-grid">
+        <p class="vertical" lang="ja" aria-hidden="true">うみねこのなく頃に咲</p>
+        <div class="hero">
+          <p class="kicker">Umineko · The Symphony of Catbox and Dreams</p>
+          <h1 class="headline">The witch's game, on your own screen.</h1>
+          <div class="gold-rule" aria-hidden="true"></div>
+          <p class="lead">Open Catbox plays the Switch release natively on PC, Android and iOS, in English or Japanese.</p>
+          <div class="actions">
+            <a class="btn play" id="download" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">Download for Windows</a>
+            <a class="btn" href="downloads.html">Other systems</a>
+          </div>
+          <p class="release" id="release">For Windows, macOS, Linux, Android and iOS · Free and open source ·
+            <a href="changelog.html">What's new</a></p>
+          <p class="own"><strong>You need your own copy of the game on Switch.</strong> No game data is included.
+            <a href="#start">How it works</a></p>
         </div>
-        <p class="release" id="release">For Windows, macOS, Linux, Android and iOS · Free and open source</p>
-        <p class="own"><strong>You need your own copy of the game on Switch.</strong> No game data is included.
-          <a href="#start">How it works</a></p>
-      </div>
 
-      <div class="hero-shot">
-        <a class="gframe" href="screenshots/ep3-beatrice-red-truth.webp" data-caption="Episode 3 · Beatrice speaks the truth in red">
-          <img src="screenshots/ep3-beatrice-red-truth.webp" width="1280" height="720" alt="Beatrice speaking the red truth in Episode 3: &quot;I have the power to speak the truth in red!!!&quot;">
-        </a>
-        <div class="speech">
-          <p class="speaker">OpenCatbox</p>
-          <div class="window"><p>No emulator. No game data. Just your own copy, on whatever screen you like.
-            <span class="cursor" aria-hidden="true">▼</span></p></div>
+        <div class="hero-shot">
+          <a class="gframe" href="screenshots/ep3-beatrice-red-truth.webp" data-caption="Episode 3 · Beatrice speaks the truth in red">
+            <img src="screenshots/ep3-beatrice-red-truth.webp" width="1280" height="720" alt="Beatrice speaking the red truth in Episode 3: &quot;I have the power to speak the truth in red!!!&quot;">
+          </a>
+          <div class="speech">
+            <p class="speaker">OpenCatbox</p>
+            <div class="window"><p>Side by side with the Switch release, screen by screen: 100&nbsp;% alike.
+              <span class="cursor" aria-hidden="true">▼</span></p></div>
+          </div>
         </div>
       </div>
     </section>
-
-    <div class="band" aria-hidden="true">
-      WINDOWS · MACOS · LINUX · ANDROID · IOS &#160;✕&#160; ENGLISH / <span>日本語</span> &#160;✕&#160; NO EMULATOR &#160;✕&#160;
-      FREE &amp; OPEN SOURCE &#160;✕&#160; WINDOWS · MACOS · LINUX · ANDROID · IOS
-    </div>
 
     <section class="wrap features">
       <div class="feature">
@@ -75,7 +72,9 @@
         <div>
           <p class="numeral" aria-hidden="true">I</p>
           <h2>Like the original</h2>
-          <p>Measured against the original, screen by screen.</p>
+          <p>Measured against the Switch release, screen by screen.
+            <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/research/docs/alignment-plan.md#accuracy">How
+            the 100&nbsp;% was measured</a>.</p>
           <div class="truth red-truth">
             <p>SPOKEN IN RED</p>
             <ul>
@@ -90,16 +89,13 @@
       <div class="feature flip">
         <div>
           <p class="numeral" aria-hidden="true">II</p>
-          <h2>Made for PC and phones</h2>
-          <p>Any window size and refresh rate, with V-Sync and supersampling.</p>
-          <div class="truth blue-truth">
-            <p>SPOKEN IN BLUE</p>
-            <ul>
-              <li>Keyboard, mouse and controller, all rebindable.</li>
-              <li>Xbox, PlayStation and Switch button prompts.</li>
-              <li>Touch buttons beside the picture on Android and iOS, and pinch to zoom in the galleries.</li>
-            </ul>
-          </div>
+          <h2>Extras the Switch never had</h2>
+          <p>Any window size. 120, 144 and 240 Hz run at the right speed, with V-Sync and supersampling.</p>
+          <ul class="extras">
+            <li>Keyboard, mouse and controller, all rebindable, with Xbox, PlayStation or Switch button prompts.</li>
+            <li>Quick save and load, and F12 for a screenshot.</li>
+            <li>Touch buttons beside the picture on Android and iOS, and pinch to zoom in the galleries.</li>
+          </ul>
         </div>
         <a class="gframe" href="screenshots/ep1-battler-and-jessica.webp" data-caption="Episode 1 · Battler and Jessica on the way to the mansion">
           <img src="screenshots/ep1-battler-and-jessica.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Battler and Jessica on the path to the mansion in Episode 1">
@@ -120,7 +116,7 @@
                 to me.” <span class="cursor" aria-hidden="true">▼</span></p>
               <div class="chips-row">
                 <span>Save backups</span>
-                <span>Saves moved by code</span>
+                <span>Move saves with a code</span>
                 <span>Soundtrack player</span>
                 <a href="modding.html">Mod support</a>
                 <a href="https://recomplauncher.com/game/open-catbox-project">Achievements in RecompLauncher</a>
@@ -133,7 +129,7 @@
 
     <section class="epitaph board" id="start">
       <div>
-        <p class="kicker">Getting started · Opening moves</p>
+        <p class="kicker">Getting started</p>
         <h2 class="display">The Epitaph</h2>
         <p class="riddle">Solve it in four twilights. No ten tons of gold, but the whole game is yours.</p>
         <div class="epitaph-grid">
@@ -149,9 +145,12 @@
             </ol>
           </div>
           <div class="needs cut">
-            <h3>You need</h3>
+            <div class="needs-head">
+              <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8zM8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/></svg>
+              <div><h3>You need</h3><p class="box-line">The box ships empty. You bring the game.</p></div>
+            </div>
             <ul>
-              <li>Windows 10 or 11, Linux, macOS 11+, Android 9+ or iOS 15+</li>
+              <li>Windows 10 or later, Linux, macOS 11+, Android 9+ or iOS 15+</li>
               <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
               <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
               <li>For Japanese, the 1.0.3 update if your dump doesn't hold it</li>
@@ -159,7 +158,7 @@
           </div>
         </div>
         <p class="note">Translations are downloaded from their authors and are not part of this project. Screenshots
-          taken in OpenCatbox at 1920×1080 with Catbox English.</p>
+          taken in Open Catbox at 1920×1080 with Catbox English.</p>
       </div>
     </section>
   </main>
@@ -213,18 +212,22 @@
     fetch("https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/releases/latest")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((release) => {
-        const pill = document.getElementById("pill");
-        pill.textContent = `${release.tag_name} is out. See what's new →`;
-        pill.href = `changelog.html#${release.tag_name}`;
+        // the version, linked to its changelog entry
+        const version = document.createElement("a");
+        version.href = `changelog.html#${release.tag_name}`;
+        version.textContent = release.tag_name;
+        version.setAttribute("aria-label", `What's new in ${release.tag_name}`);
+        let size = "";
         const has = (file) => release.assets.find((a) => a.name === file);
         const available = PACKAGES.filter((p) => has(p.file));
         const mine = available.find((p) => p.os === os) ?? available.find((p) => p.os === "windows");
-        if (!mine || os === "ios") return;
-        const asset = has(mine.file);
-        button.href = asset.browser_download_url;
-        button.textContent = `Download for ${mine.label}`;
-        document.getElementById("release").textContent =
-          `${release.tag_name} · ${Math.round(asset.size / 1048576)} MB · Free and open source`;
+        if (mine && os !== "ios") {
+          const asset = has(mine.file);
+          button.href = asset.browser_download_url;
+          button.textContent = `Download for ${mine.label}`;
+          size = ` · ${Math.round(asset.size / 1048576)} MB`;
+        }
+        document.getElementById("release").replaceChildren(version, `${size} · Free and open source`);
       })
       .catch(() => {});
   </script>
