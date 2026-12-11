@@ -1,82 +1,134 @@
 # RecompLauncher achievements
 
-When [RecompLauncher](https://recomplauncher.com) starts Open Catbox, the game reports achievements to it over
-[Recomp Achievements](https://github.com/elripalda/RecompAchievements)' channel (format version 1). The game's script
-still holds the PS4 version's trophy calls, which the Switch build ignores; the port turns them into achievement
-events. Started any other way, nothing is sent and nothing changes. The code is `shin/src/achievements.rs`, written in
-Rust for this port (the channel format is under the Recomp Achievements License 1.0, kept in `third_party/recomp-achievements`).
+Which achievements Open Catbox has, how the game detects them, and how it reports them to
+[RecompLauncher](https://recomplauncher.com). This page is for maintainers of the achievement list in RecompLauncher's
+hub and for contributors changing the game's side.
 
-This page is for RecompLauncher's list makers and for contributors. RecompLauncher hosts the list; it is saved through
-its developer hub (PC recomps, Achievements). [`achievements-list.json`](achievements-list.json) is the project's list, made from the
-table below, in the format of Recomp Achievements' `docs/SPEC.md`. Until the hub has it, RecompLauncher shows no
-achievements; to test one, put the file in RecompLauncher's `achievements\dev-lists` folder as `open-catbox-project.json`.
+## Summary
+
+- The game's script still contains the PS4 version's trophy calls (`TROPHY <id>`). The Switch release ignores them.
+  The port turns each one into an achievement event named `trophy_<id>`.
+- Three trophies (30 to 32) were not script calls on the PS4: the executable gave them when a gallery was opened with
+  everything unlocked. The port does the same.
+- The game reports events only when RecompLauncher started it. RecompLauncher passes a channel address in the
+  `RL_SESSION` environment variable; without it, the achievement code does nothing. Started any other way (the
+  launcher's own Play, the command line), the game sends nothing and behaves the same.
+- The channel is Recomp Achievements' ([elripalda/RecompAchievements](https://github.com/elripalda/RecompAchievements)),
+  format version 1, under the Recomp Achievements License 1.0 (copy in `third_party/recomp-achievements/`). The game
+  side is written for this port: `shin/src/achievements.rs`.
+
+## The list
+
+RecompLauncher hosts the achievement list, not the game. A list maintainer enters it through RecompLauncher's
+developer hub (PC recomps, Achievements). The project's list is [`achievements-list.json`](achievements-list.json),
+in the format of Recomp Achievements' `docs/SPEC.md`, made from the [table below](#achievements). Its header:
+
+| Field | Value |
+|---|---|
+| `game` | `open-catbox-project`, the port's id in RecompLauncher's catalog |
+| `source` | `events`: the game sends named events; the list has no memory rules for RecompLauncher to evaluate |
+| `console` | `switch` |
+| `versions` | `>=1.2.0` |
+
+RecompLauncher's hub holds this list (as of 2026-12-11), so RecompLauncher shows Open Catbox's achievements.
+
+To test a list before it is in the hub, copy `achievements-list.json` to `achievements\dev-lists\open-catbox-project.json`
+in RecompLauncher's data folder. RecompLauncher uses a list there instead of the hub's (RecompLauncher's `ach.rs`,
+`list_for`).
+
+RecompLauncher opens a channel (sets `RL_SESSION`) only for a signed-in account and a listed game with an achievement
+list ([launcher.md, RecompLauncher](launcher.md#recomplauncher)).
 
 ## The channel
 
-RecompLauncher starts the launcher with `RL_SESSION` set, and the launcher starts `shin` with its own environment, so
-the game sees it too. `RL_SESSION` names a named pipe on Windows (`\\.\pipe\RecompLauncher-<session>`; a name
-without `\\.\pipe\` gets it in front, as in the SDK), a Unix socket path on Linux and macOS, and a TCP port on Android
-(below). Without it every call is a no-op.
+### Connecting
 
-A thread of its own connects and writes, so a frame never waits: the game hands it lines through a queue. A failed
-connection (or a lost one) turns achievements off for the run; on Windows a busy pipe is tried again four times, a
-quarter second apart. Both sides send one JSON object a line, with its kind in `t`:
+RecompLauncher starts the Open Catbox launcher with `RL_SESSION` set. The launcher starts the game (`shin`) with its
+own environment, so the game inherits the variable. What `RL_SESSION` holds depends on the system:
 
-| From the game | Fields | When |
+| System | `RL_SESSION` | The game connects to |
 |---|---|---|
-| `hello` | `sdk: 1`, `console: ""`, `memory: false`, `version`, `game`? | first, on connect |
-| `event` | `name`, `frame` | a trophy (below); each name once a run |
+| Windows | a pipe name | the named pipe `\\.\pipe\RecompLauncher-<session>`; a value without the `\\.\pipe\` prefix gets it added, as in Recomp Achievements' SDK |
+| Linux, macOS | a path | the Unix socket at that path |
+| Android | `tcp:<port>:<key>` | TCP on 127.0.0.1 at `<port>`; the game sends `<key>` and a newline first, then the same JSON lines as elsewhere (`connect_tcp`) |
+
+The game connects once, at start (`achievements::start`). A thread of its own connects and writes, so the game never
+waits for the channel: the game hands it lines through a queue. On Windows a busy pipe is retried four times, a
+quarter of a second apart. If connecting fails, or the connection is lost later, achievements stay off for the rest
+of that run; the game logs "RecompLauncher is not reachable" or "Lost RecompLauncher".
+
+**Android.** RecompLauncher's Android app opens Open Catbox with `RL_SESSION` as an intent extra. The game runs in a
+separate process from the launcher, so the launcher writes the session to `rl-session.txt` in its home folder when the
+player presses Play, and the game reads that file once at start, deletes it (the key serves one start) and sets
+`RL_SESSION` from it (`take_session` in `shin/src/android.rs`). How the launcher receives the extra and writes the
+file is in [launcher.md, RecompLauncher](launcher.md#recomplauncher).
+
+iOS has no RecompLauncher, so no achievements.
+
+### Messages
+
+Both sides send one JSON object per line. The field `t` gives the message kind.
+
+| From the game | Fields | Sent when |
+|---|---|---|
+| `hello` | `sdk: 1`, `console: ""`, `memory: false`, `game`, `version` | first, on connect |
+| `event` | `name`, `frame` | a trophy is awarded ([below](#where-each-message-comes-from)); each name at most once per run |
 | `save_loaded` | `frame` | a save was loaded |
-| `casual` | `reason` | unlocks from now on can't be Ranked |
-| `presence` | `text` | what the player is doing, when it changes |
+| `casual` | `reason` | something happened after which RecompLauncher must count unlocks as Casual, not Ranked |
+| `presence` | `text` | what the player is doing changed |
 
-`version` is the release version, the launcher's (`launcher/Cargo.toml`, read by `shin/build.rs`). `game` is the port's id in
-RecompLauncher's catalog, `open-catbox-project` (`GAME` in `achievements.rs`; v1.2.0 sent none). `frame`
-counts the game's updates since start.
+- `game` is `open-catbox-project` (`GAME` in `shin/src/achievements.rs`). v1.1.0 to v1.2.0 did not send it; v1.2.1 is the first
+  release that does.
+- `version` is the release version: `shin/build.rs` reads it from `launcher/Cargo.toml`. It is left out if that read
+  fails.
+- `frame` counts the game's updates since it started. RecompLauncher uses it to judge how fast unlocks come.
 
-The launcher sends `quiet` (it shows the toasts; the game has none) and `list` (an events list has no rules for the
-game to run). The game reads both and drops them, about once a second, so the pipe never fills.
-
-**On Android** RecompLauncher's app (0.95 Beta 1) opens Open Catbox with the string extras `RECOMPLAUNCHER` = `1` and
-`RL_SESSION` = `tcp:<port>:<key>`, a TCP port on 127.0.0.1 and a key made for this start. `MainActivity.kt` puts both
-in the launcher's environment, as on PC. The game runs in a process of its own, so on Play the launcher writes the
-session to `rl-session.txt` in the home (`start_game` in `launcher/src/lib.rs`; a start without one removes the
-file). The game reads it once at start, removes it and sets `RL_SESSION` (`take_session` in `shin/src/android.rs`).
-It then connects to the port and sends the key as the first line, then the same JSON lines as above
-(`connect_tcp`). Tested against a stand-in for RecompLauncher's end of the channel in BlueStacks; not yet tested with
-RecompLauncher itself, which opens only games its Android catalog lists (open to everyone since 2026-12-03, and listing
-Open Catbox). iOS has no RecompLauncher.
+RecompLauncher sends `quiet` (it shows the unlock pop-ups itself; the game has none) and `list` (the achievement list;
+an events list has no rules for the game to run). The game reads and discards both, after each write and about once a
+second when idle, so the pipe or socket never fills up.
 
 ## Where each message comes from
 
-- **`event` `trophy_<id>`**: the script's `TROPHY <id>` (`adv/command/trophy.rs`; 28 calls, one with the id in a
-  register), ids 1 to 29 and 33. The script decides: the side-story and "everything read" trophies are given by a
-  subroutine that first checks the pieces are read. A replayed chapter gives its trophy again; the game sends each name
-  once a run, and a repeat would do no harm. Ids 30 to 32 the original executable gave when a gallery opened at 100%,
-  and the port does the same where each screen counts its unlocks: the Picture Box when every picture is unlocked
-  (`picture_box.rs`, the original's `0x71000479a8`), the Music Box when every track is (`music_box.rs`, `0x71000300ac`),
-  the Movie Box when its ten movies are (`movie_box.rs`, `0x7100087ddc`). On screen TROPHY still does nothing, as on the
-  Switch.
-- **`save_loaded`**: loading a slot from the save menu (story or title), Continue on the title (the auto slot), the
-  quick load once confirmed, and `--load`. Roll back, the chapter jumps, the backlog's jump and the event skip move
-  within the playthrough and are not loads.
-- **`casual`**: `mods` when the game starts with any `--mod` (mods and story mods); `debug` with `--dev`,
-  `--fast-forward-to`, `--unsafe-entry-point`, `--capture-messages` or an `--episode` other than 1; `unlock_all` when the scenario
-  select's "Unlock all" is accepted.
-- **`presence`**: the Discord status's text (`Scene::activity`): the piece and chapter in the story ("Episode1 Legend
-  of the golden witch - Arrival at Rokkenjima"), "In the menus" with the gallery's name in one. Checked once a second
-  and sent when it changes (at most once every 5 seconds), whether or not Discord status is on.
+- **`event` `trophy_<id>`, ids 1 to 29 and 33:** the script's `TROPHY <id>` command (`shin/src/adv/command/trophy.rs`).
+  The script decides when to award each one (see [How the script awards trophies](#how-the-script-awards-trophies)).
+  Replaying a chapter runs its `TROPHY` again; the game sends each event name only once per run, and a repeat in a
+  later run is harmless. On screen, `TROPHY` still shows nothing, as on the Switch.
+- **`event` `trophy_30` to `trophy_32`:** opening a gallery when every entry in it is unlocked, as the original
+  executable did:
 
-## The list, proposed
+  | Event | Gallery | Condition | Port | Original |
+  |---|---|---|---|---|
+  | `trophy_30` | Picture Box | every picture unlocked | `shin/src/picture_box.rs` | `0x71000479a8` |
+  | `trophy_31` | Music Box | every track unlocked | `shin/src/music_box.rs` | `0x71000300ac` |
+  | `trophy_32` | Movie Box | all ten movies unlocked | `shin/src/movie_box.rs` | `0x7100087ddc` |
 
-An events list (`"source": "events"`): one achievement per PS4 trophy, the event names below. The platinum (id 0,
-"WHEN THEY CRY 4+") has no event; RecompLauncher's Mastered stands in for it. Points follow the PS4 grade: bronze 5,
-silver 10, gold 25. Progression: the eight episodes. Win: the two endings of Episode 8, which one is seen depends on
-the final choice. None is missable, since every chapter can be played again from the scenario select. No `bonus`.
+- **`save_loaded`:** loading a slot from the save menu (in the story or from the title), Continue on the title (the
+  auto slot), the quick load once the player confirms it, and the `--load` command-line option. Rolling back, the
+  chapter jumps, the backlog's jump and the event skip move within the current playthrough and are not loads.
+- **`casual`**, with one of three reasons:
+  - `mods`: the game was started with any `--mod` (file mods and story mods alike);
+  - `debug`: the game was started with `--dev`, `--fast-forward-to`, `--unsafe-entry-point`, `--capture-messages`, or
+    an `--episode` other than 1;
+  - `unlock_all`: the player accepted the scenario select's "Unlock all".
+- **`presence`:** the same text as the Discord status (`Scene::activity` in `shin/src/app.rs`): in the story, the
+  episode and chapter ("Episode1 Legend of the golden witch - Arrival at Rokkenjima"); in menus, "In the menus", with
+  the gallery's name in a gallery. The game checks it once a second and sends it when it changes, at most once every
+  5 seconds, whether or not the Discord status setting is on.
 
-The English names are project glosses of the Japanese ones, not official.
+## Achievements
 
-| Event | PS4 name | English (gloss) | Condition | Grade | Points | Type |
+The list is an events list (`"source": "events"`): one achievement per PS4 trophy, each unlocked by the event in the
+first column.
+
+- The PS4 platinum trophy (id 0, "WHEN THEY CRY 4+") has no event; RecompLauncher's own "Mastered" status takes its
+  place.
+- Points follow the PS4 trophy grade: bronze 5, silver 10, gold 25.
+- Type `progression`: the eight episodes. Type `win`: the two endings of Episode 8; the final choice decides which one
+  the player sees. The rest have no type.
+- None is missable: every chapter can be played again from the scenario select. No achievement is marked `bonus`.
+- The English names are the project's translations of the Japanese ones, not official titles.
+
+| Event | PS4 name | English name | Condition | Grade | Points | Type |
 |---|---|---|---|---|---|---|
 | `trophy_1` | ようこそ、六軒島へ | Welcome to Rokkenjima | Episode 1: reach "Arrival at Niijima Airport", after the prologue | bronze | 5 | progression |
 | `trophy_2` | 黄金の魔女の伝説 | Legend of the Golden Witch | Finish Episode 1 | silver | 10 | progression |
@@ -112,11 +164,22 @@ The English names are project glosses of the Japanese ones, not official.
 | `trophy_32` | Movieハンター | Movie Hunter | Open the Movie Box with every movie unlocked | gold | 25 | |
 | `trophy_33` | 愛がなければ視えない | Without Love, It Cannot Be Seen | Finish any chapter once every piece is read and both Episode 8 endings are seen | gold | 25 | |
 
-How the script gives them: each episode's main story, tea party and "????" give their trophy right after marking the
-piece read (`SLOT <piece>, 3`); the trick ending's comes after `SSET 49, 1`. Trophies 11 to 13 come from a subroutine
-called at the end of every side story (`TROPHY $a2`, with the range of pieces to check), 33 from one called at the
-end of 50 chapters. Their pieces are the save's progress slots: 1 to 8 the episodes, 9 to 16 the tea parties, 17 to 24
-the "????"s, 25 to 44 Tsubasa, 45 and 46 Hane, 47 and 48 Saku; slot 49 is the trick ending.
+## How the script awards trophies
 
-A note for testers: the Picture Box's pictures linked to a movie are unlocked when the movie plays, so skipping one
-reportedly leaves a picture locked until it is watched.
+The facts in this section come from reading the game's script (`main.snr`), not from the port's code; the port only
+forwards what the script does. `sdu scenario export-script` shows the script ([modkit.md](modkit.md#story-patches)). The facts were read from the English
+script and nobody has re-checked them since; engine-internals §10 counts the same 28 TROPHY calls.
+
+- The script has 28 `TROPHY` calls, covering ids 1 to 29 and 33. One of them takes its id from a register.
+- Each episode's main story, tea party and "????" awards its trophy right after marking that piece as read
+  (`SLOT <piece>, 3`). The trick ending's trophy (9) comes after `SSET 49, 1`.
+- Trophies 11 to 13 come from one subroutine, called at the end of every side story as `TROPHY $a2` with the range of
+  pieces to check; it awards the trophy only when every piece in the range is read.
+- Trophy 33 comes from a subroutine called at the end of 50 chapters, which first checks that everything is read.
+- The pieces are the save's progress slots: 1 to 8 the episodes, 9 to 16 the tea parties, 17 to 24 the "????"s, 25 to
+  44 the Tsubasa stories, 45 and 46 Hane, 47 and 48 Saku. Slot 49 records the trick ending.
+
+## Testing status
+
+- Android: the extras, `rl-session.txt` and the TCP channel were tested against a stand-in for RecompLauncher's end
+  of the channel, not yet with RecompLauncher itself ([launcher.md, RecompLauncher](launcher.md#recomplauncher)).

@@ -1,16 +1,23 @@
 # Documentation coverage
 
-Is all of the engine documented? This table lists every crate and subsystem of the repository and where it is
-described. "Before" is the state at v0.2.0 (November 2026), "Now" after the documentation pass that added
-[architecture.md](architecture.md), engine-internals §19-§22 and the module docs listed here; rows added for later
-parts have "–" before.
+This page answers "is every part of the code documented, and where?". The tables list every crate and subsystem of
+the repository and the documents that describe it.
 
-- **documented**: what it does and how it fits is written down (doc section, README, or module doc comment).
-- **partial**: mentioned, or only part of it is described.
+- **Before**: the state at release v0.2.0 (November 2026), kept as a baseline. Rows for parts added after v0.2.0 show
+  "–".
+- **Now**: the state when this page was last updated, after the documentation pass that added
+  [architecture.md](architecture.md), engine-internals §19-§22 and the module docs listed here.
+
+Status values:
+
+- **documented**: what the part does and how it fits is written down (a doc section, a README, or a module doc
+  comment).
+- **partial**: the part is mentioned, or only some of it is described.
 - **missing**: nothing beyond the code itself.
 
-Paths: `EI §n` is [engine-internals.md](engine-internals.md); `audit/…` is [audit/](audit/); module docs are the `//!`
-comments at the top of the named file.
+Abbreviations: `EI §n` is section n of [engine-internals.md](engine-internals.md); `audit/…` is a report in
+[audit/](audit/); a "module doc" is the `//!` comment at the top of the named source file. Source paths in the game
+section are under `shin/src/`, and in the launcher section under `launcher/src/`.
 
 ## The game (`shin`)
 
@@ -27,7 +34,7 @@ comments at the top of the named file.
 | Characters, Tips, manual (`adv/menu/chars.rs`, `tips.rs`, `manual.rs`) | EI §15, §17.1; module docs | documented | documented |
 | Title flow: opening movie, title, scenario select, bridge; the title's background table, shared with the launcher (`shin-core` `format/save/title.rs`) | EI §15; module docs | documented | documented |
 | Galleries: Picture, Music, Movie, Character Box | EI §15, §17.1; module docs | documented | documented |
-| Gallery export (`export.rs`, port-only) | EI §19; `export.rs` module doc (its keys corrected) | partial | documented |
+| Gallery export (`export.rs`, port-only) | EI §19; `export.rs` module doc | partial | documented |
 | Layer tree and containers (`layer/`: root group, screen, page, planes) | [audit/layers.md](audit/layers.md); [architecture.md](architecture.md); `layer/mod.rs` module doc | partial | documented |
 | Layer properties, tweeners, wobblers | EI §2; audit/layers.md | documented | documented |
 | Picture, bustup, tile and movie layers | audit/layers.md; EI §8, §16 | documented | documented |
@@ -96,7 +103,7 @@ comments at the top of the named file.
 | Setup from the dump (`setup.rs`) | [launcher.md](launcher.md); module doc | documented | documented |
 | Switch dump reader: NSP (PFS0), XCI (HFS0), NCA, keys, RomFS, BKTR, `.nup` (`nx/`) | launcher.md; module docs | documented | documented |
 | Translations and languages (`langs.rs`) | launcher.md; module doc | documented | documented |
-| Starting the game (`lib.rs` `launch`) | launcher.md (now with `--fullscreen`) | partial (stale) | documented |
+| Starting the game (`lib.rs` `launch`) | launcher.md (including `--fullscreen`) | partial (stale) | documented |
 | Install, update, uninstall (`install/`), the move in from `%APPDATA%` (`home.rs`) | launcher.md; launcher/README.md; module docs | documented | documented |
 | Auto-updater (signature check, `latest.json`) | launcher.md; launcher/README.md | documented | documented |
 | Version history tab (`history.rs`) | launcher.md (Version history); launcher/README.md; module doc | missing | documented |
@@ -127,16 +134,21 @@ comments at the top of the named file.
 | Before | 42 | 20 | 6 |
 | Now | 87 | 1 | 0 |
 
-88 rows, 68 of them at v0.2.0; the launcher's "Starting the game" counts as partial before (its fullscreen note was
-stale).
+88 rows, 68 of which existed at v0.2.0. The launcher's "Starting the game" row counts as partial in the Before
+column because its note on fullscreen was out of date.
 
 ## Not implemented, and documented as such
 
-The original's layers that Umineko never loads (Animation, Effect, FocusLine), the six unused wipers, and the nine commands the script never uses: EI §2 and §10, audit/layers.md.
+These parts of the original are not implemented in the port because Umineko's script never uses them, and the
+documents say so (EI §2 and §10, audit/layers.md):
+
+- the layer types Umineko never loads: Animation, Effect, FocusLine;
+- the six wipers Umineko never uses (they crossfade instead, `shin/src/wiper/mod.rs`);
+- the commands the script never uses, listed in EI §10 (they finish at once).
 
 ## Still open
 
-- `shin-core`'s time module (ticks, tweens, easings) has no prose of its own; the rules it implements are in
+- `shin-core`'s time module (ticks, tweens, easings) has no description of its own; the rules it implements are in
   audit/layers.md and EI §2.
-- What the shared asset folder in `locate_assets` was meant to be (EI §20).
-- The open questions of the original kept in EI §9 and each audit report's last section.
+- What the shared asset folder that `locate_assets` searches was meant to be (EI §20).
+- The unanswered questions about the original, kept in EI §9 and in the last section of each audit report.
