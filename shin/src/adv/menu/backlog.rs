@@ -5,14 +5,17 @@
 //! replays a line's voice and elsewhere asks to jump to it, and a flick to the left opens the chapter list.
 //!
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::Arc,
+};
 
 use glam::{Mat4, vec3};
 use shin_core::{
     layout::{LayoutParams, MessageTextParser, ParsedCommand},
     primitives::color::FloatColor4,
     time::{Easing, Tweener},
-    vm::command::types::{MessageTextLayout, Volume},
+    vm::command::types::{AudioWaitStatus, MessageTextLayout, Volume},
 };
 use shin_render::{
     ColorBlendType, RenderRequestBuilder, render_pass::RenderPass, resize::CanvasSize,
@@ -107,15 +110,51 @@ impl Line {
         matches!(self.kind, LogKind::Message { voiced: true })
     }
 
-    /// The line's voices as one spec for the voice player
-    fn voices(&self) -> String {
-        MessageTextParser::new(&self.text)
-            .filter_map(|c| match c {
-                ParsedCommand::Voice(voice) => Some(voice),
-                _ => None,
-            })
-            .collect::<Vec<_>>()
-            .join("|")
+    /// The line's voice commands in order, each with the `@o` volume in force there (`Layouter` `0x71000b8b20`,
+    /// `0x71000b8b50`); each is one spec for the voice player, whose `|` voices play together
+    fn voices(&self) -> VecDeque<(String, f32)> {
+        line_voices(&self.text)
+    }
+}
+
+fn line_voices(text: &str) -> VecDeque<(String, f32)> {
+    let mut volume = 1.0;
+    MessageTextParser::new(text)
+        .filter_map(|c| match c {
+            ParsedCommand::VoiceVolume(n) => {
+                volume = if (0..=100).contains(&n) {
+                    n as f32 * 0.01
+                } else {
+                    1.0
+                };
+                None
+            }
+            ParsedCommand::Voice(voice) => Some((voice.to_string(), volume)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `shin::MessageVoicePlayer` (update `0x71000b8820`): a line's voices one after another. While none plays, it counts
+/// 10 frames, then starts the next.
+#[derive(Default)]
+struct VoiceQueue {
+    voices: VecDeque<(String, f32)>,
+    wait: f32,
+}
+
+impl VoiceQueue {
+    /// The voice to start now, if any
+    fn next(&mut self, playing: bool, frames: f32) -> Option<(String, f32)> {
+        if playing || self.voices.is_empty() {
+            return None;
+        }
+        self.wait += frames;
+        if self.wait < 10.0 {
+            return None;
+        }
+        self.wait = 0.0;
+        self.voices.pop_front()
     }
 }
 
@@ -154,6 +193,7 @@ pub struct Backlog {
     /// X: the chapter list over the backlog (`+0xf8`)
     chapters: Option<ChapterList>,
     voice: VoicePlayer,
+    voice_queue: VoiceQueue,
     target_size: (u32, u32),
 }
 
@@ -230,6 +270,7 @@ impl Backlog {
             gestures: GestureRecognizer::new(false),
             coast: Coast::default(),
             voice: VoicePlayer::new(cx.audio.clone(), cx.asset_server.clone()),
+            voice_queue: VoiceQueue::default(),
             target_size: (1920, 1080),
         })
     }
@@ -307,14 +348,14 @@ impl Backlog {
         line.voice_flash = Tweener::new(0.0);
         minigame::flash(&mut line.voice_flash);
         let voices = line.voices();
-        self.voice.play(
-            &self.assets.scenario,
-            &voices,
-            0,
-            0,
-            VoicePlayFlags::ENABLE_CHARACTER_MUTING,
-            Volume::default(),
-        );
+        self.voice.stop();
+        self.voice_queue = VoiceQueue { voices, wait: 0.0 };
+    }
+
+    /// Stops the voice and drops the rest of the line's (`0x71000b87b0`)
+    fn stop_voice(&mut self) {
+        self.voice.stop();
+        self.voice_queue = VoiceQueue::default();
     }
 
     fn handle_keys(&mut self, cx: &mut TaskCx) {
@@ -344,7 +385,7 @@ impl Backlog {
         }
         if input.cancel {
             cx.sound("cancel");
-            self.voice.stop();
+            self.stop_voice();
             self.close();
         } else if input.confirm {
             self.play_voice();
@@ -475,6 +516,21 @@ impl Task for Backlog {
         let settings = cx.global.settings;
         self.voice
             .set_settings(settings.v2_voicevol, settings.v19, settings.v5_voicepanapot);
+        let playing = self
+            .voice
+            .get_wait_status()
+            .contains(AudioWaitStatus::PLAYING);
+        // flags 0: the replay ignores the per-character voice switches (`0x71000b8820`)
+        if let Some((voice, volume)) = self.voice_queue.next(playing, frames) {
+            self.voice.play(
+                &self.assets.scenario,
+                &voice,
+                0,
+                0,
+                VoicePlayFlags::empty(),
+                Volume(volume),
+            );
+        }
 
         match self.state {
             State::Opening => {
@@ -534,7 +590,7 @@ impl Task for Backlog {
                             chapters.close();
                         }
                         if self.jump.is_some() {
-                            self.voice.stop();
+                            self.stop_voice();
                             self.close_flash = Tweener::new(0.0);
                             self.state = State::Closing;
                         } else {
@@ -594,6 +650,15 @@ impl Task for Backlog {
             }
         }
         true
+    }
+
+    /// `MessageBrowser::vfunc_3` (`0x71000a3d40`), at its end: with voice focus on, the music goes to half while the backlog's own voice plays
+    fn music_duck(&self, voice_focus: bool) -> Option<f32> {
+        let playing = self
+            .voice
+            .get_wait_status()
+            .contains(AudioWaitStatus::PLAYING);
+        Some(if voice_focus && playing { 0.5 } else { 1.0 })
     }
 
     fn render(&self, pass: &mut RenderPass) {
@@ -737,12 +802,41 @@ impl Task for Backlog {
 
 #[cfg(test)]
 mod tests {
-    use super::name_line;
+    use super::{VoiceQueue, line_voices, name_line};
 
     #[test]
     fn the_name_line_is_bracketed_or_dropped() {
         assert_eq!(name_line("Nanjo@r\"Hi.\""), "【Nanjo】@r\"Hi.\"");
         assert_eq!(name_line("@rThe old physician."), "The old physician.");
         assert_eq!(name_line("@rTitle@rChapter"), "Title@rChapter");
+    }
+
+    #[test]
+    fn each_voice_keeps_the_volume_set_before_it() {
+        let voices: Vec<_> = line_voices("@va.One.@o50.@vb|c.Two.@o200.@vd.Three.").into();
+        assert_eq!(
+            voices,
+            [
+                ("a".to_string(), 1.0),
+                ("b|c".to_string(), 0.5),
+                ("d".to_string(), 1.0),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_lines_voices_play_one_after_another() {
+        let mut queue = VoiceQueue {
+            voices: [("a".to_string(), 1.0), ("b|c".to_string(), 0.5)].into(),
+            wait: 0.0,
+        };
+        // 10 frames before the first
+        assert_eq!(queue.next(false, 9.0), None);
+        assert_eq!(queue.next(false, 1.0), Some(("a".to_string(), 1.0)));
+        // nothing while it plays, then 10 frames after it
+        assert_eq!(queue.next(true, 30.0), None);
+        assert_eq!(queue.next(false, 5.0), None);
+        assert_eq!(queue.next(false, 5.0), Some(("b|c".to_string(), 0.5)));
+        assert_eq!(queue.next(false, 100.0), None);
     }
 }

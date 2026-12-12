@@ -201,6 +201,15 @@ impl VoicePlayer {
     }
 }
 
+/// The original's destructor (`vfunc_2` `0x7100119de0`) cuts its voices off: a closed backlog falls silent at once
+impl Drop for VoicePlayer {
+    fn drop(&mut self) {
+        for mut voice in self.playing.drain(..) {
+            let _ = voice.handle.stop(Tween::linear(Ticks::ZERO));
+        }
+    }
+}
+
 impl VoicePlayer {
     /// Applies the bustups' pans and publishes the lip-sync levels of the voices playing now; call once per frame
     pub fn publish_lipsync(&mut self) {
