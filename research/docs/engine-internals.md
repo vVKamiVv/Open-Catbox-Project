@@ -1046,7 +1046,12 @@ at each AUTOSAVE (799) and minigames (977). Lines are newrodin at size 40, 97 % 
 when voiced, plus 20, 14 px apart, the current one at 0. The current line is the one **before** the message on
 screen: the builder marks a line while the save counter after its MSGSET is still below the target, and the target
 is the counter of the message on screen (`0x71000ab210`); the backlog opens on it and scrolls so it ends at the
-bottom of the view, clamped to the chapter's top. Text sits at (130, 5) in its row (measured in Eden). A replays a voiced line, L/R move between markers, Y asks
+bottom of the view, clamped to the chapter's top. Text sits at (130, 5) in its row (measured in Eden). A replays a voiced line: its voice commands one after
+another, each 10 frames after the one before has ended, at the `@o` volume in force where it stands and without the
+per-character voice switches (`MessageVoicePlayer`, update `0x71000b8820`). With voice focus on, the backlog's update
+(`0x71000a3d40`) sets the music, not the looping sounds, to half while its voice plays and back to full when not; the
+story's update (`0x7100010fb0`) sets both from the story's voice only while no menu is open. Closing the backlog cuts
+its voice off (`VoicePlayer`'s destructor `0x7100119de0`). L/R move between markers, Y asks
 "Start reading from the selected line?" and rebuilds there. X opens the **chapter list**
 (`0x71000a83d0`): start, markers, the cursor and the game's line ("Current position" when they are one) and end,
 sorted by (line, kind), right-aligned system.fnt labels of size 48 at x 1800, 60 px apart; moving through it moves

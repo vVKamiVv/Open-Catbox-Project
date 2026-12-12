@@ -1138,8 +1138,16 @@ impl Adv {
 
         // the subsystems read the settings from the save data, as the original does each time it needs one
         let settings = self.vm_state.global.settings;
-        self.adv_state
-            .apply_settings(&settings, context.delta_ticks);
+        let menu_music = self
+            .tasks
+            .iter()
+            .find_map(|task| task.music_duck(settings.v4_voicefocus));
+        self.adv_state.apply_settings(
+            &settings,
+            context.delta_ticks,
+            !self.tasks.is_empty(),
+            menu_music,
+        );
 
         let mut result = CommandResult::None;
         match self.load.take() {
@@ -1743,8 +1751,10 @@ pub struct AdvState {
     pub select_layer: Option<SelectLayer>,
     /// Set while the script is fast-forwarded for debugging: SELECT then picks the first option itself
     pub auto_choose: bool,
-    /// The voice-focus factor for music and looping sounds (1, or down to 0.5 while a voice plays)
-    voice_duck: f32,
+    /// The voice focus of the music and of the looping sounds, each (now, target): 1, or 0.5 while a voice plays.
+    /// The original keeps one in each player (`0x71000337d0`, `0x71000f23f0`), so a menu can move the music's alone
+    music_duck: (f32, f32),
+    sound_duck: (f32, f32),
     /// The player's modes (`ADV+0x47c`): bit 0 auto, bit 1 skip
     pub skip_auto: u8,
     /// A SHOWCHARS waiting for the character screen
@@ -1764,25 +1774,34 @@ pub struct AdvState {
 impl AdvState {
     /// Hands the player's settings to the message layer and the sound players, and moves the voice focus: with
     /// setting v4, music and looping sounds go down to half while a voice plays, by 0.04 per frame
-    /// (`0x7100010fb0`)
-    pub fn apply_settings(&mut self, settings: &Settings, delta: Ticks) {
+    /// (`0x7100010fb0`). Only with no menu open does the story's voice set it; a menu's own (`menu_music`, the
+    /// backlog's) sets the music's alone, and other menus leave both where they are.
+    pub fn apply_settings(&mut self, settings: &Settings, delta: Ticks, menu_open: bool, menu_music: Option<f32>) {
         self.root_layer_group.message_layer_mut().set_settings(*settings);
 
-        let voice_playing = self
-            .root_layer_group
-            .message_layer()
-            .voice_wait_status()
-            .contains(AudioWaitStatus::PLAYING);
-        let target = if settings.v4_voicefocus && voice_playing { 0.5 } else { 1.0 };
+        if !menu_open {
+            let voice_playing = self
+                .root_layer_group
+                .message_layer()
+                .voice_wait_status()
+                .contains(AudioWaitStatus::PLAYING);
+            let target = if settings.v4_voicefocus && voice_playing { 0.5 } else { 1.0 };
+            self.music_duck.1 = target;
+            self.sound_duck.1 = target;
+        } else if let Some(target) = menu_music {
+            self.music_duck.1 = target;
+        }
         let step = 0.04 * delta.as_f32();
-        self.voice_duck = if self.voice_duck < target {
-            (self.voice_duck + step).min(target)
-        } else {
-            (self.voice_duck - step).max(target)
-        };
+        for (now, target) in [&mut self.music_duck, &mut self.sound_duck] {
+            *now = if *now < *target {
+                (*now + step).min(*target)
+            } else {
+                (*now - step).max(*target)
+            };
+        }
 
-        self.bgm_player.set_gain(settings.v0_bgmvol, self.voice_duck);
-        self.se_player.set_gain(settings.v1_sfxvol, self.voice_duck);
+        self.bgm_player.set_gain(settings.v0_bgmvol, self.music_duck.0);
+        self.se_player.set_gain(settings.v1_sfxvol, self.sound_duck.0);
         crate::audio::sys_se::set_setting_volume(settings.v3_sysvol);
         crate::audio::sys_se::set_movie_setting_volumes(
             settings.v0_bgmvol,
@@ -1803,7 +1822,8 @@ impl AdvState {
                 assets.messagebox_textures.clone(),
                 VoicePlayer::new(audio_manager.clone(), asset_server),
             ),
-            voice_duck: 1.0,
+            music_duck: (1.0, 1.0),
+            sound_duck: (1.0, 1.0),
             skip_auto: 0,
             show_chars: Default::default(),
             skipping: false,

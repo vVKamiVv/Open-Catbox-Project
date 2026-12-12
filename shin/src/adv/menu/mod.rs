@@ -132,4 +132,8 @@ pub trait Task {
     /// Advances the task by a frame; false once it has finished and can be dropped (vfunc 2)
     fn update(&mut self, cx: &mut TaskCx) -> bool;
     fn render(&self, pass: &mut RenderPass);
+    /// While a menu is open the story leaves the music's voice focus alone; a menu with its own voice sets it
+    fn music_duck(&self, _voice_focus: bool) -> Option<f32> {
+        None
+    }
 }

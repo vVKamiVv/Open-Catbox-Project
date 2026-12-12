@@ -2,6 +2,11 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Backlog:** replaying a voiced passage plays its lines one after another, not all at once, as on the Switch. With
+  voice focus on, the music lowers while they play, and closing the backlog stops them.
+
 ## v1.2.1 — 2026-12-04
 
 - **RecompLauncher on Android:** opened from RecompLauncher's Android app, Open Catbox reports your achievements to
