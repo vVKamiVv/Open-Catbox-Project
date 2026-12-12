@@ -2,10 +2,11 @@
 
 What changed in each release.
 
-## Unreleased
+## v1.2.2 — 2026-12-12
 
 - **Backlog:** replaying a voiced passage plays its lines one after another, not all at once, as on the Switch. With
   voice focus on, the music lowers while they play, and closing the backlog stops them.
+- **Updates on Windows:** if an update cannot finish, Open Catbox keeps the game version it came with.
 
 ## v1.2.1 — 2026-12-04
 
