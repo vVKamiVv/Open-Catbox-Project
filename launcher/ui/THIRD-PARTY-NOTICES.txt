@@ -13188,7 +13188,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ================================================================================
 Mozilla Public License 2.0
-Used by: open-catbox-launcher 1.2.1, sdu 0.8.1, shin 0.8.1, shin-android 0.8.1, shin-asm 0.8.1, shin-audio 0.8.1, shin-core 0.8.1, shin-derive 0.8.1, shin-input 0.8.1, shin-primitives 0.8.1, shin-render 0.8.1, shin-render-shader-types 0.8.1, shin-render-shaders 0.8.1, shin-video 0.8.1, shin-window 0.8.1, option-ext 0.2.0, selectors 0.38.0, symphonia-codec-aac 0.5.4, symphonia-core 0.5.4, symphonia-metadata 0.5.4, symphonia 0.5.4
+Used by: open-catbox-launcher 1.2.2, sdu 0.8.1, shin 0.8.1, shin-android 0.8.1, shin-asm 0.8.1, shin-audio 0.8.1, shin-core 0.8.1, shin-derive 0.8.1, shin-input 0.8.1, shin-primitives 0.8.1, shin-render 0.8.1, shin-render-shader-types 0.8.1, shin-render-shaders 0.8.1, shin-video 0.8.1, shin-window 0.8.1, option-ext 0.2.0, selectors 0.38.0, symphonia-codec-aac 0.5.4, symphonia-core 0.5.4, symphonia-metadata 0.5.4, symphonia 0.5.4
 
 Mozilla Public License Version 2.0
 ==================================
