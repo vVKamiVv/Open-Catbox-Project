@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## v1.2.3 — 2026-12-16
 
 - **Mods and story patches:** a broken mod or patch no longer closes the game. A picture, sound or mask it asks for
   that doesn't exist is left out, and a file far too large is refused.
