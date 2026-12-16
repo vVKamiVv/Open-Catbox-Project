@@ -13,7 +13,7 @@ pub struct MASKLOAD {
     token: Option<command::token::MASKLOAD>,
     plane: PlaneId,
     flags: MaskFlags,
-    load_task: AsyncTask<Arc<MaskTexture>>,
+    load_task: AsyncTask<Option<Arc<MaskTexture>>>,
 }
 
 impl StartableCommand for command::runtime::MASKLOAD {
@@ -49,10 +49,12 @@ impl StartableCommand for command::runtime::MASKLOAD {
             let path = mask_info.path();
 
             async move {
+                // a mask that won't load (a broken mod's) leaves the plane without one
                 asset_server
                     .load(&path)
                     .await
-                    .expect("Failed to load mask texture")
+                    .inspect_err(|e| warn!("MASKLOAD: {path:?} won't load: {e:?}"))
+                    .ok()
             }
         });
 
@@ -79,9 +81,11 @@ impl UpdatableCommand for MASKLOAD {
     ) -> Option<CommandResult> {
         let mask_texture = self.load_task.poll_naive()?;
 
-        adv_state
-            .plane_layer_group_mut(self.plane)
-            .set_mask_texture(mask_texture, self.flags);
+        let group = adv_state.plane_layer_group_mut(self.plane);
+        match mask_texture {
+            Some(mask_texture) => group.set_mask_texture(mask_texture, self.flags),
+            None => group.clear_mask_texture(),
+        }
 
         Some(self.token.take().unwrap().finish())
     }

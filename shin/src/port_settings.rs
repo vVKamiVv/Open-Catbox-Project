@@ -169,7 +169,7 @@ pub fn load(path: Option<PathBuf>) {
             Err(e) => {
                 // moved aside, as an unreadable save is: the next change would write the defaults over it
                 let path = path.as_deref().unwrap();
-                let aside = path.with_extension("unreadable");
+                let aside = crate::savedata::aside_path(path);
                 warn!(
                     "The PC settings file does not parse ({e}); moving it to {} and using the defaults",
                     aside.display()

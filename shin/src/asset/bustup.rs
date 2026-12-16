@@ -365,14 +365,19 @@ pub fn read_sprite(data: &AssetDataAccessor) -> Result<CpuBustup> {
         None => read_bustup::<DefaultBustupBuilder>(&original.read_all_sync(), Tidy(false))?,
     };
     let png = |name: &str| -> Result<Option<image::RgbaImage>> {
+        // a name from the sprite file (a broken one's) never leads out of the mod's folder
+        if name.contains(['/', '\\', ':']) || name.contains("..") {
+            return Ok(None);
+        }
         let path = folder.join(format!("{name}.png"));
         if !path.is_file() {
             return Ok(None);
         }
         Ok(Some(
-            image::open(&path)
-                .with_context(|| format!("Reading {}", path.display()))?
-                .to_rgba8(),
+            std::fs::read(&path)
+                .map_err(anyhow::Error::from)
+                .and_then(|bytes| crate::asset::picture::decode_png(&bytes))
+                .with_context(|| format!("Reading {}", path.display()))?,
         ))
     };
     let replace = |block: &mut PicBlock, name: &str| -> Result<()> {

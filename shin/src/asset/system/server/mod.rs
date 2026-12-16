@@ -389,8 +389,10 @@ fn common_format(path: &str) -> Option<CommonFormat> {
 /// Drops each `dir/..` pair: some table entries reach another directory this way (the title's sea sound is BGM
 /// `../se/umilse_002`, so `/bgm/../se/umilse_002.nxa`), which the original's file system resolves
 fn resolve_parent_dirs(path: &str) -> String {
+    // `\` is a separator on Windows too: a script's name with `..\` in it must not reach outside a mod's folder
+    let path = path.replace('\\', "/");
     if !path.contains("..") {
-        return path.to_string();
+        return path;
     }
     let mut parts: Vec<&str> = Vec::new();
     for part in path.split('/') {
@@ -445,5 +447,9 @@ mod tests {
             "/se/umilse_002.nxa"
         );
         assert_eq!(super::resolve_parent_dirs("/bgm/a.nxa"), "/bgm/a.nxa");
+        assert_eq!(
+            super::resolve_parent_dirs("/bgm/..\\..\\..\\secret.txt"),
+            "/secret.txt"
+        );
     }
 }

@@ -62,6 +62,7 @@ fn decode_texture(
     index_entry: &TxaIndexEntry,
     use_dict_encoding: bool,
 ) -> Result<RgbaImage> {
+    super::picture::check_size(index_entry.width as u32, index_entry.height as u32)?;
     let mut image = RgbaImage::new(index_entry.width as u32, index_entry.height as u32);
     super::picture::read_texture(
         data,

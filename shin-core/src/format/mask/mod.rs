@@ -7,6 +7,9 @@ use binrw::{BinRead, BinWrite};
 use image::{GrayImage, Luma};
 use itertools::Itertools;
 
+/// More rects than a mask of [`super::picture::MAX_PIXELS`] could have (one per 4x4 block)
+const MAX_RECTS: u32 = (super::picture::MAX_PIXELS / 16) as u32;
+
 #[derive(BinRead, BinWrite)]
 #[brw(little, magic = b"MSK4")]
 struct MskHeader {
@@ -30,6 +33,7 @@ pub struct MaskTexture {
 }
 
 fn read_texels(texels_data: &[u8], width: u32, height: u32) -> Result<GrayImage> {
+    super::picture::check_size(width, height)?;
     let mut source = std::io::Cursor::new(texels_data);
     let source = &mut source;
 
@@ -105,6 +109,13 @@ pub struct MaskRegionInfo {
 pub struct RegionData {
     pub black_regions: MaskRegionInfo,
     pub white_regions: MaskRegionInfo,
+    // a broken file's counts would wrap the sum below, or ask for billions of rects
+    #[br(assert(
+        black_regions.rect_count.checked_add(white_regions.rect_count)
+            .and_then(|n| n.checked_add(transparent_regions.rect_count))
+            .is_some_and(|n| n <= MAX_RECTS),
+        "The mask has more than {MAX_RECTS} rects"
+    ))]
     pub transparent_regions: MaskRegionInfo,
     #[br(count = black_regions.rect_count + white_regions.rect_count + transparent_regions.rect_count)]
     pub rects: Vec<MaskRect>,
@@ -158,5 +169,26 @@ mod tests {
         let mut data = 100u32.to_le_bytes().to_vec();
         data.extend([0; 4]);
         assert!(super::read_texels(&data, 2, 1).is_err());
+        // a size past the limit is refused before anything is reserved
+        assert!(super::read_texels(&data, 65535, 65535).is_err());
+    }
+
+    #[test]
+    fn rect_counts_that_wrap_are_errors() {
+        // black 0xFFFFFFFF + white 1 + transparent 0 wraps to 0 as a u32
+        let mut data = Vec::new();
+        for count in [u32::MAX, 1, 0] {
+            data.extend(count.to_le_bytes());
+            data.extend(0u32.to_le_bytes());
+        }
+        assert!(super::read_regions(&data).is_err());
+        // one rect, as stated
+        let mut data = Vec::new();
+        for count in [1u32, 0, 0] {
+            data.extend(count.to_le_bytes());
+            data.extend(0u32.to_le_bytes());
+        }
+        data.extend([0, 0, 0, 0, 4, 0, 4, 0]);
+        assert_eq!(super::read_regions(&data).unwrap().rects.len(), 1);
     }
 }

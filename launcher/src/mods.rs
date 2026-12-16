@@ -278,7 +278,14 @@ fn copy_tree(from: &Path, to: &Path) -> Result<usize, String> {
     let mut count = 0;
     for entry in fs::read_dir(from).map_err(|e| e.to_string())?.flatten() {
         let (path, dest) = (entry.path(), to.join(entry.file_name()));
-        if path.is_dir() {
+        // a link is not followed: a mod folder's link to elsewhere would copy what is outside it
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_symlink() {
+            continue;
+        }
+        if kind.is_dir() {
             fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
             count += copy_tree(&path, &dest)?;
         } else {

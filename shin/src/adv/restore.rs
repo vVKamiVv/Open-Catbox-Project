@@ -38,7 +38,7 @@ struct PendingLayer {
 struct PendingMask {
     plane: PlaneId,
     flags: MaskFlags,
-    task: AsyncTask<Arc<MaskTexture>>,
+    task: AsyncTask<Option<Arc<MaskTexture>>>,
 }
 
 /// The layers and masks of a scene model, loading into a screen layer
@@ -75,10 +75,12 @@ impl LayerRestore {
                     plane,
                     flags: group.mask_flags,
                     task: shin_tasks::async_io::spawn(async move {
+                        // a mask that won't load (a broken mod's) is left out, as MASKLOAD does
                         asset_server
                             .load(&path)
                             .await
-                            .expect("Failed to load mask texture")
+                            .inspect_err(|e| warn!("Restoring a mask: {path:?} won't load: {e:?}"))
+                            .ok()
                     }),
                 });
             }
@@ -152,6 +154,7 @@ impl LayerRestore {
                 continue;
             };
             let pending = self.masks.swap_remove(i);
+            let Some(texture) = texture else { continue };
             screen
                 .page_layer_mut()
                 .get_plane_mut(pending.plane)

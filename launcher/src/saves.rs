@@ -166,12 +166,8 @@ pub(crate) fn replace(savedata: &Path, bytes: &[u8]) -> Result<(), String> {
         return Err("This is not a save file the game can read.".into());
     }
     back_up(savedata, true)?;
-    let dir = savedata.parent().unwrap();
-    fs::create_dir_all(dir).map_err(|e| format!("Cannot create {}: {e}", dir.display()))?;
-    // written beside it and renamed over it, so a failure never leaves half a save
-    let tmp = dir.join("SAVEDATA.launcher.tmp");
-    fs::write(&tmp, bytes).map_err(|e| format!("Cannot write your save: {e}"))?;
-    fs::rename(&tmp, savedata).map_err(|e| format!("Cannot write your save: {e}"))
+    // flushed to disk beside it and renamed over it, so neither a failure nor a power cut leaves half a save
+    crate::replace_file(savedata, bytes).map_err(|e| format!("Cannot write your save: {e}"))
 }
 
 pub fn restore(savedata: &Path, name: &str) -> Result<(), String> {

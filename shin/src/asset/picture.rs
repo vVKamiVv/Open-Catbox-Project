@@ -285,7 +285,38 @@ pub fn is_png(bytes: &[u8]) -> bool {
     bytes.starts_with(b"\x89PNG\r\n\x1a\n")
 }
 
-/// A mod's PNG picture, decoded
+/// A mod's PNG (a picture, a texture, a sprite part), decoded; one larger than the game reads
+/// ([`shin_core::format::picture::MAX_PIXELS`]) is refused before it is decoded
 pub fn decode_png(bytes: &[u8]) -> Result<image::RgbaImage> {
-    Ok(image::load_from_memory_with_format(bytes, image::ImageFormat::Png)?.to_rgba8())
+    use shin_core::format::picture::{MAX_PIXELS, check_size};
+    let mut reader =
+        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Png);
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(u16::MAX as u32);
+    limits.max_image_height = Some(u16::MAX as u32);
+    // 8 bytes a pixel: a 16-bit RGBA PNG is decoded at that size before it becomes 8-bit
+    limits.max_alloc = Some(MAX_PIXELS * 8);
+    reader.limits(limits);
+    let image = reader.decode()?.to_rgba8();
+    check_size(image.width(), image.height())?;
+    Ok(image)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_png_past_the_size_limit_is_refused() {
+        let png = |width| {
+            let mut bytes = Vec::new();
+            image::RgbaImage::new(width, 1)
+                .write_to(
+                    &mut std::io::Cursor::new(&mut bytes),
+                    image::ImageFormat::Png,
+                )
+                .unwrap();
+            bytes
+        };
+        assert_eq!(super::decode_png(&png(65535)).unwrap().width(), 65535);
+        assert!(super::decode_png(&png(65536)).is_err());
+    }
 }

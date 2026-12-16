@@ -15,6 +15,9 @@ pub struct IndexSet {
 
 impl IndexSet {
     const ALLOC_AHEAD: usize = 0x100;
+    /// The save writes the word count as a u16, and the set grows in steps of [`Self::ALLOC_AHEAD`] words
+    pub const MAX_INDEX: usize =
+        (u16::MAX as usize / Self::ALLOC_AHEAD * Self::ALLOC_AHEAD) * WORD_BITS - 1;
 
     /// Creates an empty [`IndexSet`]
     pub fn new() -> Self {
@@ -23,8 +26,13 @@ impl IndexSet {
 
     /// Adds an index to the [`IndexSet`]
     ///
-    /// Returns `true` if this index wasn't present in the set before, `false` if it was present there already.
+    /// Returns `true` if this index wasn't present in the set before, `false` if it was present there already. An
+    /// index past [`Self::MAX_INDEX`] (only a mod's script makes one) is left out, as the save could not hold it.
     pub fn add(&mut self, index: usize) -> bool {
+        if index > Self::MAX_INDEX {
+            tracing::warn!("Index {index} is past what the save can hold; not recorded");
+            return false;
+        }
         let pos = Position::from_bit_index(index);
         let mask = 1 << pos.bit_offset;
 
