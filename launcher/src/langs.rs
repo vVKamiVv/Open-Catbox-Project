@@ -93,13 +93,36 @@ pub fn install(data: &Path, id: &str, progress: &dyn Fn(f64)) -> Result<String, 
         let _ = fs::remove_dir_all(&staging);
         unpack(&zip, &staging)?;
         fs::write(staging.join("version.txt"), &release.tag).map_err(|e| e.to_string())?;
-        let target = langs.join(id);
-        let _ = fs::remove_dir_all(&target);
-        fs::rename(&staging, &target).map_err(|e| e.to_string())
+        swap_in(&staging, &langs.join(id))
     });
     let _ = fs::remove_file(&zip);
     let _ = fs::remove_dir_all(&staging);
     result.map(|_| release.tag)
+}
+
+/// Puts `new` in place of `target`, keeping the old copy until the new one is in, so a failure never leaves neither
+fn swap_in(new: &Path, target: &Path) -> Result<(), String> {
+    let mut old = target.as_os_str().to_owned();
+    old.push(".old");
+    let old = std::path::PathBuf::from(old);
+    // an earlier swap whose rollback failed left the only copy aside: it comes back before anything else
+    if !target.exists() && old.exists() {
+        fs::rename(&old, target).map_err(|e| e.to_string())?;
+    }
+    let _ = fs::remove_dir_all(&old);
+    let had_old = target.exists();
+    if had_old {
+        fs::rename(target, &old)
+            .map_err(|e| format!("Cannot replace the old version (is the game running?): {e}"))?;
+    }
+    if let Err(e) = fs::rename(new, target) {
+        if had_old {
+            let _ = fs::rename(&old, target);
+        }
+        return Err(e.to_string());
+    }
+    let _ = fs::remove_dir_all(&old);
+    Ok(())
 }
 
 fn download(release: &Release, to: &Path, progress: &dyn Fn(f64)) -> Result<(), String> {
@@ -171,4 +194,68 @@ fn unpack(zip: &Path, dir: &Path) -> Result<(), String> {
         return Err("The release archive does not have the expected layout (romfs/patch.rom and exefs/main).".into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{fs, io::Write};
+
+    #[test]
+    fn unpacks_only_the_three_files_and_swaps_them_in() {
+        let dir = std::env::temp_dir().join(format!("open catbox langs {}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("release.zip");
+        let mut zip = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+        for name in [
+            "atmosphere/contents/x/romfs/patch.rom",
+            "atmosphere/contents/x/exefs/main",
+            "atmosphere/exefs_patches/x/ABCDEF.ips",
+            "atmosphere/exefs_patches/x/../../../evil.ips",
+            "../../outside.txt",
+            "readme.txt",
+        ] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(name.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let staging = dir.join("en.new");
+        super::unpack(&zip_path, &staging).unwrap();
+        let mut files = walk(&staging);
+        files.sort();
+        assert_eq!(files, ["exefs/ABCDEF.ips", "exefs/main", "patch.rom"]);
+        assert!(!dir.join("outside.txt").exists());
+
+        // the old copy is replaced, and gone once the new one is in
+        let target = dir.join("en");
+        fs::create_dir_all(&target).unwrap();
+        fs::write(target.join("version.txt"), "old").unwrap();
+        super::swap_in(&staging, &target).unwrap();
+        assert!(target.join("patch.rom").is_file() && !target.join("version.txt").exists());
+        assert!(!dir.join("en.old").exists());
+        // a failed swap (nothing to put in) keeps the old copy
+        assert!(super::swap_in(&dir.join("missing"), &target).is_err());
+        assert!(target.join("patch.rom").is_file());
+        // a copy left aside by a failed rollback comes back first
+        fs::rename(&target, dir.join("en.old")).unwrap();
+        assert!(super::swap_in(&dir.join("missing"), &target).is_err());
+        assert!(target.join("patch.rom").is_file());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn walk(dir: &std::path::Path) -> Vec<String> {
+        let mut out = Vec::new();
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if path.is_dir() {
+                out.extend(walk(&path).into_iter().map(|f| format!("{name}/{f}")));
+            } else {
+                out.push(name);
+            }
+        }
+        out
+    }
 }

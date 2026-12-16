@@ -37,6 +37,10 @@ pub fn layer_loaded(
 
 /// A movie, and the picture and music linked to it (also the opening movie, `TitleDemo::First`)
 pub fn movie_played(vectors: &mut SaveVectors, scenario: &Scenario, movie: MovieId) {
+    // an id past the table (a broken mod's) unlocks nothing
+    if movie.into_i32() as usize >= scenario.info_tables().movie_info.len() {
+        return;
+    }
     vectors.unlocked_movies.add(movie.into_i32() as usize);
     let info = scenario.info_tables().movie_info(movie);
     unlock_picture(vectors, scenario, info.linked_picture_id);
@@ -47,6 +51,9 @@ pub fn movie_played(vectors: &mut SaveVectors, scenario: &Scenario, movie: Movie
 
 /// A picture and the CG linked to it
 fn unlock_picture(vectors: &mut SaveVectors, scenario: &Scenario, picture: PictureId) {
+    if picture.into_i32() as usize >= scenario.info_tables().picture_info.len() {
+        return;
+    }
     vectors.unlocked_cgs.add(picture.into_i32() as usize);
     if let Some(linked) = scenario.info_tables().picture_info(picture).linked_cg_id.repr() {
         vectors.unlocked_cgs.add(linked.into_i32() as usize);
@@ -55,6 +62,9 @@ fn unlock_picture(vectors: &mut SaveVectors, scenario: &Scenario, picture: Pictu
 
 /// A new BGM track started: it and the track linked to it
 pub fn bgm_started(vectors: &mut SaveVectors, scenario: &Scenario, bgm: BgmId) {
+    if bgm.into_i32() as usize >= scenario.info_tables().bgm_info.len() {
+        return;
+    }
     vectors.unlocked_bgms.add(bgm.into_i32() as usize);
     let linked = scenario.info_tables().bgm_info(bgm).linked_bgm_id.into_i32();
     if linked >= 0 {

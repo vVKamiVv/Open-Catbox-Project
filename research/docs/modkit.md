@@ -56,7 +56,9 @@ language folder when the translation updates, so files put there are lost. Use a
 **A mod can only replace files the game already has.** The script finds pictures, sounds and movies by number through
 tables at the start of `main.snr`, and a story patch changes only the script's code, not those tables
 (`shin-core/src/format/scenario/script_text.rs`, `apply_and_move`). A file at a path the game never asks for is
-ignored.
+ignored. If a story patch uses a picture, sprite, mask, sound, music or movie number that has no entry in its table
+(too large, or negative), the game logs a warning, loads nothing for it and unlocks nothing in the galleries
+(`shin-core/src/format/scenario/info.rs`, `shin/src/adv/unlocks.rs`).
 
 ## Getting the game's files and the tools
 
@@ -109,6 +111,24 @@ The same folder can serve a texture archive and pictures at once: `title/` holds
 
 Several mods may each hold a folder for the same texture archive or sprite. Their PNGs combine, and where two give the
 same texture or part, the higher mod's wins.
+
+Limits, so that a broken file cannot stop the game or fill its memory:
+
+- **Size.** A picture, texture, sprite or mask may have at most 134,217,728 pixels (width × height, 128 × 1024 ×
+  1024), about twice the game's largest picture (an ending scroll of 1920 × 30660). This holds for PNGs and for files
+  in the game's own formats (`MAX_PIXELS` in `shin-core/src/format/picture/mod.rs`). A PNG's width and height may
+  also each be at most 65535 (`decode_png` in `shin/src/asset/picture.rs`). A larger file is refused and does not
+  load.
+- **Too large for the graphics card.** A picture within these limits that the graphics card still cannot hold draws
+  as nothing, and the game goes on. Each different GPU error is logged once, not every frame
+  (`shin-render/src/init.rs`).
+- **Masks.** A mask that does not load leaves its plane without a mask, with a warning in the log.
+- **Sprite part names.** A sprite's PNG names come from the parts listed in its `.bup`. A name with `/`, `\`, `:` or
+  `..` in it is never looked up, so no PNG replaces that part.
+- **Paths.** A `\` in a path the game asks for counts as a folder separator, so `..\` cannot lead out of a mod's
+  folder.
+- **Links.** The launcher's **Add folder…** skips links (symlinks) inside the folder, so nothing outside the mod is
+  copied in.
 
 Known difference: a sprite whose whole base is replaced from a PNG can differ from the original in a few pixels along
 the game's tile seams, where the game samples half a pixel into the neighbouring tile. Pictures, texture-archive textures
@@ -250,6 +270,11 @@ In the launcher, the Mods tab says which installed languages a story patch fits,
   table's `choice:` and `chapter:` keys are script addresses, which differ between the languages' scripts, so make a
   text table from the script of the language it is for.
 - **Clashes.** Two mods replacing the same file: the higher one wins, and the Mods tab shows the overlap.
+- **What the save can hold.** The save file stores the size of its persistent data (the values `SSET` writes and
+  `SGET` reads, kept across playthroughs) and of its read-line, read-choice and unlock sets as 16-bit numbers. So a
+  story patch can use persistent slots 0 to 65,471, and line, choice and unlock numbers 0 to 2,088,959. A value past
+  these is not stored, and the game logs a warning (`PersistData::set` and `IndexSet::add` in
+  `shin-core/src/format/save/`).
 - **Achievements.** Starting the game with any mod marks RecompLauncher achievements earned in that run as Casual
   ([achievements.md](achievements.md)).
 

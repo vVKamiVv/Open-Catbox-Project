@@ -1,11 +1,17 @@
 //! Moving a save to another device on the same network: one launcher sends, showing a 6-digit code; the other
 //! receives with that code and asks before replacing its save (which is backed up first, as an import is).
 //!
-//! The receiver finds the sender by a broadcast on UDP port [`DISCOVERY`] (`OCATSAVE1? <code>`), which the sender
-//! answers with its TCP port (`OCATSAVE1! <port> <device>`); where the network drops broadcasts, the address the
-//! sender shows can be typed instead. Over TCP the receiver sends `OCATSAVE1 <code>` and gets `OK <length> <device>`
-//! and the save, or `NO`. An offer ends once sent, after five minutes, after five wrong codes, or when cancelled.
-//! Devices name themselves only by kind ("Windows PC"), never by their host name.
+//! The receiver finds senders by a broadcast on UDP port [`DISCOVERY`] (`OCATSAVE1?`), which each sender answers
+//! with its TCP port (`OCATSAVE1! <port> <device>`); where the network drops broadcasts, the address the sender shows
+//! can be typed instead. The code is never broadcast: over TCP, to each sender that answered, the receiver sends
+//! `OCATSAVE1 <code>` and gets `OK <length> <device>` and the save, or `NO`. Senders answer the older query
+//! `OCATSAVE1? <code>` (launchers up to 1.2.2) the same way, whatever its code. An offer ends once sent, after five minutes,
+//! after five wrong codes, or when cancelled. Devices name themselves only by kind ("Windows PC"), never by their
+//! host name, and a name the receiver does not know is shown as "other device".
+//!
+//! shortcut: a 6-digit code with no key exchange keeps out other people's guesses, not someone on the network who
+//! answers the broadcast first; the player's own yes before the save is replaced is what guards that. A real pairing
+//! (a PAKE such as SPAKE2) is the upgrade, if transfers ever leave the home network.
 
 use std::{
     io::{BufRead, BufReader, Read, Write},
@@ -165,7 +171,9 @@ fn serve(
         match discovery {
             Some(socket) => {
                 if let Ok((n, from)) = socket.recv_from(&mut buf) {
-                    if buf[..n] == *format!("{MAGIC}? {}", sending.code).as_bytes() {
+                    // any query is answered alike, with a code or not: a reply only for the right code would let
+                    // someone on the network find it by asking for each in turn
+                    if buf[..n].starts_with(format!("{MAGIC}?").as_bytes()) {
                         let _ = socket.send_to(format!("{MAGIC}! {port} {}", device()).as_bytes(), from);
                     }
                 }
@@ -263,12 +271,45 @@ pub fn receive(code: &str, address: Option<&str>) -> Result<Received, String> {
     if code.len() != 6 || !code.bytes().all(|b| b.is_ascii_digit()) {
         return Err("The code has 6 digits.".into());
     }
-    let address = match address.map(str::trim).filter(|a| !a.is_empty()) {
-        Some(typed) => typed
-            .parse::<SocketAddr>()
-            .map_err(|_| "Enter the address as the other device shows it, with the number after the colon.")?,
-        None => find(&code)?,
+    let addresses = match address.map(str::trim).filter(|a| !a.is_empty()) {
+        Some(typed) => vec![typed.parse::<SocketAddr>().map_err(
+            |_| "Enter the address as the other device shows it, with the number after the colon.",
+        )?],
+        None => find()?,
     };
+    // each device sending here is asked in turn, for 30 seconds at most; the one whose code it is answers OK
+    let until = Instant::now() + Duration::from_secs(30);
+    let mut last = Err(String::new());
+    for address in addresses {
+        last = fetch(&code, address);
+        if last.is_ok() || Instant::now() > until {
+            break;
+        }
+    }
+    let (save, from) = last?;
+    let summary = saves::summary(&save).ok_or("That is not a save the game can read.")?;
+    *RECEIVED.lock().unwrap_or_else(|e| e.into_inner()) = Some(save);
+    Ok(Received { from, summary })
+}
+
+/// A device's kind as this launcher names it: what another device sent is shown to the player, so only a known name
+fn known_device(name: &str) -> String {
+    let known = [
+        "Windows PC",
+        "Android device",
+        "Mac",
+        "iPhone or iPad",
+        "Linux PC",
+    ];
+    known
+        .iter()
+        .find(|&&k| k == name)
+        .unwrap_or(&"other device")
+        .to_string()
+}
+
+/// The save the device at `address` offers with `code`, and that device's kind
+fn fetch(code: &str, address: SocketAddr) -> Result<(Vec<u8>, String), String> {
     let unreachable = |_| "The other device cannot be reached. Check it is still sending.".to_string();
     let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(5)).map_err(unreachable)?;
     stream.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
@@ -286,17 +327,16 @@ pub fn receive(code: &str, address: Option<&str>) -> Result<Received, String> {
     }
     let mut save = vec![0; len];
     reader.read_exact(&mut save).map_err(unreachable)?;
-    let summary = saves::summary(&save).ok_or("That is not a save the game can read.")?;
-    *RECEIVED.lock().unwrap_or_else(|e| e.into_inner()) = Some(save);
-    Ok(Received { from: from.to_string(), summary })
+    Ok((save, known_device(from)))
 }
 
-/// The device sending `code` on this network
-fn find(code: &str) -> Result<SocketAddr, String> {
+/// The devices sending on this network: all that answer within the first half second anyone does
+fn find() -> Result<Vec<SocketAddr>, String> {
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
     socket.set_broadcast(true).map_err(|e| e.to_string())?;
     socket.set_read_timeout(Some(Duration::from_millis(500))).map_err(|e| e.to_string())?;
-    let ask = format!("{MAGIC}? {code}");
+    let ask = format!("{MAGIC}?");
+    let mut found = Vec::new();
     let mut buf = [0u8; 128];
     for _ in 0..6 {
         let _ = socket.send_to(ask.as_bytes(), (Ipv4Addr::BROADCAST, DISCOVERY));
@@ -314,12 +354,19 @@ fn find(code: &str) -> Result<SocketAddr, String> {
                 .and_then(|rest| rest.split(' ').next())
                 .and_then(|port| port.parse().ok());
             if let Some(port) = port {
-                return Ok(SocketAddr::new(from.ip(), port));
+                let address = SocketAddr::new(from.ip(), port);
+                // a few at most: a flood of answers (not all senders) would hold the receiver up
+                if !found.contains(&address) && found.len() < 8 {
+                    found.push(address);
+                }
             }
         }
+        if !found.is_empty() {
+            return Ok(found);
+        }
     }
-    Err("No device is sending with that code here. Check both are on the same network, or enter the address the \
-         other device shows."
+    Err("No device is sending here. Check both are on the same network, or enter the address the other device \
+         shows."
         .into())
 }
 
@@ -357,12 +404,25 @@ mod tests {
 
         let received = receive(&offer.code, Some(&here)).unwrap();
         assert_eq!(received.from, device());
+        assert_eq!(known_device("<b>evil</b>"), "other device");
         assert_eq!(take_received(), Some(save()));
         assert_eq!(take_received(), None);
         wait_for(SendState::Sent);
 
         // a new offer, found by the broadcast's loopback copy, then cancelled
         let offer = send(save()).unwrap();
+        // the query of launchers up to 1.2.2, with a code in it, is answered whatever the code, so asking cannot
+        // find it out
+        let old = UdpSocket::bind("127.0.0.1:0").unwrap();
+        old.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        old.send_to(
+            format!("{MAGIC}? {wrong}").as_bytes(),
+            ("127.0.0.1", DISCOVERY),
+        )
+        .unwrap();
+        let mut reply = [0u8; 128];
+        let n = old.recv(&mut reply).unwrap();
+        assert!(reply[..n].starts_with(format!("{MAGIC}! {} ", offer.port).as_bytes()));
         assert!(receive(&offer.code, None).is_ok());
         let offer = send(save()).unwrap();
         stop();

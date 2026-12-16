@@ -121,23 +121,33 @@ pub fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
     write_safely(path, &serde_json::to_string_pretty(settings).unwrap())
 }
 
-/// Writes `text` through `<name>.tmp`, flushed and renamed over `path`, so a power cut never leaves an empty file.
+/// Writes `data` through `<name>.tmp`, flushed and renamed over `path`, so a power cut never leaves an empty file.
 /// Windows refuses the rename while another program (an antivirus) has the file open: it is then written in place.
-pub(crate) fn write_safely(path: &Path, text: &str) -> Result<(), String> {
+pub(crate) fn write_safely(path: &Path, data: impl AsRef<[u8]>) -> Result<(), String> {
+    let data = data.as_ref();
+    if replace_file(path, data).is_ok() {
+        return Ok(());
+    }
+    fs::write(path, data).map_err(|e| e.to_string())
+}
+
+/// Writes `data` through `<name>.tmp`, flushed and renamed over `path`; on any failure `path` is left as it was
+pub(crate) fn replace_file(path: &Path, data: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
-    fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+    fs::create_dir_all(path.parent().unwrap())?;
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
-    let written = fs::File::create(&tmp).and_then(|mut file| {
-        file.write_all(text.as_bytes())?;
-        file.sync_all()
-    });
-    if written.is_ok() && fs::rename(&tmp, path).is_ok() {
-        return Ok(());
+    let written = fs::File::create(&tmp)
+        .and_then(|mut file| {
+            file.write_all(data)?;
+            file.sync_all()
+        })
+        .and_then(|_| fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&tmp);
     }
-    let _ = fs::remove_file(&tmp);
-    fs::write(path, text).map_err(|e| e.to_string())
+    written
 }
 
 fn data_dir(settings: &Settings) -> PathBuf {

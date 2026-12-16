@@ -172,7 +172,12 @@ impl GpuTexture {
 
         let size = mip_levels[0].dimensions().into();
 
-        let data = mip_levels
+        // a level halved to nothing (a font glyph under 8 pixels a side) is no texture level; the ones above draw it
+        let levels = 1 + mip_levels[1..]
+            .iter()
+            .take_while(|image| image.width() > 0 && image.height() > 0)
+            .count();
+        let data = mip_levels[..levels]
             .iter()
             .map(|&image| image.as_ref())
             .collect::<Vec<_>>();

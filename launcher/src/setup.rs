@@ -427,7 +427,11 @@ fn extract(
     let size = src.size;
     let hash = nx::copy_out(&mut src.read, size, dest, &mut |done| {
         progress(
-            &format!("{label} ({} of {})", human(done), human(size)),
+            &format!(
+                "{label} ({} of {})",
+                crate::home::human(done),
+                crate::home::human(size)
+            ),
             done as f64 / size.max(1) as f64,
         )
     })
@@ -439,14 +443,6 @@ fn extract(
         ));
     }
     Ok(hash)
-}
-
-fn human(bytes: u64) -> String {
-    if bytes >= 1 << 30 {
-        format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64)
-    } else {
-        format!("{:.0} MB", bytes as f64 / (1u64 << 20) as f64)
-    }
 }
 
 /// Rename, or copy + delete across volumes.

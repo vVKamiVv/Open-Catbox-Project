@@ -262,7 +262,11 @@ pub fn ensure_space(dir: &Path, needed: u64) -> Result<(), String> {
 }
 
 pub fn human(bytes: u64) -> String {
-    format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64)
+    if bytes >= 1 << 30 {
+        format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64)
+    } else {
+        format!("{:.0} MB", bytes as f64 / (1u64 << 20) as f64)
+    }
 }
 
 /// Moves a folder: a rename on the same drive, else copy, check the copy, then delete the original. On failure the
@@ -415,6 +419,7 @@ pub fn delete_user_data(home: &Home, data: &Path) -> Result<(), String> {
                 "SAVEDATA",
                 "SAVEDATA.tmp",
                 "SAVEDATA.unreadable",
+                "settings.unreadable",
                 "SAVEDATA.launcher.tmp",
                 "SAVEDATA.bak",
                 "backups",
@@ -429,7 +434,23 @@ pub fn delete_user_data(home: &Home, data: &Path) -> Result<(), String> {
             &["launcher.json", "launcher.json.tmp", "music.json", "music.json.tmp", "screenshots"][..],
         ),
     ] {
-        for path in names.iter().map(|n| dir.join(n)).filter(|p| p.exists()) {
+        // the game numbers a second unreadable file it sets aside (`SAVEDATA.unreadable2`)
+        let numbered = fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                let name = p.file_name().unwrap_or_default().to_string_lossy();
+                names.iter().any(|n| {
+                    n.ends_with(".unreadable")
+                        && name.strip_prefix(n).is_some_and(|rest| {
+                            !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit())
+                        })
+                })
+            });
+        let paths: Vec<_> = names.iter().map(|n| dir.join(n)).chain(numbered).collect();
+        for path in paths.into_iter().filter(|p| p.exists()) {
             let result = if path.is_dir() {
                 fs::remove_dir_all(&path)
             } else {
@@ -647,6 +668,11 @@ mod tests {
         put(&data.join("my notes.txt"), "keep");
         put(&home.savedata(), "save");
         put(&home.savedata().with_file_name("story-mods.txt"), "Story:1");
+        put(&home.savedata().with_extension("unreadable2"), "bad");
+        put(
+            &home.savedata().with_file_name("settings.unreadable"),
+            "bad",
+        );
         put(&home.settings(), "{}");
         put(&home.dir.join("music.json"), "{}");
         put(&data.join("mods/Blue/picture/title.pic"), "b");

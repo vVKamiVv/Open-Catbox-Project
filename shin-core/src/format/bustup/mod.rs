@@ -286,6 +286,10 @@ pub fn read_bustup<B: BustupBuilder>(source: &[u8], builder_args: B::Args) -> Re
     if header.file_size != source.get_ref().len() as u32 {
         bail!("File size mismatch");
     }
+    super::picture::check_size(
+        header.effective_width as u32,
+        header.effective_height as u32,
+    )?;
 
     let base_block_descriptors = with_offset_and_size(
         source,

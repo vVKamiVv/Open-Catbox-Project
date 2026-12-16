@@ -610,7 +610,11 @@ macro_rules! info_id_newtypes {
 
             impl crate::format::scenario::instruction_elements::FromNumber for $newtype_opt {
                 fn from_number(number: i32) -> Self {
-                    Self(number.try_into().expect("info id newtype overflow"))
+                    // a script's out-of-range id (a broken mod's) names no entry rather than stopping the game
+                    Self(number.try_into().unwrap_or_else(|_| {
+                        tracing::warn!("{} {number} is out of range; none used", stringify!($newtype));
+                        -1
+                    }))
                 }
             }
 
@@ -657,7 +661,8 @@ macro_rules! info_id_newtypes {
             impl crate::format::scenario::instruction_elements::FromNumber for $newtype {
                 fn from_number(number: i32) -> Self {
                     let opt = <$newtype_opt as crate::format::scenario::instruction_elements::FromNumber>::from_number(number);
-                    opt.repr().expect("unexpected negative value for info data id newtype")
+                    // a negative id names no entry: the table lookups below give their empty one for it
+                    opt.repr().unwrap_or(Self(u16::MAX))
                 }
             }
 
@@ -714,23 +719,76 @@ info_id_newtypes!(
     [CharsSpriteIdOpt, CharsSpriteId]
 );
 
+const fn no_name() -> U16String {
+    crate::format::text::SJisString(String::new(), std::marker::PhantomData)
+}
+
+// The entries an id past its table gets (only a broken mod's script or save has one): no file of that empty name
+// exists, so each caller's handling of a file that won't load takes over, and nothing is linked
+static NO_MASK: MaskInfoItem = MaskInfoItem { name: no_name() };
+static NO_PICTURE: PictureInfoItem = PictureInfoItem {
+    name: no_name(),
+    linked_cg_id: PictureIdOpt(-1),
+};
+static NO_BUSTUP: BustupInfoItem = BustupInfoItem {
+    name: no_name(),
+    emotion: no_name(),
+    lipsync_character_id: u16::MAX,
+};
+static NO_BGM: BgmInfoItem = BgmInfoItem {
+    name: no_name(),
+    display_name: no_name(),
+    linked_bgm_id: BgmIdOpt(-1),
+};
+static NO_SE: SeInfoItem = SeInfoItem { name: no_name() };
+static NO_MOVIE: MovieInfoItem = MovieInfoItem {
+    name: no_name(),
+    linked_picture_id: PictureId(u16::MAX),
+    volume_source: MovieVolumeSource::Ignore,
+    transparency: MovieTransparencyMode::Opaque,
+    linked_bgm_id: BgmIdOpt(-1),
+};
+
+fn entry<'a, T>(table: &'a [T], id: u16, missing: &'a T, kind: &str) -> &'a T {
+    table.get(id as usize).unwrap_or_else(|| {
+        tracing::warn!("No {kind} {id} in the scenario's table; nothing loaded");
+        missing
+    })
+}
+
 impl ScenarioInfoTables {
     pub fn mask_info(&self, msk_id: MaskId) -> &MaskInfoItem {
-        &self.mask_info[msk_id.0 as usize]
+        entry(&self.mask_info, msk_id.0, &NO_MASK, "mask")
     }
     pub fn picture_info(&self, pic_id: PictureId) -> &PictureInfoItem {
-        &self.picture_info[pic_id.0 as usize]
+        entry(&self.picture_info, pic_id.0, &NO_PICTURE, "picture")
     }
     pub fn bustup_info(&self, bup_id: BustupId) -> &BustupInfoItem {
-        &self.bustup_info[bup_id.0 as usize]
+        entry(&self.bustup_info, bup_id.0, &NO_BUSTUP, "bustup")
     }
     pub fn bgm_info(&self, bgm_id: BgmId) -> &BgmInfoItem {
-        &self.bgm_info[bgm_id.0 as usize]
+        entry(&self.bgm_info, bgm_id.0, &NO_BGM, "BGM")
     }
     pub fn se_info(&self, se_id: SeId) -> &SeInfoItem {
-        &self.se_info[se_id.0 as usize]
+        entry(&self.se_info, se_id.0, &NO_SE, "sound")
     }
     pub fn movie_info(&self, movie_id: MovieId) -> &MovieInfoItem {
-        &self.movie_info[movie_id.0 as usize]
+        entry(&self.movie_info, movie_id.0, &NO_MOVIE, "movie")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::scenario::instruction_elements::FromNumber;
+
+    #[test]
+    fn ids_past_a_table_get_the_empty_entry() {
+        assert_eq!(*entry(&[1, 2], 1, &0, "test"), 2);
+        assert_eq!(*entry(&[1, 2], 2, &0, "test"), 0);
+        // out of the id's range, or negative: no entry rather than a panic
+        assert_eq!(BgmIdOpt::from_number(40000).repr(), None);
+        assert_eq!(BgmId::from_number(-5), BgmId(u16::MAX));
+        assert_eq!(NO_BGM.path(), "/bgm/.nxa");
     }
 }

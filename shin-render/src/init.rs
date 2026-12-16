@@ -1,6 +1,6 @@
 use anyhow::Context;
 use shin_render_shader_types::{buffer::BytesAddress, texture::TextureSamplerStore};
-use tracing::{debug, info};
+use tracing::{debug, error, info};
 use wgpu::{InstanceFlags, SurfaceTarget};
 
 use crate::{
@@ -208,6 +208,20 @@ pub async fn init_wgpu<'window>(
         .await
         .map_err(|e| anyhow::Error::msg(format!("Failed to create wgpu device: {:?}", e)))
         .context("Failed to create wgpu device")?;
+    // wgpu's default ends the program on any validation error; a broken mod's picture (too large for this GPU, or
+    // empty) then draws nothing instead
+    // each one once: a broken texture would repeat its error every frame
+    let reported = std::sync::Mutex::new(std::collections::HashSet::new());
+    device.on_uncaptured_error(Box::new(move |e| {
+        let message = e.to_string();
+        if reported
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(message.clone())
+        {
+            error!("GPU error: {message}");
+        }
+    }));
 
     // we DON'T want sRGB-correctness, as the original game doesn't have it
     let surface_texture_format = *surface

@@ -15,6 +15,19 @@ use itertools::Itertools;
 use parking_lot::Mutex;
 use rayon::prelude::*;
 
+/// The most pixels a picture, texture or mask may have: twice the game's largest (an ending scroll, 1920x30660). A
+/// broken file's header must not make the game reserve gigabytes before its data is checked.
+pub const MAX_PIXELS: u64 = 128 << 20;
+
+/// Refuses an image of more than [`MAX_PIXELS`]
+pub fn check_size(width: u32, height: u32) -> Result<()> {
+    ensure!(
+        width as u64 * height as u64 <= MAX_PIXELS,
+        "A {width}x{height} image is larger than {MAX_PIXELS} pixels"
+    );
+    Ok(())
+}
+
 #[derive(BinRead, BinWrite, Debug)]
 #[brw(little, magic = b"PIC4")]
 struct PicHeader {
@@ -452,6 +465,27 @@ mod tests {
         assert_eq!(image.get_pixel(0, 1).0, [0x11, 0x20, 0x2f, 0xff]);
         assert_eq!(image.get_pixel(1, 1).0, [0xff, 0x02, 0x03, 0xff]);
     }
+
+    #[test]
+    fn the_games_largest_pictures_fit_the_limit() {
+        // the ending scrolls and the widest picture (`eve_last1`)
+        assert!(check_size(1920, 30660).is_ok());
+        assert!(check_size(15650, 1080).is_ok());
+        assert!(check_size(65535, 65535).is_err());
+    }
+
+    #[test]
+    fn a_block_too_large_is_refused_before_it_is_allocated() {
+        // flags, no rects, no padding, at 0,0, 65535x65535 (17 GB of pixels), nothing compressed
+        let mut header = [0u8; 20];
+        header[12..16].copy_from_slice(&[0xff; 4]);
+        assert!(
+            read_picture_block(&header)
+                .unwrap_err()
+                .to_string()
+                .contains("larger than")
+        );
+    }
 }
 
 /// Read a picture block from the data
@@ -482,6 +516,7 @@ pub fn read_picture_block(block_data: &[u8]) -> Result<PicBlock> {
 
     let width = header.width as u32;
     let height = header.height as u32;
+    check_size(width, height)?;
 
     let mut block = PicBlock::new(
         header.offset_x as u32,
@@ -659,6 +694,10 @@ pub fn read_picture<B: PictureBuilder>(source: &[u8], builder_args: B::Args) -> 
     if header.scale != 4096 {
         bail!("Unsupported scale value {}/4096", header.scale);
     }
+    check_size(
+        header.effective_width as u32,
+        header.effective_height as u32,
+    )?;
 
     let mut blocks = BTreeMap::new();
     for _ in 0..header.block_count {

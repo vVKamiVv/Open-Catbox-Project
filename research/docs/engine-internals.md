@@ -176,6 +176,10 @@ The index is a tree of directories. A directory is a `u32` entry count followed 
 
 Names are NUL-terminated ASCII. Directories contain `.` and `..` entries.
 
+Port-only: the reader (`shin-core/src/format/rom.rs`) refuses an archive whose index points to a directory it has
+already read, or whose directories nest more than 64 deep. The first would make it read forever; the second would
+overflow its stack.
+
 ---
 
 ## 5. PIC4 pictures: differential blocks **confirmed**
@@ -967,6 +971,10 @@ In the port: `adv/vm_state/save.rs` (counter, route, pending SSETs, snapshot), `
 group properties, BGM, looping sounds) and `savedata.rs` (the file, by default `SAVEDATA` in `shin` in the user's data folder: `%APPDATA%` on Windows,
 `~/.local/share` on Linux, `~/Library/Application Support` on macOS; on Android and iOS `saves/` in the app's folder).
 The save and load screens (section 15) save and load, and `--load auto` or `--load <1-100>` loads at start.
+When the save does not decode, or comes from a newer version, the game moves it aside and starts a fresh one. It
+does the same with a `settings.json` it cannot parse. The moved file is named `SAVEDATA.unreadable` (or
+`settings.unreadable`); if that name is taken, `.unreadable2`, then `.unreadable3`, and so on. A second bad file
+therefore never replaces the first (`aside_path` in `savedata.rs`).
 
 When a save loads, the new screen crossfades from the old one over 30 frames (load mode 0); a rollback cuts instead (load mode 1).
 The port differs from the original in two ways: the crossfade starts at once instead of once the scene has loaded,
@@ -1505,8 +1513,9 @@ comment for the other systems).
 **Layers.** Files are read through a `LayeredAssetIo`: the first layer that has a path wins, in this order: any `--mod`
 folders (first given on top, §21; see [modkit.md](modkit.md)), a `patch` folder, `patch.rom`, a `data` folder, `data.rom`. `patch` and `patch.rom` are looked for in `--patch-dir` when it is
 given, else in the assets folder; a `--patch-dir` without them (the original Japanese) leaves `data.rom` alone. This
-is the console's own rule (§3). Paths are resolved first: each `dir/..` pair is dropped, as the original's file system
-does (the title's sea sound is BGM `../se/umilse_002`). Loaded assets are cached by path and arguments as weak
+is the console's own rule (§3). Paths are resolved first. Each `\` becomes `/` (on every system), so a path with
+`..\` cannot reach outside a mod's folder on Windows. Then each `dir/..` pair is dropped, as the original's file
+system does (the title's sea sound is BGM `../se/umilse_002`). Loaded assets are cached by path and arguments as weak
 references (`AssetServer`), so an asset stays loaded only while something holds it.
 
 **Languages.** The launcher keeps each language in its own folder and starts the game with `--assets-dir <data>
@@ -1521,8 +1530,11 @@ command line there ([ios-port.md](ios-port.md), step 2).
 **The executable's texts** (`shin/src/asset/executable.rs`, `shin-core/src/format/executable.rs`). The folder holding
 `main` is the first of `--exefs`, `SHIN_EXEFS` and an `exefs` folder next to the assets; its `.ips` patches are
 applied over it (§3). Without one, those texts (the culprit game's testimonies and evidence, the system dialogs) stay
-empty. The port's own texts (the Advanced tab, §18) follow them: Japanese when the executable's texts are Japanese,
-else English (`config_menu::japanese`).
+empty. A `main` that is there but fails to load is treated the same way, with a warning in the log. It fails, for
+example, when its header asks for a segment or a whole image over 256 MiB (the game's is about 30 MiB), or when a
+compressed segment unpacks to more bytes than its header states. The
+port's own texts (the Advanced tab, §18) follow them: Japanese when the executable's texts are Japanese, else English
+(`config_menu::japanese`).
 
 ## 21. Port-only: the developer tools (**not in the original**)
 

@@ -2,6 +2,16 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Mods and story patches:** a broken mod or patch no longer closes the game. A picture, sound or mask it asks for
+  that doesn't exist is left out, and a file far too large is refused.
+- **Save transfer:** the code is no longer sent to every device on the network. To receive from a launcher of version
+  1.2.2 or older, type in the address it shows: it is no longer found by itself.
+- **Saves:** when the game can't read your save, it sets the file aside and starts a new one. A second unreadable save
+  is now kept next to the first instead of replacing it.
+- **Translations:** if an update can't finish, the version you had is kept.
+
 ## v1.2.2 — 2026-12-12
 
 - **Backlog:** replaying a voiced passage plays its lines one after another, not all at once, as on the Switch. With

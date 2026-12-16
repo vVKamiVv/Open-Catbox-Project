@@ -173,6 +173,8 @@ pub struct PersistData(pub Vec<i16>);
 
 impl PersistData {
     const ALLOC_AHEAD: usize = 0x40;
+    /// The save writes the length as a u16, and the data grows in steps of [`Self::ALLOC_AHEAD`]
+    pub const MAX_INDEX: usize = u16::MAX as usize / Self::ALLOC_AHEAD * Self::ALLOC_AHEAD - 1;
 
     pub fn new() -> Self {
         Self(Vec::new())
@@ -186,7 +188,13 @@ impl PersistData {
         }
     }
 
+    /// An index past [`Self::MAX_INDEX`] (only a mod's script makes one; a negative slot arrives as a huge one) is
+    /// left out, as the save could not hold it
     pub fn set(&mut self, index: usize, value: i32) {
+        if index > Self::MAX_INDEX {
+            tracing::warn!("Persistent slot {index} is past what the save can hold; not stored");
+            return;
+        }
         if self.0.len() <= index {
             // allocate more space, past the index and rounded to 64 (`0x71000d12d0`)
             let new_len = (index + Self::ALLOC_AHEAD) & !(Self::ALLOC_AHEAD - 1);
@@ -588,6 +596,26 @@ mod tests {
         assert!(SaveData::decode_raw(vec![0]).unwrap().auto_save_slot.is_none());
         // a file cut shorter than its CRC is refused
         assert!(SaveData::decode(&[1, 2]).is_err());
+    }
+
+    #[test]
+    fn indices_past_what_the_save_holds_are_left_out() {
+        let mut save = SaveData::new();
+        save.persist_data.set(super::PersistData::MAX_INDEX, 7);
+        save.persist_data.set(super::PersistData::MAX_INDEX + 1, 8);
+        save.persist_data.set(-1i32 as usize, 9);
+        let seen = &mut save.save_vectors.seen_messages;
+        assert!(seen.add(super::IndexSet::MAX_INDEX));
+        assert!(!seen.add(super::IndexSet::MAX_INDEX + 1));
+        // the largest of each still fits the save's 16-bit lengths
+        let decoded = SaveData::decode(&save.encode()).unwrap();
+        assert_eq!(decoded.persist_data.get(super::PersistData::MAX_INDEX), 7);
+        assert!(
+            decoded
+                .save_vectors
+                .seen_messages
+                .contains(super::IndexSet::MAX_INDEX)
+        );
     }
 
     /// A save with an auto-save slot dated in `month`, `entries` as the slot's entry count bit, and `route_len` as its

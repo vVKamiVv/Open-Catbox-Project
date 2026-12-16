@@ -36,13 +36,18 @@ struct RawHeader {
 }
 
 #[derive(Copy, Clone)]
-pub struct ReadContext {
+pub struct ReadContext<'a> {
     pub index_offset: u64,
     pub current_dir_offset: u64,
     pub data_offset_multiplier: u64,
+    /// The directories read so far: a broken (or hostile) rom whose directory names one already read would
+    /// otherwise loop forever or read the same tree again and again
+    pub visited: &'a std::cell::RefCell<std::collections::HashSet<u64>>,
+    /// How many directories deep this one is: a deep enough chain would overflow the stack
+    pub depth: u32,
 }
 
-impl ReadContext {
+impl ReadContext<'_> {
     pub fn with_dir_offset(self, dir_offset: u64) -> Self {
         Self {
             current_dir_offset: dir_offset,
@@ -62,7 +67,7 @@ struct RawEntry {
 }
 
 impl BinRead for Entry {
-    type Args<'a> = ReadContext;
+    type Args<'a> = ReadContext<'a>;
 
     fn read_options<R: io::Read + io::Seek>(
         reader: &mut R,
@@ -170,7 +175,7 @@ impl<'a> Iterator for IndexDirectoryIter<'a> {
 struct NamedEntry(CompactString, IndexEntry);
 
 impl BinRead for NamedEntry {
-    type Args<'a> = ReadContext;
+    type Args<'a> = ReadContext<'a>;
 
     fn read_options<R: io::Read + io::Seek>(
         reader: &mut R,
@@ -194,7 +199,24 @@ impl BinRead for NamedEntry {
                         }),
                     )
                 } else {
-                    reader.seek(SeekFrom::Start(ctx.index_offset + entries_offset))?;
+                    let offset = ctx.index_offset + entries_offset;
+                    if !ctx.visited.borrow_mut().insert(offset) {
+                        return Err(binrw::Error::AssertFail {
+                            pos: leave_pos,
+                            message: format!("Directory {name} is read twice"),
+                        });
+                    }
+                    if ctx.depth >= 64 {
+                        return Err(binrw::Error::AssertFail {
+                            pos: leave_pos,
+                            message: format!("Directory {name} is more than 64 deep"),
+                        });
+                    }
+                    reader.seek(SeekFrom::Start(offset))?;
+                    let ctx = ReadContext {
+                        depth: ctx.depth + 1,
+                        ..ctx
+                    };
                     let entry = <_>::read_options(reader, endian, ctx)?;
 
                     NamedEntry(name, IndexEntry::Directory(entry))
@@ -219,7 +241,7 @@ impl BinRead for NamedEntry {
 }
 
 impl BinRead for IndexDirectory {
-    type Args<'a> = ReadContext;
+    type Args<'a> = ReadContext<'a>;
 
     fn read_options<R: io::Read + io::Seek>(
         reader: &mut R,
@@ -260,10 +282,13 @@ impl<S: StatelessReader> RomReader<S> {
         }
         let index_offset = header_io.stream_position()?;
 
+        let visited = std::cell::RefCell::new(std::collections::HashSet::from([index_offset]));
         let ctx = ReadContext {
             index_offset,
             current_dir_offset: index_offset,
             data_offset_multiplier: header.offset_multiplier as u64,
+            visited: &visited,
+            depth: 0,
         };
 
         let index = IndexDirectory::read_le_args(&mut header_io, ctx)?;
@@ -422,5 +447,46 @@ impl<S: StatelessReader, Rom: Borrow<RomReader<S>>> io::Seek for RomFileReader<S
         let new_pos = std::cmp::max(0, new_pos);
         self.position = new_pos;
         Ok(new_pos)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use shin_primitives::stateless_reader::StatelessCursor;
+
+    #[test]
+    fn a_directory_that_names_itself_is_an_error() {
+        let mut rom = b"ROM2".to_vec();
+        for word in [super::VERSION, 0, 1, 0, 0, 0, 0] {
+            rom.extend(word.to_le_bytes());
+        }
+        // the root: one directory "a" whose entries are the root's own
+        for word in [1u32, 16 | 0x8000_0000, 0, 0] {
+            rom.extend(word.to_le_bytes());
+        }
+        rom.extend(b"a\0");
+        let err = super::RomReader::new(StatelessCursor::new(rom))
+            .err()
+            .unwrap();
+        assert!(format!("{err:?}").contains("read twice"), "{err:?}");
+    }
+
+    #[test]
+    fn a_chain_of_directories_too_deep_is_an_error() {
+        let mut rom = b"ROM2".to_vec();
+        for word in [super::VERSION, 0, 1, 0, 0, 0, 0] {
+            rom.extend(word.to_le_bytes());
+        }
+        // 100 directories each holding the next, 16 bytes apart; each one's name is the next one's first bytes
+        for level in 0..100u32 {
+            for word in [1u32, 16 | 0x8000_0000, level + 1, 0] {
+                rom.extend(word.to_le_bytes());
+            }
+        }
+        rom.extend(b"a\0");
+        let err = super::RomReader::new(StatelessCursor::new(rom))
+            .err()
+            .unwrap();
+        assert!(format!("{err:?}").contains("more than 64 deep"), "{err:?}");
     }
 }

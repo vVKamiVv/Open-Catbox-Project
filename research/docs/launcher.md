@@ -240,7 +240,12 @@ The English translations are never bundled; the launcher downloads them from the
   `patch_atmos.zip` (the Atmosphère layout). It checks the download's size against the release.
 - From the archive it keeps only `romfs/patch.rom`, `exefs/main` and the `exefs_patches/*/<build id>.ips` files.
   Archive entry names are not trusted: files are only ever written under these fixed names. The archive is unpacked
-  into `languages/<id>.new/` and renamed to `languages/<id>/` when complete, with the release tag in `version.txt`.
+  into `languages/<id>.new/`, with the release tag in `version.txt`.
+- When the unpack is complete, `swap_in` (`src/langs.rs`) puts it in place. It renames the installed copy to
+  `languages/<id>.old/`, renames the new one to `languages/<id>/`, then deletes the old copy. If the new one cannot
+  be renamed into place, the old copy is renamed back. If the installed copy cannot be moved aside (for example
+  because the game is running from it), the install fails and the installed copy stays. If an earlier install left
+  only `languages/<id>.old/` (its rollback failed), the next install first renames it back.
 - **Check for updates** on the Languages tab compares each installed tag with the latest release and offers
   **Update**. The launcher checks translations only when the player presses this button.
 - andOlga's README allows mirroring its downloads as long as they link back to the canonical page,
@@ -294,11 +299,12 @@ the game's, with an optional `mod.json`:
 { "name": "Blue menus", "author": "Someone", "version": "1.0", "description": "Recolours the system menu." }
 ```
 
-- **Adding.** **Add folder…** copies a folder in. **Add .zip…** unpacks an archive; if everything in it sits in one
-  top folder (as zipping a mod's folder produces), that folder level is dropped. Archive paths that would leave the
-  mod's folder are refused; a `\` in a path is read as a folder separator, because Windows' built-in zipping writes
-  them. Android and iOS offer only **Add .zip…**. The mod is named after the folder or archive, copied into
-  `mods/<name>.part/` and renamed when complete, and goes on top of the list, turned on.
+- **Adding.** **Add folder…** copies a folder in; links (symlinks) in it are skipped, so nothing outside the folder
+  is copied. **Add .zip…** unpacks an archive; if everything in it sits in one top folder (as zipping a mod's folder
+  produces), that folder level is dropped. Archive paths that would leave the mod's folder are refused; a `\` in a
+  path is read as a folder separator, because Windows' built-in zipping writes them. Android and iOS offer only
+  **Add .zip…**. The mod is named after the folder or archive, copied into `mods/<name>.part/` and renamed when
+  complete, and goes on top of the list, turned on.
 - **Managing.** Each mod can be turned off, moved up or down, or removed. Removing asks first, deletes the mod's
   folder, and is refused while the game runs. The order and on/off state are kept in `launcher.json` (`mods`);
   folders the player puts in `mods/` by hand appear at the bottom, turned on.
@@ -331,9 +337,10 @@ Code: `src/saves.rs`; commands in `src/lib.rs`.
   restore, an import or a received save replaces the save, but only when the save differs from the newest backup. It
   keeps the newest 10 automatic backups; backups the player makes with **Back up now** stay until deleted.
 - **Restore and Import….** **Restore** puts a backup back; **Import…** takes a file, for example a `SAVEDATA` backed up
-  from the Switch. Both refuse a file shin-core cannot decode, back up the current save first, and write through
-  `SAVEDATA.launcher.tmp` renamed over the save. Both are refused while the game the launcher started is still
-  running, because the game would write its own save back over it. On Android "running" means the app's `:game`
+  from the Switch. Both refuse a file shin-core cannot decode and back up the current save first. They then write
+  the new save to `SAVEDATA.tmp`, flush it to disk and rename it over `SAVEDATA` (`replace_file` in `src/lib.rs`).
+  If any step fails, `SAVEDATA` stays as it was. Both are refused while the game the launcher started is still running, because the
+  game would write its own save back over it. On Android "running" means the app's `:game`
   process is alive, in front or in the background (`android::game_running`).
 - **Export…** copies the save or a backup to a file the player picks.
 
@@ -382,29 +389,48 @@ Behind the launcher is the title-screen picture the picked save has reached, as 
 
 1. **Send…** offers the save with a 6-digit code. The offer ends when the save has been fetched, after five minutes,
    after five wrong codes, or when the player presses **Stop**.
-2. On the other device, **Receive…** asks for the code and finds the sender with a UDP broadcast on port 47913
-   (`OCATSAVE1? <code>`). The sender answers with its TCP port (`OCATSAVE1! <port> <device>`). Where a network drops
-   broadcasts, the player can type in the address the sender shows (for example `192.168.1.20:52341`).
-3. Over TCP the receiver sends `OCATSAVE1 <code>` and gets `OK <length> <device>` followed by the save, or `NO`.
-   The sender answers each receiver on its own thread, gives each 3 seconds in all to send its code, and serves at
-   most 8 at once, so a slow or stuck receiver blocks neither the others nor **Stop**. The save goes to one receiver
-   only, and to none after **Stop**.
+2. On the other device, **Receive…** asks for the code and looks for senders with a UDP broadcast on port 47913.
+   The query is `OCATSAVE1?`, without the code. Every sender answers with its TCP port
+   (`OCATSAVE1! <port> <device>`). The receiver asks up to 6 times, half a second apart. In the first half second
+   that brings any answer, it keeps every sender that answers, 8 at most (`find` in `src/transfer.rs`). Where a
+   network drops broadcasts, the player can type in the address the sender shows (for example
+   `192.168.1.20:52341`).
+3. Over TCP the receiver sends `OCATSAVE1 <code>` to each sender it found, one after another, and stops at the first
+   that answers `OK <length> <device>` followed by the save. A sender with a different code answers `NO` and counts
+   the try as one of its five wrong codes, so receiving while several devices send uses up the others' tries. After
+   30 seconds the receiver tries no further sender. The sender answers each receiver on its own thread, gives each 3
+   seconds in all to send its code, and serves at most 8 at once, so a slow or stuck receiver blocks neither the
+   others nor **Stop**. The save goes to one receiver only, and to none after **Stop**.
 4. The received save must decode. The player sees its summary and confirms; it then replaces the picked save as a
    restore does (backed up first, refused while the game runs).
 
+A sender answers every query that starts with `OCATSAVE1?` the same way, with or without a code. If it answered only
+the right code, someone on the network could find the code by asking for each one in turn.
+
+Older launchers: up to version 1.2.2, the receiver put the code in the query (`OCATSAVE1? <code>`), and a newer
+sender still answers it. A 1.2.2 or older sender answers only a query with its own code, so a newer receiver does not
+find it; the player types in the address the sender shows instead.
+
 Devices name themselves only by kind: "Windows PC", "Mac", "Linux PC", "Android device" or "iPhone or iPad", never by
-their host name. On Windows the first **Send…** may make the firewall ask whether the launcher may use the network;
-on iOS the system asks once for local network access (`NSLocalNetworkUsageDescription` in `ios/Info.plist`).
+their host name. The receiver shows any other name it gets as "other device". On Windows the first **Send…** may make
+the firewall ask whether the launcher may use the network; on iOS the system asks once for local network access
+(`NSLocalNetworkUsageDescription` in `ios/Info.plist`).
 
-**Known weakness, left as it is.** The receiver's broadcast carries the code in the clear, so another device on the
-same network could answer first and offer a save of its own. The risk is small: the player sees the save's summary
-and must confirm it, the save it replaces is backed up first, and a damaged or crafted save is refused (the decoder
-returns an error instead of panicking). The fix, if ever needed, is to broadcast without the code and have the sender
-prove it knows the code (a challenge answered with an HMAC of the code); old and new versions would then not talk to
-each other.
+**Known weakness, left as it is.** The two launchers never set up a shared secret key. The 6-digit code stops a
+device from guessing its way to a save (five wrong codes end the offer), but not a device on the network that answers
+the broadcast as if it were a sender. The receiver sends the code to every device that answers, so such a device
+learns the code. It can then hand back a save of its own, or use the code to fetch the real sender's save before the
+receiver does. An older receiver (1.2.2 or before) still broadcasts the code to the whole network. The risk of a
+swapped save is small: the player sees the save's summary and must confirm it, the save it replaces is backed up
+first, and a damaged or crafted save is refused (the decoder returns an error instead of panicking). A copy taken
+this way is an accepted risk: a save holds only the game's progress and settings, and up to 1.2.2 anyone on the
+network could take it just by listening.
+The note at the top of `src/transfer.rs` names the fix if transfers ever need to work beyond a home network: a
+password-authenticated key exchange (PAKE, such as SPAKE2), in which both sides prove they know the code without
+sending it.
 
-**Untested:** finding the sender by code on iOS, where a UDP broadcast needs Apple's multicast entitlement, which a
-sideloaded app does not have. Typing the sender's address works there.
+**Untested:** finding senders on iOS, where a UDP broadcast needs Apple's multicast entitlement, which a sideloaded app
+does not have. Typing the sender's address works there.
 
 ## Screenshots
 
@@ -575,8 +601,10 @@ screenshots** (off by default). If ticked, `home::delete_user_data` deletes only
 game made, so other files in a data folder of the player's own survive:
 
 - in the data folder: `data.rom`, `languages/`, `logs/`, `.setup/`, `mods/`;
-- in the saves folder: `SAVEDATA` and its temporary and backup files (`.tmp`, `.unreadable`, `.launcher.tmp`,
-  `.bak`), `backups/`, `profiles/`, `settings.json`, `settings.tmp`, `story-mods.txt`;
+- in the saves folder: `SAVEDATA` and its temporary and backup files (`.tmp`, `.unreadable`, `.bak`, and
+  `.launcher.tmp`, which only older launchers left), `backups/`, `profiles/`, `settings.json`, `settings.tmp`,
+  `settings.unreadable`, `story-mods.txt`, and the numbered copies the game sets aside (`SAVEDATA.unreadable2`,
+  `settings.unreadable2` and on);
 - in the home: `launcher.json`, `music.json` (and their `.tmp` files), `screenshots/`.
 
 The data and saves folders are then removed if empty. Uninstalling then removes the shortcuts and the Installed apps

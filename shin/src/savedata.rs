@@ -53,6 +53,18 @@ pub fn default_path() -> Option<PathBuf> {
     dirs_next::data_dir().map(|dir| dir.join("shin").join("SAVEDATA"))
 }
 
+/// Where an unreadable `path` is moved: `<name>.unreadable`, or `.unreadable2` and on when an earlier one is there,
+/// so a second bad file never replaces the first (the one the player may still want back)
+pub(crate) fn aside_path(path: &Path) -> PathBuf {
+    (1..)
+        .map(|n| match n {
+            1 => path.with_extension("unreadable"),
+            n => path.with_extension(format!("unreadable{n}")),
+        })
+        .find(|aside| !aside.exists())
+        .unwrap()
+}
+
 /// The save file at `path`, or a fresh save when there is none, with the problem to tell the player about. A file
 /// that does not decode (or is from a newer version) is moved aside to `SAVEDATA.unreadable` rather than overwritten
 /// later; one that cannot be read at all is an error, so it is not overwritten either.
@@ -75,7 +87,7 @@ pub fn load(path: &Path) -> Result<(SaveData, Option<LoadProblem>)> {
             Ok((save, None))
         }
         Err(e) => {
-            let aside = path.with_extension("unreadable");
+            let aside = aside_path(path);
             warn!(
                 "The save file {} is unreadable ({e:#}); moving it to {} and starting a fresh one",
                 path.display(),
@@ -134,9 +146,14 @@ mod tests {
         );
         assert!(path.with_extension("unreadable").exists());
 
-        // a well-formed file whose version byte is 2
+        // a well-formed file whose version byte is 2, set aside beside the first without replacing it
         std::fs::write(&path, SaveData::obfuscate(&[2u8; 64])).unwrap();
         assert_eq!(load(&path).unwrap().1, Some(LoadProblem::Newer));
+        assert_eq!(
+            std::fs::read(path.with_extension("unreadable")).unwrap(),
+            b"not a save"
+        );
+        assert!(path.with_extension("unreadable2").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -182,9 +182,10 @@ pub fn read_archive(data: &AssetDataAccessor) -> Result<Archive> {
         else {
             continue;
         };
-        archive.textures[index] = image::open(&path)
-            .with_context(|| format!("Reading {}", path.display()))?
-            .to_rgba8();
+        archive.textures[index] = std::fs::read(&path)
+            .map_err(anyhow::Error::from)
+            .and_then(|bytes| crate::asset::picture::decode_png(&bytes))
+            .with_context(|| format!("Reading {}", path.display()))?;
     }
     Ok(archive)
 }

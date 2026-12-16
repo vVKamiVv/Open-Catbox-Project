@@ -50,6 +50,9 @@ impl Executable {
     }
 }
 
+/// More than the game's executable (about 30 MiB) could need; a broken file's header sizes must not reserve more
+const MAX_IMAGE: usize = 256 << 20;
+
 /// The NSO's three segments (text, rodata, data) decompressed into one image, followed by its bss
 fn load_nso(nso: &[u8]) -> Result<Vec<u8>> {
     ensure!(nso.get(..4) == Some(b"NSO0"), "not an NSO file");
@@ -66,6 +69,10 @@ fn load_nso(nso: &[u8]) -> Result<Vec<u8>> {
         let memory_offset = u32_at(0x14 + i * 0x10)? as usize;
         let size = u32_at(0x18 + i * 0x10)? as usize;
         let file_size = u32_at(0x60 + i * 4)? as usize;
+        ensure!(
+            size <= MAX_IMAGE,
+            "NSO segment of {size} bytes is too large"
+        );
         let stored = nso
             .get(file_offset..file_offset + file_size)
             .context("NSO segment outside the file")?;
@@ -77,6 +84,7 @@ fn load_nso(nso: &[u8]) -> Result<Vec<u8>> {
         segments.push((memory_offset, data));
     }
     let end = segments.iter().map(|(offset, data)| offset + data.len()).max().unwrap_or(0) + bss;
+    ensure!(end <= MAX_IMAGE, "NSO image of {end} bytes is too large");
     let mut image = vec![0; end];
     for (offset, data) in segments {
         image[offset..offset + data.len()].copy_from_slice(&data);
@@ -105,7 +113,15 @@ fn lz4_block_decompress(input: &[u8], size: usize) -> Result<Vec<u8>> {
         let token = input[i];
         i += 1;
         let literals = read_length(&mut i, (token >> 4) as usize)?;
-        out.extend_from_slice(input.get(i..i + literals).context("LZ4 literals cut short")?);
+        ensure!(
+            out.len() + literals <= size,
+            "LZ4 segment longer than its {size} bytes"
+        );
+        out.extend_from_slice(
+            input
+                .get(i..i + literals)
+                .context("LZ4 literals cut short")?,
+        );
         i += literals;
         if i >= input.len() {
             break;
@@ -113,6 +129,10 @@ fn lz4_block_decompress(input: &[u8], size: usize) -> Result<Vec<u8>> {
         let distance = u16::from_le_bytes([input[i], *input.get(i + 1).context("LZ4 offset cut short")?]);
         i += 2;
         let length = read_length(&mut i, (token & 15) as usize)? + 4;
+        ensure!(
+            out.len() + length <= size,
+            "LZ4 segment longer than its {size} bytes"
+        );
         let start = out
             .len()
             .checked_sub(distance as usize)
@@ -137,7 +157,9 @@ fn relocate(image: &mut [u8]) -> Result<()> {
     let mut dynamic = mod0.wrapping_add(read_u32(image, mod0 + 4)? as i32 as isize as usize);
     let (mut rela, mut rela_size) = (0usize, 0usize);
     loop {
-        let entry = image.get(dynamic..dynamic + 16).context("dynamic section outside the image")?;
+        let entry = image
+            .get(dynamic..dynamic.saturating_add(16))
+            .context("dynamic section outside the image")?;
         let tag = i64::from_le_bytes(entry[..8].try_into()?);
         let value = u64::from_le_bytes(entry[8..].try_into()?) as usize;
         match tag {
@@ -146,10 +168,17 @@ fn relocate(image: &mut [u8]) -> Result<()> {
             8 => rela_size = value,
             _ => {}
         }
-        dynamic += 16;
+        dynamic = dynamic
+            .checked_add(16)
+            .context("dynamic section outside the image")?;
     }
-    for entry in (rela..rela + rela_size).step_by(24) {
-        let record = image.get(entry..entry + 24).context("relocation outside the image")?;
+    let end = rela
+        .checked_add(rela_size)
+        .context("relocations outside the image")?;
+    for entry in (rela..end).step_by(24) {
+        let record = image
+            .get(entry..entry.saturating_add(24))
+            .context("relocation outside the image")?;
         let offset = u64::from_le_bytes(record[..8].try_into()?) as usize;
         let info = u64::from_le_bytes(record[8..16].try_into()?);
         let addend = i64::from_le_bytes(record[16..].try_into()?);
@@ -157,7 +186,7 @@ fn relocate(image: &mut [u8]) -> Result<()> {
         if info & 0xffff_ffff == R_AARCH64_RELATIVE {
             let value = (Executable::BASE as i64 + addend) as u64;
             image
-                .get_mut(offset..offset + 8)
+                .get_mut(offset..offset.saturating_add(8))
                 .context("relocation target outside the image")?
                 .copy_from_slice(&value.to_le_bytes());
         }
@@ -208,6 +237,9 @@ mod tests {
         // "abc" as literals, then a match 3 back of length 6 (4 + 2): "abcabcabc"
         let block = [0x32, b'a', b'b', b'c', 3, 0];
         assert_eq!(lz4_block_decompress(&block, 9).unwrap(), b"abcabcabc");
+        // a block that runs past its stated size stops there, before it copies more
+        assert!(lz4_block_decompress(&block, 5).is_err());
+        assert!(lz4_block_decompress(&[0x10, b'a', 1, 0], 3).is_err());
     }
 
     #[test]
