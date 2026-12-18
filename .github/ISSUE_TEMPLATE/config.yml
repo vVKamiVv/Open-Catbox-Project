@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Mistake in the Catbox X text
     url: https://github.com/Foxdear/umineko-catbox-X-english/issues
-    about: Typos and translation errors in Catbox X go to Foxdear.
+    about: Typos and translation errors in Catbox X that also show on the Switch go to Foxdear. Report others here.
   - name: Setup guide and downloads
     url: https://vvkamivv.github.io/Open-Catbox-Project/
     about: How to set the game up, and the latest launcher.

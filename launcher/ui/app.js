@@ -30,19 +30,19 @@ async function pickFile(options, write = false) {
 
 const LANGS = [
   {
-    id: "en", name: "English", variant: "Catbox English", by: "&Olga",
+    id: "en", name: "English", variant: "Catbox English",
     repo: "https://github.com/andOlga/umineko-catbox-english",
     about: "The full English translation.",
     credits: "By &Olga and contributors.",
   },
   {
-    id: "enx", name: "English", variant: "Catbox X", by: "Foxdear",
+    id: "enx", name: "English", variant: "Catbox X",
     repo: "https://github.com/Foxdear/umineko-catbox-X-english",
     about: "Catbox English with fixes, up to Episode 7.",
     credits: "By Foxdear, based on Catbox English.",
   },
   {
-    id: "ja", name: "Japanese", variant: "Original", by: "Entergram",
+    id: "ja", name: "Japanese", variant: "Original",
     about: "The original text. Needs the 1.0.3 update.",
     credits: "By Ryukishi07 / 07th Expansion and Entergram.",
   },
@@ -124,7 +124,7 @@ function renderPicker() {
     input.disabled = !installed;
     input.checked = lang.id === selected;
     $(".lang-name", row).innerHTML = `${lang.name} <small></small>`;
-    $(".lang-name small", row).textContent = `${lang.variant} · ${lang.by}`;
+    $(".lang-name small", row).textContent = lang.variant;
     if (!installed) row.append(installButton(lang, "small"));
     input.addEventListener("change", () => {
       state.settings.language = lang.id;
@@ -200,7 +200,7 @@ function renderCards() {
     card.className = "card";
     card.innerHTML = `<h4></h4><p class="about"></p><p class="credits"></p><div class="card-side"><div class="status"></div></div>`;
     $("h4", card).innerHTML = `${lang.variant} <small></small>`;
-    $("h4 small", card).textContent = `${lang.name} · ${lang.by}`;
+    $("h4 small", card).textContent = lang.name;
     $(".about", card).textContent = lang.about;
     $(".credits", card).textContent = lang.credits + " ";
     if (lang.repo) {

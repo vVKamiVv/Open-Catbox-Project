@@ -53,14 +53,14 @@
       {
         "id": "en",
         "label": "Catbox English translation",
-        "note": "The full English translation, by &Olga. Downloaded from its GitHub releases.",
+        "note": "The full translation, by &Olga. Please don't contact its authors for help with Open Catbox.",
         "args": ["--translation=en"],
         "default": true
       },
       {
         "id": "enx",
         "label": "Catbox X English translation",
-        "note": "Catbox English with fixes, up to Episode 7, by Foxdear. Downloaded from its GitHub releases.",
+        "note": "With fixes, up to Episode 7, by Foxdear. Please don't contact its author for help with Open Catbox.",
         "args": ["--translation=enx"],
         "default": false
       }

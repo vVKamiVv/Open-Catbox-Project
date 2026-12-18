@@ -2,6 +2,13 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Languages:** the Play and Languages pages no longer show a translator's or publisher's name next to each
+  language's name; each language keeps its credits line. The Languages and About pages now say that the fan
+  translations were made for the Switch release, not for Open Catbox, and, like RecompLauncher's setup, ask you not to
+  contact their authors for help with Open Catbox.
+
 ## v1.2.3 — 2026-12-16
 
 - **Mods and story patches:** a broken mod or patch no longer closes the game. A picture, sound or mask it asks for
