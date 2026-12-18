@@ -194,6 +194,7 @@ main.hero .lead, .hero.short .lead { max-width: 62ch; margin: 14px 0 8px; font-s
 .hero.short .release { margin-top: 6px; }
 .panel { background: var(--panel); border-top: 3px solid var(--gold); padding: 28px 30px; }
 .panel p, .panel li { color: var(--ink-dim); }
+.panel .red { color: var(--red-text); }
 .panel strong { color: var(--ink-bright); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
 .chips a { --cut: 10px; font: 700 12px/1 var(--font-name); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; color: var(--gold-link); padding: 12px 16px; background: rgba(140, 28, 38, 0.55); }
