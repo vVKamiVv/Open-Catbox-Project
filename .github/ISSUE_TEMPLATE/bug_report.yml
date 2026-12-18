@@ -6,7 +6,8 @@ body:
     attributes:
       value: |
         Thanks for reporting! Please **never attach game files, keys or saves** you didn't make yourself.
-        Mistakes in the Catbox X text go to Foxdear (see the link on the "New issue" page).
+        Mistakes in the Catbox X text that also show on the Switch go to Foxdear (see the link on the "New issue"
+        page). Text that only looks wrong in Open Catbox (line breaks, missing letters) is a bug to report here.
   - type: textarea
     id: what
     attributes:

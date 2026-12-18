@@ -24,6 +24,12 @@
 *Umineko no Naku Koro ni Saku \~Nekobako to Musou no Koukyoukyoku\~*, rebuilt to run directly on your computer or
 phone, without an emulator. You need your own Switch copy of the game.
 
+> [!NOTE]
+> The English fan translations, [Catbox English](https://github.com/andOlga/umineko-catbox-english) by &Olga and
+> [Catbox X](https://github.com/Foxdear/umineko-catbox-X-english) by Foxdear, were made for the Switch release, not for
+> Open Catbox, and their authors are not involved in this project. Please don't contact their authors for help with
+> Open Catbox: [open an issue here](https://github.com/vVKamiVv/Open-Catbox-Project/issues) instead.
+
 ## 🟥 Spoken in red
 
 - $\color{red}{\textsf{No game data, keys or decompiled code are in this repository.}}$
@@ -224,7 +230,8 @@ Bottom.
 
 - **[shin](https://github.com/DCNick3/shin)** by DCNick3 and contributors: the engine this grew from.
 - **[umineko-catbox-english](https://github.com/andOlga/umineko-catbox-english)** by andOlga and contributors, and
-  **[Catbox X](https://github.com/Foxdear/umineko-catbox-X-english)** by Foxdear: the English translations.
+  **[Catbox X](https://github.com/Foxdear/umineko-catbox-X-english)** by Foxdear: the English translations, made
+  for the Switch release, not for Open Catbox.
 - **07th Expansion** and **Entergram**, for the game.
 
 Full list in [CREDITS.md](CREDITS.md).

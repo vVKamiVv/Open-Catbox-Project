@@ -27,8 +27,9 @@ look for the project is encouraged and welcome to.
 
 ## The English translations
 
-The port is made to play either of two English translations of *Umineko: The Symphony of Catbox and Dreams*. Neither
-is part of this repository or of this project; they are downloaded from their authors when the game is set up.
+The port is made to play either of two English translations of *Umineko: The Symphony of Catbox and Dreams*. Both
+were made for the Switch release, not for Open Catbox, and neither is part of this repository. The launcher downloads
+them from their authors when the game is set up. Please don't contact their authors for help with Open Catbox.
 
 - **[umineko-catbox-english](https://github.com/andOlga/umineko-catbox-english)** by **andOlga** and its
   contributors, who are credited in the [patch's own README](https://github.com/andOlga/umineko-catbox-english#credits).
