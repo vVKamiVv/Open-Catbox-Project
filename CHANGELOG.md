@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## v1.2.4 — 2026-12-18
 
 - **Languages:** the Play and Languages pages no longer show a translator's or publisher's name next to each
   language's name; each language keeps its credits line. The Languages and About pages now say that the fan
