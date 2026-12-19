@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## v1.2.5 — 2026-12-18
 
 - **Linux:** the AppImage's folders can now be opened by every user, not only by root, so sandboxes such as
   Firejail can start it.
