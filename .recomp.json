@@ -1,0 +1,21 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Umineko no Naku Koro ni Saku ~Nekobako to Musou no Koukyoukyoku~",
+  "system": "Switch",
+  "type": "port",
+  "project": "Open Catbox",
+  "status": "released",
+  "targets": ["Windows", "Linux", "macOS", "Android", "iOS"],
+  "toolchain": "shin",
+  "approach": "The game's engine rebuilt from reverse engineering the Switch release, running the game's own data",
+  "maintainers": [{ "name": "vVKamiVv", "link": "https://github.com/vVKamiVv" }],
+  "links": [
+    { "label": "Website", "url": "https://vvkamivv.github.io/Open-Catbox-Project/" },
+    { "label": "RecompLauncher", "url": "https://recomplauncher.com/game/open-catbox-project" },
+    { "label": "Modding guide", "url": "https://vvkamivv.github.io/Open-Catbox-Project/modding.html" },
+    { "label": "Based on shin", "url": "https://github.com/DCNick3/shin" }
+  ],
+  "help": ["Testing on Linux and macOS", "Testing in RecompLauncher's Android app"],
+  "launchers": [{ "path": "launcher/recomplauncher.json", "format": "RecompLauncher" }],
+  "notes": "Needs your own Switch copy of the game. The English fan translations are made by their own authors, who are not part of Open Catbox."
+}
