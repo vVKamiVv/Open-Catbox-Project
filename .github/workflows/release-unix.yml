@@ -77,6 +77,9 @@ jobs:
           image=$(echo target/release/bundle/appimage/*.AppImage)
           mkdir repack && cd repack
           "../$image" --appimage-extract > /dev/null
+          # the unpack leaves every folder 0700: a kernel mount (firejail --appimage, AppImageHub's test) then keeps
+          # everyone but root out, and the tarball below would carry the same modes
+          chmod -R go+rX squashfs-root
           cp ../launcher/recomplauncher.json squashfs-root/
           head -c "$("../$image" --appimage-offset)" "../$image" > runtime
           curl -sSfL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage

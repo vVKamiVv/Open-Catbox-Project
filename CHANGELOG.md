@@ -2,6 +2,11 @@
 
 What changed in each release.
 
+## Unreleased
+
+- **Linux:** the AppImage's folders can now be opened by every user, not only by root, so sandboxes such as
+  Firejail can start it.
+
 ## v1.2.4 — 2026-12-18
 
 - **Languages:** the Play and Languages pages no longer show a translator's or publisher's name next to each
