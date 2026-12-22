@@ -152,7 +152,7 @@ pub fn history(online: bool) -> History {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = "# Changelog\n\nIntro.\n\n## v0.2.0 — 2027-01-02\n\n- Two\n- Long\n  line\n\n\
+    const SAMPLE: &str = "# Changelog\n\nIntro.\n\n## v0.2.0 — 2027-01-02\n\n### Added\n\n- Two\n\n### Fixed\n\n- Long\n  line\n\n\
         ## v0.1.0 — 2026-11-06\n* One <b>raw</b>\n\n## Before the fork\n\n# Version 0.8.1\n- upstream\n";
 
     #[test]

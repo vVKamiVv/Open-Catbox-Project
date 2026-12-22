@@ -1,6 +1,15 @@
 # Changelog
 
-What changed in each release.
+What changed in each release. Releases after v1.2.5 group their changes by type, as in
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
+[Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
+
+## v1.2.6 — 2026-12-22
+
+### Fixed
+
+- **Discord status:** when you play through RecompLauncher, your profile shows only Open Catbox's status, not
+  RecompLauncher's as well. This needs a RecompLauncher version newer than v0.95.0-beta.2.
 
 ## v1.2.5 — 2026-12-18
 

@@ -794,6 +794,11 @@ Format 1; [schema](https://recomplauncher.com/schema/recomplauncher.json).
   `--play` picks as above; or `--lang=en`, `enx` or `ja`) and the game's own `settings.json` options
   (`shin/src/port_settings.rs`): window mode, V-Sync, frame cap, supersampling, button prompts, confirm button and
   Discord status, with the game's defaults.
+- `handles_discord_presence`: `true`, because the game sends its own Discord status (`shin/src/discord.rs`).
+  RecompLauncher then shows none of its own while the game runs; without the field, players saw both. With the game's
+  Discord status turned off, neither shows. RecompLauncher reads the field from the installed release. Its versions up
+  to v0.95.0-beta.2 skip it and still show their own status. (RecompLauncher's code as of commit 2573f5f7,
+  2026-12-22.)
 - `saves`: `{data}/saves`, which RecompLauncher backs up.
 - `folders` (game data, logs, saves, screenshots), an "Open screenshots" action, the message for exit code 2, and the
   oldest supported systems: Windows 10, glibc 2.35, macOS 11.
