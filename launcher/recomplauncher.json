@@ -3,6 +3,7 @@
   "format": 1,
   "name": "Open Catbox",
   "repo": "vVKamiVv/Open-Catbox-Project",
+  "handles_discord_presence": true,
   "inputs": [
     {
       "id": "game",
