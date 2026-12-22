@@ -16,7 +16,7 @@
      into environment variables for the signing command only and never printed.
   3. make-latest-json.ps1 writes latest.json for the GitHub release v<version>; sdu.exe, built and checked as shin.exe,
      is zipped with LICENSE and THIRD-PARTY-NOTICES.txt as sdu-extractor-windows-x64.zip; then SHA256SUMS.txt lists
-     the files.
+     the files, except latest.json, which release-unix.yml changes after publishing.
   4. OpenCatbox-<version>-windows-x64.zip is the same launcher as Open Catbox.exe with shin.exe and
      launcher/recomplauncher.json beside it: what RecompLauncher installs, as it runs no installers (see
      launcher/src/recomp.rs). Unzipped by hand, it is a portable copy.
@@ -137,7 +137,8 @@ Copy-Item -LiteralPath (Join-Path $built "shin.exe"), (Join-Path $root "launcher
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath (Join-Path $OutDir $portable) -Force
 Remove-Item -LiteralPath $stage -Recurse -Force
 
-$files = "OpenCatbox-Setup.exe", "OpenCatbox-Setup.exe.sig", "latest.json", "sdu-extractor-windows-x64.zip", $portable
+# without latest.json: release-unix.yml adds Linux and macOS to it once the release is published
+$files = "OpenCatbox-Setup.exe", "OpenCatbox-Setup.exe.sig", "sdu-extractor-windows-x64.zip", $portable
 $sums = $files | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $OutDir $_)).Hash.ToLower())  $_" }
 [IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $OutDir) "SHA256SUMS.txt"), ($sums -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
-Write-Output "Release v$version in $OutDir`: $($files -join ', '), SHA256SUMS.txt. Upload them to the GitHub release v$version."
+Write-Output "Release v$version in $OutDir`: $($files -join ', '), latest.json, SHA256SUMS.txt. Upload them to the GitHub release v$version."

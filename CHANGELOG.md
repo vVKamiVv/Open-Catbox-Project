@@ -4,6 +4,12 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
 [Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
 
+## Unreleased
+
+### Fixed
+
+- **Downloads:** `SHA256SUMS.txt` no longer lists `latest.json`, whose checksum didn't match.
+
 ## v1.2.6 — 2026-12-22
 
 ### Fixed
