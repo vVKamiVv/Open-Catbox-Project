@@ -4,10 +4,19 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
 [Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
 
-## Unreleased
+## v1.2.7 — 2026-12-23
 
 ### Fixed
 
+- **Linux:** the AppImage no longer closes when the opening movie should start, as it did on CachyOS, Arch and other
+  recent systems.
+- **Linux:** the game in the AppImage now starts on recent systems with an X11 desktop.
+- **Linux:** the AppImage can now play movies with your system's GStreamer, not only with `ffmpeg`.
+- **Linux:** web links in the AppImage's launcher now open on recent systems.
+- **Linux:** the `.deb` and `.rpm` now install a keyboard library that the game needs on X11 desktops. Updating from
+  the launcher doesn't add it: if the game doesn't start, install `libxkbcommon-x11-0` (Debian, Ubuntu) or
+  `libxkbcommon-x11` (Fedora).
+- **Movies:** if a movie can't be played, the game skips it instead of closing.
 - **Downloads:** `SHA256SUMS.txt` no longer lists `latest.json`, whose checksum didn't match.
 
 ## v1.2.6 — 2026-12-22
