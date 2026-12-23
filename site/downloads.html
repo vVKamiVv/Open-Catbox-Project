@@ -114,8 +114,8 @@
               <li><strong>.deb</strong> (Debian, Ubuntu): <code>sudo apt install ./OpenCatbox-amd64.deb</code></li>
               <li><strong>.rpm</strong> (Fedora): <code>sudo dnf install ./OpenCatbox-x86_64.rpm</code></li>
             </ul>
-            <p class="dim">Movies need GStreamer's H.264 plugin. The .deb and .rpm bring it in; with the AppImage,
-              install <code>gstreamer1.0-libav</code> or <code>gstreamer1-plugin-openh264</code>.</p>
+            <p class="dim">Movies need a video decoder. The .deb and .rpm bring one in; with the AppImage, install
+              <code>ffmpeg</code> (on Fedora, <code>gstreamer1-plugin-openh264</code>).</p>
           </div>
 
           <div class="panel system" data-os="android" id="android">

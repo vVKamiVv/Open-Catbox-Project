@@ -102,9 +102,9 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 - `OpenCatbox-amd64.deb` for Debian and Ubuntu: `sudo apt install ./OpenCatbox-amd64.deb`
 - `OpenCatbox-x86_64.rpm` for Fedora: `sudo dnf install ./OpenCatbox-x86_64.rpm`
 
-The game plays its movies with GStreamer, which needs its H.264 video plugin. The `.deb` and `.rpm` install it for
-you. With the AppImage, install `gstreamer1.0-libav` (Debian, Ubuntu) or `gstreamer1-plugin-openh264` (Fedora)
-yourself. Without the plugin the game skips its movies.
+The game needs a video decoder to play its movies. The `.deb` and `.rpm` install one for you. With the AppImage,
+install `ffmpeg` if your system doesn't have it (on Fedora, install `gstreamer1-plugin-openh264` instead). Without a
+decoder the game skips its movies.
 
 </details>
 

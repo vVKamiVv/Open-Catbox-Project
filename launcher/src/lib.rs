@@ -461,6 +461,79 @@ fn end_with_launcher(child: &Child) {
     }
 }
 
+/// What an AppImage's `AppRun` sets for the libraries packed in it, for itself and every program it starts
+#[cfg(target_os = "linux")]
+const APPRUN_SETS: [&str; 18] = [
+    "APPDIR", "GDK_PIXBUF_MODULE_FILE", "GIO_MODULE_DIR", "GI_TYPELIB_PATH", "GSETTINGS_SCHEMA_DIR",
+    "GST_PLUGIN_SYSTEM_PATH", "GST_PLUGIN_SYSTEM_PATH_1_0", "GTK_DATA_PREFIX", "GTK_EXE_PREFIX", "GTK_IM_MODULE_FILE",
+    "GTK_PATH", "LD_LIBRARY_PATH", "PATH", "PERLLIB", "PYTHONHOME", "PYTHONPATH", "QT_PLUGIN_PATH", "XDG_DATA_DIRS",
+];
+
+/// The variables to change to take the AppImage's folders back out: what is left of each, or `None`. Nothing outside an
+/// AppImage. The system's own programs break with the packed libraries: Arch's ffmpeg, `gio open` and others quit at
+/// once.
+#[cfg(target_os = "linux")]
+fn without_appimage(var: impl Fn(&str) -> Option<OsString>) -> Vec<(&'static str, Option<OsString>)> {
+    let packed = |dir: &PathBuf| dir.is_absolute() && dir.ancestors().any(|d| d.join("AppRun").is_file());
+    let mut changed = Vec::new();
+    for name in APPRUN_SETS {
+        let Some(value) = var(name) else { continue };
+        let (gone, kept): (Vec<_>, Vec<_>) = std::env::split_paths(&value).partition(packed);
+        if !gone.is_empty() {
+            let kept = std::env::join_paths(kept.iter().filter(|dir| !dir.as_os_str().is_empty()));
+            changed.push((name, kept.ok().filter(|kept| !kept.is_empty())));
+        }
+    }
+    if !changed.is_empty() {
+        // no folder, but AppRun's too: it replaces the player's own theme
+        changed.push(("GTK_THEME", None));
+    }
+    changed
+}
+
+/// Has `cmd` start as it would without the AppImage around the launcher; whether there is one
+#[cfg(target_os = "linux")]
+fn leave_appimage(cmd: &mut std::process::Command) -> bool {
+    let changed = without_appimage(|name| std::env::var_os(name));
+    for (name, value) in &changed {
+        match value {
+            Some(value) => cmd.env(name, value),
+            None => cmd.env_remove(name),
+        };
+    }
+    !changed.is_empty()
+}
+
+/// The folder of the system's GStreamer, when all the game needs of it is there. `/usr/lib` itself is not looked at: it
+/// holds 32-bit libraries on Fedora, and on Arch `/usr/lib64` is a link to it.
+#[cfg(target_os = "linux")]
+fn system_gstreamer() -> Option<PathBuf> {
+    [format!("/usr/lib/{}-linux-gnu", std::env::consts::ARCH).as_str(), "/usr/lib64"]
+        .map(PathBuf::from)
+        .into_iter()
+        .find(|dir| ["app", "video"].iter().all(|lib| dir.join(format!("libgst{lib}-1.0.so.0")).is_file()))
+}
+
+/// Linux: opens a link in the browser. From an AppImage, the opener plugin would start it with the packed libraries.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") {
+        return Err("Only web links can be opened.".into());
+    }
+    use std::process::{Command, Stdio};
+    let mut cmd = Command::new("xdg-open");
+    cmd.arg(&url).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    if leave_appimage(&mut cmd) {
+        if let Ok(mut child) = cmd.spawn() {
+            // some systems' xdg-open runs as long as the browser it started
+            std::thread::spawn(move || child.wait());
+            return Ok(());
+        }
+    }
+    tauri_plugin_opener::open_url(&url, None::<&str>).map_err(|e| e.to_string())
+}
+
 /// Starts shin with `args`. It is a console app: it runs hidden, so its output goes to a log for diagnosing problems.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn start_game(data: &Path, args: &[OsString], debug_logging: bool, tied: bool) -> Result<u32, String> {
@@ -478,6 +551,23 @@ fn start_game(data: &Path, args: &[OsString], debug_logging: bool, tied: bool) -
         .stdout(log.try_clone().map_err(|e| e.to_string())?)
         .stderr(log);
     setup::no_window(&mut cmd);
+    // from an AppImage, the game finds the packed libraries by its own run path. The packed GStreamer can't load the
+    // system's plugins, where the H.264 decoder is, so the system's GStreamer goes first when it is installed
+    #[cfg(target_os = "linux")]
+    if leave_appimage(&mut cmd) {
+        if let Some(dir) = system_gstreamer() {
+            let own = match cmd.get_envs().find(|(name, _)| *name == "LD_LIBRARY_PATH") {
+                Some((_, value)) => value.map(OsString::from),
+                None => std::env::var_os("LD_LIBRARY_PATH"),
+            };
+            let mut paths = own.unwrap_or_default();
+            if !paths.is_empty() {
+                paths.push(":");
+            }
+            paths.push(dir);
+            cmd.env("LD_LIBRARY_PATH", paths);
+        }
+    }
     // tied: the game takes this process's place, so ending it ends the game; returns only on failure
     #[cfg(unix)]
     if tied {
@@ -1109,6 +1199,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "linux")]
+            open_link,
             get_state,
             save_settings,
             migrate,
@@ -1162,4 +1254,26 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running the launcher");
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    /// The AppImage's folders go, wherever in a list and however deep; what is not the AppImage's stays as it is, and so
+    /// does the data folder that RecompLauncher keeps inside the unpacked AppImage
+    #[test]
+    fn programs_start_without_the_appimages_folders() {
+        let app = std::env::temp_dir().join(format!("oc-appdir-{}", std::process::id()));
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::write(app.join("AppRun"), "").unwrap();
+        let a = app.display();
+        let clean = |set: &str, value: String| super::without_appimage(|name| (name == set).then(|| value.clone().into()));
+        assert_eq!(
+            clean("LD_LIBRARY_PATH", format!("{a}/usr/lib/:/opt/mine:{a}/usr/lib/x86_64-linux-gnu/::/usr/lib:")),
+            [("LD_LIBRARY_PATH", Some("/opt/mine:/usr/lib".into())), ("GTK_THEME", None)]
+        );
+        assert_eq!(clean("GTK_PATH", format!("{a}//usr/lib/gtk-3.0")), [("GTK_PATH", None), ("GTK_THEME", None)]);
+        assert_eq!(clean("LD_LIBRARY_PATH", "/opt/mine::usr/lib".into()), []);
+        assert_eq!(clean("RECOMPLAUNCHER_DATA", format!("{a}/recompdata")), []);
+        std::fs::remove_dir_all(app).unwrap();
+    }
 }

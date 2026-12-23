@@ -34,7 +34,7 @@ impl H264DecoderTrait for AutoH264Decoder {
         }
         Ok(Self::None(NoH264Decoder::with_reason(
             track,
-            "GStreamer has no H.264 decoder; install gst-libav (gstreamer1.0-libav on Debian and Ubuntu, \
+            "no H.264 decoder found; install ffmpeg or GStreamer's plugin (gstreamer1.0-libav on Debian and Ubuntu, \
              gstreamer1-plugin-openh264 on Fedora)",
         )))
     }

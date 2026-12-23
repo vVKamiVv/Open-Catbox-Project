@@ -1349,7 +1349,11 @@ document.addEventListener("keydown", (e) => {
 // links open in the browser, never inside the launcher window
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href^='http']");
-  if (a) { e.preventDefault(); opener.openUrl(a.href); }
+  if (!a) return;
+  e.preventDefault();
+  // Linux: from an AppImage, the plugin would start the browser with the packed libraries (open_link)
+  if (/Linux/.test(navigator.userAgent) && !ANDROID) invoke("open_link", { url: a.href }).catch(console.error);
+  else opener.openUrl(a.href);
 });
 
 // About: the licence texts (about 1 MB) load the first time they are opened

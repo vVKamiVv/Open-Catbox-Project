@@ -32,13 +32,21 @@ fn h264_caps() -> gst::Caps {
         .build()
 }
 
-/// Whether GStreamer has a decoder for the movies' H.264 (most distributions install it apart from GStreamer itself)
+/// Whether GStreamer has a decoder for the movies' H.264 and what the pipeline puts around it (most distributions
+/// install both apart from GStreamer itself)
 pub fn can_decode_h264() -> bool {
     init();
     let caps = h264_caps();
-    gst::ElementFactory::factories_with_type(gst::ElementFactoryType::DECODER, gst::Rank::MARGINAL)
+    let decoders = gst::ElementFactory::factories_with_type(
+        gst::ElementFactoryType::DECODER,
+        gst::Rank::MARGINAL,
+    );
+    ["decodebin", "queue", "videoconvert"]
         .iter()
-        .any(|factory| factory.can_sink_any_caps(&caps))
+        .all(|name| gst::ElementFactory::find(name).is_some())
+        && decoders
+            .iter()
+            .any(|factory| factory.can_sink_any_caps(&caps))
 }
 
 pub struct GStreamerH264Decoder {

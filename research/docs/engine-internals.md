@@ -452,9 +452,10 @@ Foundation's own decoder on one thread per movie, up to 8 frames ahead (`media_f
 ffmpeg pipe when Media Foundation cannot be set up (the "N" editions without the Media Feature Pack); on Linux,
 GStreamer when it has an H.264 decoder (`gstreamer.rs`, `linux.rs`); on macOS and iOS, VideoToolbox
 (`video_toolbox.rs`, pictures put in display order). Each falls back to the ffmpeg pipe (`spawn_ffmpeg.rs`, Annex B
-in, y4m out), and without ffmpeg the movies are skipped (`none.rs`); iOS cannot start programs, so there a movie
-VideoToolbox cannot decode is skipped. On Android, MediaCodec through the NDK (`media_codec.rs`, on the
-game's thread); there is no ffmpeg there, so a phone without an H.264 decoder skips the movies. Frames
+in, y4m out), and without ffmpeg the movies are skipped (`none.rs`). A decoder that starts but gives no picture skips
+the movie too (`VideoPlayerHandle::new`): an ffmpeg that cannot run is only noticed then. iOS cannot start programs,
+so there a movie VideoToolbox cannot decode is skipped. On Android, MediaCodec through the NDK (`media_codec.rs`, on
+the game's thread); there is no ffmpeg there, so a phone without an H.264 decoder skips the movies. Frames
 arrive as NV12 and are drawn by the `movie` / `movie_alpha` programs; the alpha of transparent movies is read from
 the bottom half of the frame (§15).
 
