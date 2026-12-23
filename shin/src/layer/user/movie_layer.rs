@@ -263,6 +263,11 @@ impl AdvUpdatable for MovieLayerImpl {
         if !self.repeat || !self.video_player.is_finished() {
             return;
         }
+        // it never gave a picture (no decoder for it), and would not the next time either
+        if self.video_player.get_frame().is_none() {
+            self.repeat = false;
+            return;
+        }
         let mut shared = self.shared.lock();
         let Some(task) = &mut shared.restart else {
             let (movie, device, audio_manager) = (

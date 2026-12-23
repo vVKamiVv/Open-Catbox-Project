@@ -60,8 +60,14 @@ impl VideoPlayerHandle {
             .get_mp4_track_info(|track| track.timescale());
 
         let start = std::time::Instant::now();
-        // a system with no decoder for it (Android, until it has one) skips the movie rather than stopping the game
-        let mut video_decoder = match H264Decoder::new(mp4.video_track) {
+        // a system that can't decode it (no decoder, or an ffmpeg that quits at once) skips the movie rather than
+        // stopping the game
+        let decoder = H264Decoder::new(mp4.video_track).and_then(|mut decoder| {
+            let first_frame = decoder.read_frame().context("Reading first frame")?;
+            let size = decoder.frame_size().context("Getting H264 frame size")?;
+            Ok((decoder, first_frame, size))
+        });
+        let (video_decoder, pending_frame, frame_size) = match decoder {
             Ok(decoder) => decoder,
             Err(err) => {
                 error!("Cannot decode the movie, so it is skipped: {err:#}");
@@ -77,17 +83,11 @@ impl VideoPlayerHandle {
                 });
             }
         };
-        let pending_frame = video_decoder.read_frame().context("Reading first frame")?;
         let duration = start.elapsed();
 
         info!("H264Decoder::new took {:?}", duration);
 
-        let video_texture = VideoFrameTexture::new(
-            device,
-            video_decoder
-                .frame_size()
-                .context("Getting H264 frame size")?,
-        );
+        let video_texture = VideoFrameTexture::new(device, frame_size);
 
         let audio_handle = if let Some(track) = mp4.audio_track {
             let frame_source = AacFrameSource::new(track).context("Initializing AacFrameSource")?;

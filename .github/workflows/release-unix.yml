@@ -80,6 +80,9 @@ jobs:
           # the unpack leaves every folder 0700: a kernel mount (firejail --appimage, AppImageHub's test) then keeps
           # everyone but root out, and the tarball below would carry the same modes
           chmod -R go+rX squashfs-root
+          # on X11 the game loads the system's libxkbcommon-x11 next to this one, and stops at once when that is newer;
+          # without it, the game uses the system's pair
+          rm -f squashfs-root/usr/lib/libxkbcommon.so.0
           cp ../launcher/recomplauncher.json squashfs-root/
           head -c "$("../$image" --appimage-offset)" "../$image" > runtime
           curl -sSfL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage

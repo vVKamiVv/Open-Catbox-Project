@@ -632,6 +632,19 @@ Windows installer).
   `-rpm`) and `darwin-aarch64`/`darwin-x86_64`, which the release workflow adds next to the Windows entry.
 - **Movies:** the `.deb` and `.rpm` depend on GStreamer and recommend its H.264 plugin (`gstreamer1.0-libav`,
   `gstreamer1-plugin-openh264`); see [linux-macos-port.md](linux-macos-port.md).
+- **The AppImage's folders:** its `AppRun` puts them in `LD_LIBRARY_PATH`, `PATH`, `GTK_PATH` and more, for itself and
+  every program started from it. The system's programs then load the packed, older libraries and stop: Arch's ffmpeg
+  with an "undefined symbol" in libcurl (from the packed libnghttp2), `gio open` in the same way. So the launcher takes
+  them back out (`leave_appimage`) for the game and for the browser. On Linux, links go through its own command,
+  `open_link`, because the opener plugin would start the browser with them.
+- **The AppImage's GStreamer:** the packed one (Ubuntu 22.04's 1.20) cannot load a newer system's plugins, where the
+  H.264 decoder is. The game finds the packed libraries by its run path (`$ORIGIN/../lib`), so `start_game` puts the
+  system's library folder in `LD_LIBRARY_PATH` when GStreamer is installed there, and the game uses that one, as it does
+  with the `.deb` and `.rpm`. Without it, the system's ffmpeg decodes the movies.
+- **No packed libxkbcommon:** `release-unix.yml` takes it out of the AppImage. On X11 the game loads
+  `libxkbcommon-x11`, which only the system has; with an older libxkbcommon next to it, it stops at
+  `xkb_context_ref: Assertion 'ctx->refcnt' failed`. The `.deb` recommends `libxkbcommon-x11-0` and
+  the `.rpm` `libxkbcommon-x11`. A hard dependency could stop the updater, which installs with `dpkg -i` or `rpm -U`.
 - **WebKitGTK:** on Linux the launcher sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` (unless already set), because the
   DMA-BUF renderer leaves the window blank on NVIDIA drivers, virtual machines and WSL.
 - **macOS signing:** ad hoc only. macOS blocks the first start once; the player allows it in System Settings →

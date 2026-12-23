@@ -22,7 +22,7 @@ Related documents:
   - For the game: `cmake libasound2-dev libudev-dev libxkbcommon-dev libgstreamer1.0-dev
     libgstreamer-plugins-base1.0-dev`. GStreamer is always built in on Linux.
   - For movies at run time: `gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav` (the H.264
-    decoder is in `gstreamer1.0-libav`; on Fedora, `gstreamer1-plugin-openh264` from RPM Fusion).
+    decoder is in `gstreamer1.0-libav`; on Fedora, in `gstreamer1-plugin-openh264`).
   - For the launcher (Tauri's WebKitGTK window): `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
     librsvg2-dev`.
   - On GitHub's Ubuntu 22.04 runner, CI first removes `libunwind-14-dev`, which conflicts with the `libunwind-dev`
@@ -180,7 +180,7 @@ The game's movies are H.264. The decoder is chosen in `shin-video/src/h264_decod
 | | Then | Plan |
 |---|---|---|
 | Windows | Media Foundation (built into Windows), ffmpeg as a fallback | unchanged |
-| Linux | `ffmpeg` on the PATH, or a build with the `gstreamer` feature | GStreamer: most desktops have it; H.264 needs gst-libav or openh264 (Fedora: RPM Fusion) |
+| Linux | `ffmpeg` on the PATH, or a build with the `gstreamer` feature | GStreamer: most desktops have it; H.264 needs gst-libav or openh264 (Fedora) |
 | macOS | `ffmpeg` on the PATH | a new VideoToolbox backend (built into macOS), shaped like `media_foundation.rs` |
 
 Telling players to install ffmpeg works, but it is a poor first experience.
