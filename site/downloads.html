@@ -6,6 +6,7 @@
   <title>Downloads · Open Catbox Project</title>
   <meta name="description" content="Open Catbox for Windows, macOS, Linux (AppImage, .deb, .rpm), Android and iOS, and every earlier version.">
   <meta property="og:title" content="Downloads · Open Catbox Project">
+  <meta property="og:description" content="Open Catbox for Windows, macOS, Linux (AppImage, .deb, .rpm), Android and iOS, and every earlier version.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/downloads.html">
   <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
@@ -15,6 +16,10 @@
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
 </head>
 <body class="board">
   <header class="topbar">
@@ -42,12 +47,15 @@
           <a href="#android">Android</a>
           <a href="#ios">iPhone and iPad</a>
         </nav>
+        <p class="dim caution">As of 2026-12-08: <span class="red">red</span> is tested the most, <span class="blue-word">blue</span>
+          is still being proven. Problems are welcome as
+          <a href="https://github.com/vVKamiVv/Open-Catbox-Project/issues/new/choose">issues</a>.</p>
       </section>
 
-      <section class="wrap block">
+      <section class="wrap block bring">
         <div class="needs cut">
           <div class="needs-head">
-            <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8zM8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/></svg>
+            <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8z"/><path class="flaps" d="M8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/><path class="tape" d="M27 20v10h10V20"/></svg>
             <div><h2 class="h3">You need</h2><p class="box-line">No game data is included: the box ships empty, and you bring the game.</p></div>
           </div>
           <ul>
@@ -111,11 +119,19 @@
             </div>
             <ul>
               <li><strong>AppImage:</strong> make it executable, then run it.</li>
-              <li><strong>.deb</strong> (Debian, Ubuntu): <code>sudo apt install ./OpenCatbox-amd64.deb</code></li>
-              <li><strong>.rpm</strong> (Fedora): <code>sudo dnf install ./OpenCatbox-x86_64.rpm</code></li>
+              <li><strong>.deb</strong> (Debian, Ubuntu): <span class="cmd"><code>sudo apt install ./OpenCatbox-amd64.deb</code></span></li>
+              <li><strong>.rpm</strong> (Fedora): <span class="cmd"><code>sudo dnf install ./OpenCatbox-x86_64.rpm</code></span></li>
             </ul>
-            <p class="dim">Movies need a video decoder. The .deb and .rpm bring one in; with the AppImage, install
-              <code>ffmpeg</code> (on Fedora, <code>gstreamer1-plugin-openh264</code>).</p>
+            <details class="trouble">
+              <summary>If something doesn't work</summary>
+              <p class="dim"><strong>The AppImage doesn't open:</strong> install FUSE (<code>libfuse2t64</code> on Ubuntu
+                24.04).</p>
+              <p class="dim"><strong>Movies are skipped:</strong> they need a video decoder. The .deb and .rpm bring one
+                in. The AppImage plays them with your system's GStreamer or <code>ffmpeg</code>; on Fedora, install
+                <code>gstreamer1-plugin-openh264</code>.</p>
+              <p class="dim"><strong>The game doesn't start after an update, on an X11 desktop:</strong> install
+                <code>libxkbcommon-x11-0</code> (Debian, Ubuntu) or <code>libxkbcommon-x11</code> (Fedora).</p>
+            </details>
           </div>
 
           <div class="panel system" data-os="android" id="android">
@@ -123,6 +139,7 @@
             <h2 class="display">Android</h2>
             <p class="said blue">Tested less than Windows so far.</p>
             <p class="dim">Android 9 or later: phones, tablets and Chromebooks. The game data takes about 11 GB.</p>
+            <p class="dim">Played by touch or with a controller: <a href="index.html#touch">where the buttons go</a>.</p>
             <div class="buttons">
               <a class="btn play" data-file="OpenCatbox.apk"
                  href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox.apk">APK<span class="size"></span></a>
@@ -141,6 +158,7 @@
             <h2 class="display">iPhone and iPad</h2>
             <p class="said blue">Tried on iPhone, not yet on an iPad.</p>
             <p class="dim">iOS 15 or later. The game data takes about 11 GB.</p>
+            <p class="dim">Played by touch or with a controller: <a href="index.html#touch">where the buttons go</a>.</p>
             <div class="buttons">
               <a class="btn" data-file="OpenCatbox.ipa"
                  href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox.ipa">IPA<span class="size"></span></a>
@@ -150,15 +168,12 @@
             <ol class="steps">
               <li>Install AltStore (or SideStore) as its website explains.</li>
               <li>In AltStore, go to <strong>Sources → +</strong> and add
-                <code>https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json</code>.</li>
+                <span class="cmd"><code>https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json</code></span></li>
               <li>Install Open Catbox from <strong>Browse</strong>. New versions show there as updates.</li>
               <li>Copy your dump and keys to the Files app, then pick them in the app's setup.</li>
             </ol>
           </div>
         </div>
-        <p class="dim caution">As of 2026-12-08: <span class="red">red</span> is tested the most, <span class="blue-word">blue</span>
-          is still being proven. Problems are welcome as
-          <a href="https://github.com/vVKamiVv/Open-Catbox-Project/issues/new/choose">issues</a>.</p>
       </section>
 
       <section class="wrap block">
@@ -174,11 +189,11 @@
               <a href="modding.html">modding guide</a>.</p>
             <div class="buttons tight">
               <a class="btn" data-file="sdu-extractor-windows-x64.zip"
-                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows<span class="size"></span></a>
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">sdu for Windows<span class="size"></span></a>
               <a class="btn" data-file="sdu-extractor-macos-universal.tar.gz"
-                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS<span class="size"></span></a>
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">sdu for macOS<span class="size"></span></a>
               <a class="btn" data-file="sdu-extractor-linux-x86_64.tar.gz"
-                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux<span class="size"></span></a>
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">sdu for Linux<span class="size"></span></a>
             </div>
           </div>
         </div>
@@ -199,20 +214,43 @@
     <div class="wrap">
       <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
         · <a href="credits.html">Credits</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami, the hub</a></p>
       <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
         shin project or the translation teams.</p>
     </div>
   </footer>
 
+  <script src="effects.js"></script>
   <script>
     const ua = navigator.userAgent;
-    // an iPad's Safari says it is a Mac; a Mac has no touch screen
-    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    // Chromebooks run the Android app; an iPad's Safari says it is a Mac, and a Mac has no touch screen
+    const os = /Android|CrOS/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     const panel = document.querySelector(`.system[data-os="${os}"]`);
     panel.classList.add("mine");
     panel.querySelector(".yours").hidden = false;
     // this visitor's system comes first
     panel.parentElement.prepend(panel);
+
+    // a command, or an address to type in, copies with one press
+    document.querySelectorAll(".cmd").forEach((box) => {
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "Copy";
+      copy.setAttribute("aria-live", "polite");
+      let back = 0;
+      copy.addEventListener("click", () => {
+        const text = box.querySelector("code");
+        const tell = (word) => {
+          copy.textContent = word;
+          clearTimeout(back);
+          back = setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+        };
+        const select = () => { getSelection().selectAllChildren(text); tell("Selected"); };
+        if (navigator.clipboard) navigator.clipboard.writeText(text.textContent).then(() => tell("Copied"), select);
+        else select();
+      });
+      box.append(copy);
+    });
 
     const mb = (bytes) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
     const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });

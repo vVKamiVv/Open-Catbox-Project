@@ -6,6 +6,7 @@
   <title>Changelog · Open Catbox Project</title>
   <meta name="description" content="What changed in each release of Open Catbox.">
   <meta property="og:title" content="Changelog · Open Catbox Project">
+  <meta property="og:description" content="What changed in each release of Open Catbox.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/changelog.html">
   <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
@@ -15,6 +16,10 @@
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
 </head>
 <body class="board">
   <header class="topbar">
@@ -31,11 +36,12 @@
     </div>
   </header>
 
-  <main class="wrap hero" style="max-width: 1080px">
+  <main class="wrap hero" style="max-width: 56em">
     <p class="kicker">The chronicle</p>
     <h1 class="display page-title">What changed</h1>
     <p class="dim lead">Every release, newest first. The launcher shows the same list under Version history, and
       <a href="downloads.html">Downloads</a> has every version.</p>
+    <nav class="jump" id="jump" aria-label="Jump to a release" hidden></nav>
     <div class="log" id="log">
       <p class="dim">The changelog is also <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">on GitHub</a>.</p>
     </div>
@@ -45,11 +51,13 @@
     <div class="wrap">
       <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
         · <a href="credits.html">Credits</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami, the hub</a></p>
       <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
         shin project or the translation teams.</p>
     </div>
   </footer>
 
+  <script src="effects.js"></script>
   <script>
     // CHANGELOG.md (copied beside this page when the site is published) as one window per release. It uses only
     // "## " releases, "### " subheadings, "- " lists nested by two spaces, paragraphs, **bold**, `code` and links.
@@ -120,8 +128,18 @@
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((md) => {
         document.getElementById("log").innerHTML = render(md);
-        // a link to one release (changelog.html#v1.2.0) lands on it once it is drawn
-        if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+        const jump = document.getElementById("jump");
+        for (const entry of document.querySelectorAll("#log .release-entry[id]")) {
+          const link = document.createElement("a");
+          link.href = "#" + entry.id;
+          link.textContent = entry.id;
+          jump.append(link);
+        }
+        jump.hidden = !jump.children.length;
+        window.Catbox?.arrive?.(document.getElementById("log"));
+        // a link to one release (changelog.html#v1.2.0) lands on it once it is drawn, in the fonts that set its height
+        const linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (linked) document.fonts.ready.then(() => linked.scrollIntoView());
       })
       .catch(() => {});
   </script>

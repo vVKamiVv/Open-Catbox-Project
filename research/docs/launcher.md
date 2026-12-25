@@ -883,12 +883,19 @@ commented sections: base, layout, components, screens, motion, phones), `app.js`
 Cinzel, Cormorant Garamond and Shippori Mincho B1 (the launcher's fonts from `launcher/ui/fonts`; Shippori is cut to
 the letters it uses with fontTools' subsetter). The homepage has a link to the latest release's changes, the
 headline and a download button (for the visitor's system, with the latest version and its size when the release has
-it), a screenshot in a gold frame with the game's message window over it, a slanted maroon band of facts, the
-features as red truth and blue truth, the launcher speaking in a message window, and Getting started as "The
-Epitaph" in four twilights. Downloads, Modding, Credits and Changelog share the header, the boxes with cut corners
-and the footer. The Changelog page (`changelog.html`) reads `CHANGELOG.md` and shows each release in its own box,
-newest first, without Unreleased; `changelog.html#v1.2.0` jumps to one. `.github/workflows/pages.yml` publishes the
-site with `CHANGELOG.md` and the launcher's fonts and icon.
+it), a screenshot in a gold frame with the game's message window under it, then four numbered features: the likeness
+to the original in red truth, the extras marked with golden butterflies, the touch buttons and swipes, and the
+launcher speaking in a message window. Getting started is "The Epitaph" in four twilights. Downloads, Modding,
+Credits and Changelog share the header, the boxes with cut corners and the footer. The Changelog page
+(`changelog.html`) reads `CHANGELOG.md` and shows each release in its own box, newest first, without Unreleased;
+`changelog.html#v1.2.0` jumps to one. `.github/workflows/pages.yml` publishes the site with `CHANGELOG.md` and the
+launcher's fonts and icon.
+
+- **Touch buttons on the homepage.** Drawn by `style.css` over a screenshot, for a phone (20:9) or a tablet (4:3), with
+  the sizes and places of `shin/src/ui/touch_bar.rs`. Change both together.
+- **Effects.** `site/effects.js` draws the butterflies, the red strokes and the parts that open as they are reached.
+  Each page's head sets the class `motion` unless the visitor asks for reduced motion; without it, or without the
+  script, every page stands complete. Only `.fx`, which the script sets, hides anything until it is reached.
 
 **Icons.** A blue O and a red C in Cinzel on dark maroon, drawn by `launcher/make-icons.py`
 (`python launcher/make-icons.py`, needs Pillow, fontTools and brotli). It writes every system's sizes to

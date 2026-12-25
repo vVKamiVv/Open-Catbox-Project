@@ -44,11 +44,11 @@ phone, without an emulator. You need your own Switch copy of the game.
   </tr>
   <tr>
     <td><img src="site/screenshots/ep3-beatrice-red-truth.webp" alt="Beatrice speaking the red truth in Episode 3"></td>
-    <td><img src="site/screenshots/ep5-battler-red-truth.webp" alt="Battler speaking the red truth in Episode 5"></td>
+    <td><img src="site/screenshots/config-advanced.webp" alt="The Advanced tab in the game's Config menu"></td>
   </tr>
 </table>
 
-<sub>Captured from the port at 1920×1080 with Catbox English, shown smaller.</sub>
+<sub>Captured from the port with Catbox English, shown smaller.</sub>
 
 ## 🦋 The Golden Land so far
 
@@ -102,9 +102,9 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 - `OpenCatbox-amd64.deb` for Debian and Ubuntu: `sudo apt install ./OpenCatbox-amd64.deb`
 - `OpenCatbox-x86_64.rpm` for Fedora: `sudo dnf install ./OpenCatbox-x86_64.rpm`
 
-The game needs a video decoder to play its movies. The `.deb` and `.rpm` install one for you. With the AppImage,
-install `ffmpeg` if your system doesn't have it (on Fedora, install `gstreamer1-plugin-openh264` instead). Without a
-decoder the game skips its movies.
+The game needs a video decoder to play its movies. The `.deb` and `.rpm` install one for you. The AppImage uses your
+system's GStreamer or `ffmpeg`. If the game skips its movies, install `ffmpeg` (on Fedora,
+`gstreamer1-plugin-openh264`).
 
 </details>
 
@@ -186,6 +186,9 @@ How the launcher works: [`launcher.md`](research/docs/launcher.md).
 | Hold left Ctrl | | Fast-forward |
 | F5 or P / F9 or L | ZR / ZL | Quick save (in a gallery, save the item) / quick load |
 | F11 (Cmd+Ctrl+F on a Mac) / F12 | | Fullscreen / screenshot |
+
+On a phone or tablet, swipe during the story: right for the system menu, left for the auto, skip, backlog and chapter
+buttons, down to hide the text box.
 
 <details>
 <summary>More controls</summary>
