@@ -301,8 +301,9 @@ the game's, with an optional `mod.json`:
 
 - **Adding.** **Add folder…** copies a folder in; links (symlinks) in it are skipped, so nothing outside the folder
   is copied. **Add .zip…** unpacks an archive; if everything in it sits in one top folder (as zipping a mod's folder
-  produces), that folder level is dropped. Archive paths that would leave the mod's folder are refused; a `\` in a
-  path is read as a folder separator, because Windows' built-in zipping writes them. Android and iOS offer only
+  produces), that folder level is dropped. Archive paths that would leave the mod's folder are refused, and on Windows
+  also names it doesn't allow (with `:` or `?`, or ending in a dot); a `\` in a path is read as a folder separator,
+  because Windows' built-in zipping writes them. Android and iOS offer only
   **Add .zip…**. The mod is named after the folder or archive, copied into `mods/<name>.part/` and renamed when
   complete, and goes on top of the list, turned on.
 - **Managing.** Each mod can be turned off, moved up or down, or removed. Removing asks first, deletes the mod's
@@ -321,6 +322,10 @@ the game's, with an optional `mod.json`:
   (`script_hash`). The mod card says which installed languages its patch matches. Before each start the launcher
   records the story mods in use in `story-mods.txt` beside the save; when the player presses Play and the picked save
   was last played with different story mods, the launcher asks first (`story_check`).
+- **Known issue: names ending in `.part`** (seen in v1.2.8, not fixed yet). A mod added from `foo.part.zip` or from a
+  folder `foo.part` is stored in `mods/foo.part/`. `order` skips such folders as unfinished copies, so the mod is
+  neither listed nor played. Adding a mod named `foo` later uses the same folder for its own copy, and deletes what is
+  in it first. Renaming the mod before adding it avoids both. Possible fix: `add` refuses names ending in `.part`.
 
 ## Saves
 
