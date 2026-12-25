@@ -168,7 +168,7 @@ fn unpack(zip: &Path, dir: &Path) -> Result<(), String> {
     fs::create_dir_all(dir.join("exefs")).map_err(|e| e.to_string())?;
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-        let name = entry.name().replace('\\', "/");
+        let name = entry.name().map_err(|e| e.to_string())?.replace('\\', "/");
         let lower = name.to_ascii_lowercase();
         let file_name = name.rsplit('/').next().unwrap_or_default();
         let stem = file_name

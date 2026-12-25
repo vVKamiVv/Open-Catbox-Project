@@ -309,13 +309,14 @@ fn unzip(zip: &Path, to: &Path) -> Result<usize, String> {
         }
         // zips made on Windows (PowerShell's Compress-Archive) may separate folders with `\`, which elsewhere is
         // a character of the name; checked again once it separates folders
-        let name = PathBuf::from(entry.name().replace('\\', "/"));
+        let raw = entry.name().map_err(|e| e.to_string())?;
+        let name = PathBuf::from(raw.replace('\\', "/"));
         let safe = entry.enclosed_name().is_some()
             && name
                 .components()
                 .all(|c| matches!(c, std::path::Component::Normal(_)));
         if !safe {
-            return Err(format!("The archive has an unsafe path: {}", entry.name()));
+            return Err(format!("The archive has an unsafe path: {raw}"));
         }
         names.push((i, name));
     }
