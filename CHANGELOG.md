@@ -4,7 +4,7 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
 [Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
 
-## Unreleased
+## v1.2.8 — 2026-12-25
 
 ### Added
 
@@ -12,6 +12,8 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 
 ### Changed
 
+- **Mods:** on Windows, the launcher now refuses a mod `.zip` when a file or folder name in it isn't allowed there, such
+  as one with `:` or `?`, or one that ends in a dot. Rename it and zip the mod again.
 - **Website:** a new look.
 
 ### Security
