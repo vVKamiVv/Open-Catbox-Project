@@ -14,6 +14,11 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 
 - **Website:** a new look.
 
+### Security
+
+- **Libraries:** updated most of the ones with known security problems, among them those that unpack mods, language
+  downloads and `.nup` files.
+
 ## v1.2.7 — 2026-12-23
 
 ### Fixed
