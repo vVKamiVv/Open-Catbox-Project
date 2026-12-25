@@ -4,6 +4,16 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
 [Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
 
+## Unreleased
+
+### Added
+
+- **Website:** a part on touch controls: where the buttons are and what each swipe does.
+
+### Changed
+
+- **Website:** a new look.
+
 ## v1.2.7 — 2026-12-23
 
 ### Fixed

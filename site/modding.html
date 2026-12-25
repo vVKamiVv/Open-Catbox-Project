@@ -6,6 +6,7 @@
   <title>Modding · Open Catbox Project</title>
   <meta name="description" content="How to make mods for Open Catbox: pictures, sprites, music, text and story changes.">
   <meta property="og:title" content="Modding · Open Catbox Project">
+  <meta property="og:description" content="How to make mods for Open Catbox: pictures, sprites, music, text and story changes.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/modding.html">
   <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
@@ -15,6 +16,10 @@
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
 </head>
 <body class="board">
   <header class="topbar">
@@ -61,13 +66,13 @@
       <section class="panel" id="folder">
         <h3>A mod is a folder</h3>
         <p>It holds only the files it changes, at the same paths as in the game's data, plus a <code>mod.json</code>:</p>
-<pre>my-mod/
+<pre tabindex="0">my-mod/
   mod.json              name, author, version, description
   title/logo.png        replaces a texture of /title.txa
   bgm/umib_013.ogg      replaces the music /bgm/umib_013.nxa
   text.tsv              changed lines (below)
   script.patch          story changes (below)</pre>
-<pre>{
+<pre tabindex="0">{
   "name": "My mod",
   "author": "Me",
   "version": "1.0",
@@ -84,15 +89,15 @@
         <p>The tool is <code>sdu</code>. Download it, unpack it, and run it from a terminal in that folder (<code>sdu --help</code> lists what it does; on
           macOS and Linux, type <code>./sdu</code>).</p>
         <div class="buttons tight">
-          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows</a>
-          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS</a>
-          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">sdu for Windows</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">sdu for macOS</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">sdu for Linux</a>
         </div>
         <p>The game's data is in the launcher's data folder, one level above <code>mods</code>:
           <code>data.rom</code>, and each language's own versions of some files in
           <code>languages/&lt;language&gt;/patch.rom</code>. Extract both; a file in the language's folder is the one
           the game uses.</p>
-<pre>sdu rom extract data/data.rom game
+<pre tabindex="0">sdu rom extract data/data.rom game
 sdu rom extract data/languages/en/patch.rom game-en</pre>
       </section>
 
@@ -116,7 +121,7 @@ sdu rom extract data/languages/en/patch.rom game-en</pre>
           </tbody>
         </table></div>
         <p>Keep a picture the size of the one it replaces. To make your own music:</p>
-<pre>ffmpeg -i song.wav -c:a libopus -b:a 160k -metadata LOOPSTART=441000 song.ogg</pre>
+<pre tabindex="0">ffmpeg -i song.wav -c:a libopus -b:a 160k -metadata LOOPSTART=441000 song.ogg</pre>
         <p class="dim"><code>LOOPSTART</code> is optional: the sample (48,000 a second) where the music starts again
           when it loops.</p>
       </section>
@@ -126,10 +131,10 @@ sdu rom extract data/languages/en/patch.rom game-en</pre>
         <p>A <code>text.tsv</code> at the top of your mod changes lines, choices, chapter titles, tips, character
           descriptions, music titles and menu texts, without touching the story. Write out every text of a language's
           script to find what to change:</p>
-<pre>sdu scenario export-text game-en/main.snr all-text.tsv</pre>
+<pre tabindex="0">sdu scenario export-text game-en/main.snr all-text.tsv</pre>
         <p>Copy the lines you want into your <code>text.tsv</code> and change their text. One line each: the key, a
           tab, then the text. <code>#</code> starts a comment.</p>
-<pre># the speaker's name, @r, then the line
+<pre tabindex="0"># the speaker's name, @r, then the line
 msg:110	@r(This line was changed by the example mod.)
 music:3	A new title</pre>
         <p class="dim">Text mods keep saves working. The table works with any language, so a mod made for English
@@ -140,10 +145,10 @@ music:3	A new title</pre>
         <h3>Story</h3>
         <p>A <code>script.patch</code> adds, replaces or removes parts of the story. Write out the script as text, one
           instruction per line with its address:</p>
-<pre>sdu scenario export-script game-en/main.snr script.txt</pre>
+<pre tabindex="0">sdu scenario export-script game-en/main.snr script.txt</pre>
         <p>Then name the script the patch is for (the hash is at the top of <code>script.txt</code>), and what to
           change:</p>
-<pre>@script c600e23a623c4527
+<pre tabindex="0">@script c600e23a623c4527
 @insert 000a97c8
 Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))</pre>
         <ul>
@@ -169,10 +174,12 @@ Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))</pr
     <div class="wrap">
       <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
         · <a href="credits.html">Credits</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami, the hub</a></p>
       <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
         shin project or the translation teams.</p>
     </div>
   </footer>
 
+  <script src="effects.js"></script>
 </body>
 </html>

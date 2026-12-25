@@ -16,6 +16,13 @@
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12); .dawn is the opening, not shown when coming from another page
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("motion", ...(location.hash ? [] : ["dawn"]));
+      addEventListener("pagereveal", (e) => { if (e.viewTransition) document.documentElement.classList.remove("dawn"); });
+    }
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -57,7 +64,7 @@
           </a>
           <div class="speech">
             <p class="speaker">OpenCatbox</p>
-            <div class="window"><p>Side by side with the Switch release, screen by screen: 100&nbsp;% alike.
+            <div class="window"><p>Six screens compared with the Switch release, pixel by pixel. The worst was 5 pixels off, out of two million.
               <span class="cursor" aria-hidden="true">▼</span></p></div>
           </div>
         </div>
@@ -72,9 +79,10 @@
         <div>
           <p class="numeral" aria-hidden="true">I</p>
           <h2>Like the original</h2>
-          <p>Measured against the Switch release, screen by screen.
+          <p>Three story effects and three menus, laid over the Switch release at its own 1920×1080. Eight pixels are
+            off by more than a shade, each on the outline of a letter.
             <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/research/docs/alignment-plan.md#accuracy">How
-            the 100&nbsp;% was measured</a>.</p>
+            it was measured</a>.</p>
           <div class="truth red-truth">
             <p>SPOKEN IN RED</p>
             <ul>
@@ -94,7 +102,7 @@
           <ul class="extras">
             <li>Keyboard, mouse and controller, all rebindable, with Xbox, PlayStation or Switch button prompts.</li>
             <li>Quick save and load, and F12 for a screenshot.</li>
-            <li>Touch buttons beside the picture on Android and iOS, and pinch to zoom in the galleries.</li>
+            <li>Pictures, music, movies and character sprites, saved from the galleries.</li>
           </ul>
         </div>
         <a class="gframe" href="screenshots/config-advanced.webp" data-caption="Config · Advanced: the settings the port adds">
@@ -102,12 +110,46 @@
         </a>
       </div>
 
-      <div class="feature">
-        <a class="gframe" href="screenshots/launcher-play.webp" data-caption="The launcher · Play: language, save and the Play button">
-          <img src="screenshots/launcher-play.webp" width="1280" height="720" loading="lazy" decoding="async" alt="The launcher's Play page: a language list with Catbox English chosen, the save, and a gold Play button">
-        </a>
+      <div class="feature" id="touch">
+        <figure class="hand">
+          <div class="hand-room">
+            <div class="gframe">
+              <div class="hand-screen">
+                <img src="screenshots/ep1-battler-and-jessica.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Battler and Jessica in Episode 1, with the touch buttons in the empty space around the picture">
+                <span class="pad" aria-hidden="true">Quick save</span>
+                <span class="pad" aria-hidden="true">Quick load</span>
+                <span class="pad" aria-hidden="true">Screenshot</span>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <fieldset class="shapes">
+              <legend>Show it on</legend>
+              <label><input type="radio" name="shape" value="phone" checked><span>A phone</span></label>
+              <label><input type="radio" name="shape" value="tablet"><span>A tablet</span></label>
+            </fieldset>
+            <p class="on-phone">Quick save, Quick load and Screenshot stand beside the picture, clear of the story. Drawn here to the game's own measures.</p>
+            <p class="on-tablet">On a taller screen they move below it. <span class="blue-word">Not yet tried on a real tablet.</span></p>
+          </figcaption>
+        </figure>
         <div>
           <p class="numeral" aria-hidden="true">III</p>
+          <h2>Played by touch</h2>
+          <p>On Android and iOS the buttons use the empty space around the picture. In the menus Save, Back and the rest
+            are there too, and the story answers the same swipes as on the Switch.</p>
+          <ul class="gestures">
+            <li data-stroke="right"><strong>Swipe right</strong> <span>The menu</span></li>
+            <li data-stroke="left"><strong>Swipe left</strong> <span>Auto, skip, backlog and the chapters</span></li>
+            <li data-stroke="down"><strong>Swipe down</strong> <span>The text box hides</span></li>
+            <li data-stroke="hold"><strong>Hold</strong> <span>Skips an event</span></li>
+            <li data-stroke="pinch"><strong>Pinch</strong> <span>Zooms in the galleries</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <p class="numeral" aria-hidden="true">IV</p>
           <h2>A launcher for the rest</h2>
           <div class="speech">
             <p class="speaker">Launcher</p>
@@ -124,6 +166,9 @@
             </div>
           </div>
         </div>
+        <a class="gframe" href="screenshots/launcher-play.webp" data-caption="The launcher · Play: language, save and the Play button">
+          <img src="screenshots/launcher-play.webp" width="1280" height="720" loading="lazy" decoding="async" alt="The launcher's Play page: a language list with Catbox English chosen, the save, and a gold Play button">
+        </a>
       </div>
     </section>
 
@@ -147,7 +192,7 @@
           </div>
           <div class="needs cut">
             <div class="needs-head">
-              <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8zM8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/></svg>
+              <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8z"/><path class="flaps" d="M8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/><path class="tape" d="M27 20v10h10V20"/></svg>
               <div><h3>You need</h3><p class="box-line">The box ships empty. You bring the game.</p></div>
             </div>
             <ul>
@@ -174,16 +219,19 @@
     <div class="wrap">
       <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
         · <a href="credits.html">Credits</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami, the hub</a></p>
       <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
         shin project or the translation teams.</p>
     </div>
   </footer>
 
+  <script src="effects.js"></script>
   <script>
     // screenshots open in a viewer on the page (without script, the link opens the image itself)
     const viewer = document.getElementById("viewer");
     if (viewer.showModal) {
       document.querySelectorAll("a.gframe").forEach((link) => link.addEventListener("click", (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // a new tab or window
         e.preventDefault();
         viewer.querySelector("img").src = link.href;
         viewer.querySelector("img").alt = link.querySelector("img").alt;
@@ -202,8 +250,8 @@
       { file: "OpenCatbox.apk", label: "Android", os: "android" },
     ];
     const ua = navigator.userAgent;
-    // an iPad's Safari says it is a Mac; a Mac has no touch screen
-    const os = /Android/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    // Chromebooks run the Android app; an iPad's Safari says it is a Mac, and a Mac has no touch screen
+    const os = /Android|CrOS/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
     const button = document.getElementById("download");
     // an IPA is installed through AltStore, not downloaded: the downloads page explains how
     if (os === "ios") {

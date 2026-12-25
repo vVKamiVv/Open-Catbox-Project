@@ -36,7 +36,8 @@
   --font-body: "Cormorant Garamond", Garamond, Georgia, serif;
   --font-jp: "Shippori Mincho B1", "Yu Mincho", serif;
   --pad: 32px;
-  --width: 1240px;
+  /* the pages grow with a large monitor instead of leaving its sides empty */
+  --width: clamp(1240px, 74vw, 1800px);
   --cut: 16px;
   --butterfly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath fill='%23d4af5f' d='M11 7 1 0l2 8zm0 0 10-7-2 8zm0 0-7 7 3-6zm0 0 7 7-3-6z'/%3E%3C/svg%3E");
 }
@@ -89,13 +90,14 @@ h3, .h3 { margin: 0 0 12px; font: 700 18px/1.3 var(--font-name); letter-spacing:
 .nav a[aria-current="page"] { color: var(--gold-link); border-bottom-color: var(--gold); }
 footer { border-top: 1px solid var(--line); background: var(--bg-deep); padding: 44px 0 52px; text-align: center; }
 footer p { margin: 0 auto; max-width: 70ch; font-size: 16px; color: var(--ink-faint); }
+footer p.hub { margin-bottom: 18px; }
 footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); letter-spacing: 0.2em; text-transform: uppercase; color: #cdbf9f; }
 
 /* 5. Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px;
   font: 700 14px/1.2 var(--font-name); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none;
-  color: var(--gold-link); background: rgba(140, 28, 38, 0.55); border: 0;
+  text-align: center; color: var(--gold-link); background: rgba(140, 28, 38, 0.55); border: 0;
 }
 .btn:hover { background: rgba(140, 28, 38, 0.85); color: #fff4d6; }
 .btn.play { color: #1a0e08; background: var(--gold-fill); }
@@ -106,9 +108,10 @@ footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); lette
 
 /* 6. Home: the hero's words beside the framed screenshot, with the message window over it */
 .hero-board { padding: 72px var(--pad); background-color: var(--bg); }
-.hero-grid { max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 48px; align-items: center; }
+/* the first column is as wide as it takes for the words to start under the logo */
+.hero-grid { --hero: clamp(1360px, 78vw, 1960px); max-width: var(--hero); margin: 0 auto; display: grid; grid-template-columns: max(30px, (100vw - var(--width)) / 2 + var(--pad) - max(var(--pad), (100vw - var(--hero)) / 2) - 48px) minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 48px; align-items: center; }
 .vertical { align-self: start; margin: 0; writing-mode: vertical-rl; font: 800 30px/1 var(--font-jp); letter-spacing: 0.3em; color: var(--red); }
-.headline { margin: 14px 0 0; font: 700 clamp(40px, 4.4vw, 64px)/1.06 var(--font-name); letter-spacing: 0.01em; color: var(--ink-bright); text-wrap: balance; }
+.headline { margin: 14px 0 0; font: 700 clamp(40px, 4.1vw, 96px)/1.06 var(--font-name); letter-spacing: 0.01em; color: var(--ink-bright); text-wrap: balance; }
 .gold-rule { width: 120px; height: 2px; margin-top: 26px; background: var(--gold); }
 .lead { margin: 22px 0 0; max-width: 34ch; font-size: 24px; color: #e3d6bd; }
 .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
@@ -124,7 +127,7 @@ footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); lette
 .speaker { display: inline-block; margin: 0; padding: 7px 18px; background: var(--maroon); border: 1px solid var(--gold); border-bottom: 0; font: 700 13px/1.4 var(--font-name); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-light); }
 .window { padding: 20px 26px 18px; background: rgba(16, 7, 9, 0.95); border-top: 1px solid var(--gold); }
 .window p { margin: 0; font-size: 23px; line-height: 1.4; color: #fff6e4; }
-.hero-shot .speech { position: relative; width: 92%; margin: -56px 0 0 -24px; }
+.hero-shot .speech { position: relative; width: 92%; margin: 26px auto 0; } /* under the frame: the capture has a message window of its own */
 /* I, II, III: a framed screenshot beside its words, sides taking turns */
 .features { display: flex; flex-direction: column; gap: 80px; padding-top: 72px; padding-bottom: 40px; }
 .feature { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; }
@@ -135,7 +138,7 @@ footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); lette
 .feature .numeral { margin: 0 0 -38px; font: 400 96px/1 var(--font-name); color: rgba(212, 175, 95, 0.22); }
 .feature h2 { position: relative; margin: 0; font: 700 40px/1.1 var(--font-name); color: var(--ink-bright); }
 .feature > div > p { margin: 18px 0 0; font-size: 21px; color: var(--ink-dim); }
-/* red truth and blue truth */
+/* red truth */
 .truth { margin-top: 22px; padding: 20px 24px; }
 .truth.red-truth { background: rgba(140, 28, 38, 0.28); border-top: 3px solid var(--red); }
 .truth p { margin: 0; font: 700 12px/1.4 var(--font-name); letter-spacing: 0.26em; }
@@ -151,11 +154,54 @@ footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); lette
 .feature .speech { margin-top: 22px; }
 .feature .window { background: var(--panel); }
 .feature .window p { font-size: 21px; }
+/* The touch buttons, placed as the game places them (shin/src/ui/touch_bar.rs): --u is one pixel of its 1920 x 1080
+   picture. A phone's go up the right side, a tablet's along the bottom. */
+@property --screen { syntax: "<number>"; inherits: true; initial-value: 2.2222; }
+.feature > .hand { flex: 1 1 520px; min-width: 0; margin: 0; --screen: 2.2222; --wide: 100%; }
+.hand:has([value="tablet"]:checked) { --screen: 1.3333; --wide: 77%; }
+.hand-room { display: grid; place-items: center; aspect-ratio: 1.7; }
+.hand .gframe { box-sizing: border-box; width: var(--wide); container-type: normal; }
+.hand-screen { position: relative; aspect-ratio: var(--screen); overflow: hidden; container-type: size; background: #050203; }
+.fx .hand-screen { cursor: pointer; }
+.hand-screen > * { --u: min(100cqw / 1920, 100cqh / 1080); }
+.hand-screen img { position: absolute; inset: 0; margin: auto; width: calc(1920 * var(--u)); height: calc(1080 * var(--u)); }
+.pad { position: absolute; right: calc(12 * var(--u)); bottom: calc((12 + 96 * var(--i, 0)) * var(--u)); box-sizing: border-box; display: grid; place-items: center; width: calc(216 * var(--u)); height: calc(84 * var(--u)); background: rgba(20, 13, 10, 0.85); border: 1px solid #9e7a52; font: 600 max(10px, calc(30 * var(--u)))/1 var(--font-body); white-space: nowrap; color: #fff; }
+.pad:nth-of-type(2) { --i: 1; }
+.pad:nth-of-type(3) { --i: 2; }
+.hand:has([value="tablet"]:checked) .pad { right: calc((12 + 228 * var(--i, 0)) * var(--u)); bottom: calc(48 * var(--u)); }
+.pad.pressed { background: rgba(89, 56, 41, 0.95); border-color: var(--gold-light); }
+/* too small for their words: the line below says them */
+@container (max-width: 440px) or ((max-width: 560px) and (min-aspect-ratio: 2)) { .pad { font-size: 0; background: #59392a; border-color: var(--gold-light); } }
+/* iOS 15 and other browsers without container units: the picture alone */
+@supports not (width: 1cqw) {
+  .hand-screen img { width: 100%; height: 100%; object-fit: contain; }
+  .pad { display: none; }
+}
+.motion .hand { transition: --screen 0.6s cubic-bezier(0.5, 0, 0.2, 1); }
+.motion .hand .gframe { transition: width 0.6s cubic-bezier(0.5, 0, 0.2, 1); }
+.motion .pad { transition: right 0.6s cubic-bezier(0.5, 0, 0.2, 1), bottom 0.6s cubic-bezier(0.5, 0, 0.2, 1), background-color 0.25s, border-color 0.25s; }
+.hand figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 18px; }
+.hand figcaption p { flex: 1 1 300px; margin: 0; font-size: 18px; line-height: 1.4; color: var(--ink-dim); }
+.hand:not(:has([value="tablet"]:checked)) .on-tablet, .hand:has([value="tablet"]:checked) .on-phone { display: none; }
+.shapes { display: flex; margin: 0; padding: 0; border: 0; }
+.shapes legend, .shapes input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.shapes span { display: block; padding: 11px 18px; border: 1px solid var(--line); font: 700 12px/1.4 var(--font-name); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-link); cursor: pointer; }
+.shapes label + label span { border-left: 0; }
+.shapes span:hover { color: var(--gold-light); background: rgba(212, 175, 95, 0.1); }
+.shapes :checked + span { background: var(--maroon); color: #fff4d6; }
+.shapes :focus-visible + span { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+.gestures { margin: 22px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line-faint); }
+.gestures li { display: grid; grid-template-columns: minmax(0, 7em) minmax(0, 1fr); gap: 4px 18px; align-items: baseline; padding: 11px 6px; border-top: 1px solid var(--line-faint); font-size: 20px; line-height: 1.35; }
+.gestures strong { font: 700 14px/1.4 var(--font-name); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-link); }
+.fx .gestures li { cursor: pointer; }
+.gestures .played { background: rgba(212, 175, 95, 0.1); }
+.motion .gestures li { transition: background-color 0.3s; }
+
 .chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .chips-row span, .chips-row a { padding: 4px 12px; background: rgba(212, 175, 95, 0.14); font-size: 16px; color: var(--gold-link); }
 /* The Epitaph: getting started */
 .epitaph { padding: 110px var(--pad) 120px; background-color: var(--bg-2); border-top: 1px solid rgba(212, 175, 95, 0.2); }
-.epitaph > div { max-width: 1100px; margin: 0 auto; }
+.epitaph > div { max-width: clamp(1100px, 62vw, 1500px); margin: 0 auto; }
 .epitaph .kicker, .epitaph .display, .epitaph .riddle { text-align: center; }
 .epitaph .display { margin: 12px 0 0; font-size: 48px; }
 .riddle { margin: 14px auto 0; max-width: 46ch; font-style: italic; font-size: 21px; color: #bfb2a0; }
@@ -171,6 +217,10 @@ footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); lette
 .needs-head .h3, .needs-head h3 { margin: 0 0 4px; }
 /* the cat box: it ships empty, the player brings the game */
 .catbox-icon { flex: none; width: 64px; height: 48px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; }
+/* shut: its flaps lie flat over the edge, under a strip of tape. effects.js opens it. */
+.flaps { transform: scaleY(0.02); transform-origin: 50% 20px; }
+.opened .flaps { transform: none; }
+.opened .tape { opacity: 0; }
 .box-line { margin: 0; font-style: italic; font-size: 18px; color: var(--gold-link); }
 .needs ul { margin: 18px 0 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 10px; font-size: 19px; color: #e3d6bd; }
 .note { margin: 26px 0 0; text-align: center; font-size: 16px; color: var(--ink-faint); }
@@ -184,9 +234,11 @@ footer p.links { margin-bottom: 14px; font: 500 14px/1.5 var(--font-name); lette
 .viewer-caption { margin: 0; padding: 10px 16px; color: var(--ink-dim); font-size: 18px; }
 a.gframe { text-decoration: none; }
 a.gframe:hover { outline-color: var(--gold); }
+a.gframe:focus-visible { outline: 3px solid var(--gold-light); }
 
 /* 7. Other pages: the page head, boxes, jump links, numbered steps, a folded box */
 main.hero, .hero.short { max-width: var(--width); padding-top: 64px; }
+main.hero { padding-bottom: 88px; }
 .hero.short { padding-bottom: 36px; }
 .page-title { margin-top: 12px; font-size: clamp(40px, 6vw, 60px); }
 .section-title { margin: 56px 0 18px; font-size: 32px; }
@@ -194,6 +246,19 @@ main.hero .lead, .hero.short .lead { max-width: 62ch; margin: 14px 0 8px; font-s
 .hero.short .release { margin-top: 6px; }
 .panel { background: var(--panel); border-top: 3px solid var(--gold); padding: 28px 30px; }
 .panel p, .panel li { color: var(--ink-dim); }
+/* a line of text stays short enough to read, however wide its box is */
+.guide .panel > :is(p, ul), .guide > .dim, .release-entry > :is(p, ul) { max-width: 78ch; }
+/* on a wide screen the guide's panels stand two by two (the file table keeps the whole width), and a release's name
+   stands beside its changes */
+@media (min-width: 1240px) {
+  .guide .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .guide .stack > * { margin: 0; }
+  .guide .stack > :is(h2, #pictures, #sharing, .dim) { grid-column: 1 / -1; }
+  .release-entry { display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 40px; }
+  .release-entry > * { grid-column: 2; }
+  .release-entry > .release-head { grid-column: 1; grid-row: 1 / span 60; flex-direction: column; align-self: start; margin: 0; }
+  .release-entry > :nth-child(2) { margin-top: 0; }
+}
 .panel .red { color: var(--red-text); }
 .panel strong { color: var(--ink-bright); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
@@ -203,6 +268,8 @@ main.hero .lead, .hero.short .lead { max-width: 62ch; margin: 14px 0 8px; font-s
 .trio .panel p.num { margin: 0 0 8px; font: 700 34px/1 var(--font-name); color: var(--gold); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .stack > * + * { margin-top: 16px; }
+.stack > .section-title { margin-top: 56px; }
+.stack > .note { margin-top: 26px; }
 .steps { margin: 0 0 12px; padding-left: 1.4em; }
 .steps li { margin-bottom: 6px; }
 .steps li::marker { font: 700 0.85em var(--font-name); color: var(--gold); }
@@ -212,19 +279,53 @@ main.hero .lead, .hero.short .lead { max-width: 62ch; margin: 14px 0 8px; font-s
 .fold summary::marker { color: var(--gold); }
 .fold[open] summary { margin-bottom: 12px; }
 .small { font-size: 16px; margin: 12px 0 0; }
-.caution { margin-top: 18px; font-size: 17px; }
+.caution { margin: 18px 0 0; font-size: 18px; }
 section.block { padding-bottom: 56px; }
 
 /* 8. Downloads */
 .systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+/* with the visitor's own system on a row of its own (the script sets .mine), the other four stand two by two */
+@media (min-width: 800px) { .systems:has(.mine) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .system { position: relative; }
 .system .display { font-size: 28px; margin-bottom: 4px; }
 /* the visitor's own system, in gold: red and blue are kept for the truth lines */
 .system.mine { border-top-color: var(--gold-light); background: linear-gradient(160deg, rgba(212, 175, 95, 0.16), var(--panel) 45%); }
-.yours { margin: 0 0 6px; font: 700 11px/1.4 var(--font-name); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-light); }
-.versions { list-style: none; margin: 0; padding: 0; }
+@media (min-width: 700px) {
+  .system.mine { grid-column: 1 / -1; columns: 2; column-gap: 56px; padding: 34px 40px; }
+  .system.mine .buttons { break-after: column; }
+  .system.mine .display { font-size: 40px; }
+  .system.mine > :last-child { margin-bottom: 0; }
+}
+.panel .yours { margin: 0 0 6px; font: 700 11px/1.4 var(--font-name); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-light); }
+.panel .versions { list-style: none; margin: 0; padding: 0; }
 .versions li { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line-faint); font-size: 17px; }
 .versions .tag { min-width: 5em; text-align: center; }
+.system > :is(p, ol, ul) { max-width: 66ch; }
+.cmd { display: flex; align-items: stretch; margin: 6px 0 4px; background: rgba(8, 4, 5, 0.85); border: 1px solid var(--line-faint); }
+.cmd code { flex: 1; min-width: 0; padding: 9px 12px; }
+.cmd button { flex: none; min-width: 84px; border: 0; border-left: 1px solid var(--line-faint); background: rgba(140, 28, 38, 0.4); color: var(--gold-link); font: 700 12px/1 var(--font-name); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+.cmd button:hover { background: var(--maroon); color: #fff4d6; }
+.cmd button:focus-visible { outline-offset: -4px; }
+.trouble { margin: 4px 0 0; }
+.trouble summary { cursor: pointer; padding: 6px 0; font-weight: 700; color: var(--gold-link); }
+.trouble p { margin: 6px 0 12px; }
+/* what to bring: words on the left, the list on the right; on a phone it comes after the systems */
+@media (min-width: 900px) {
+  .bring .needs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; align-items: center; padding: 26px 34px; }
+  .bring .needs ul { margin: 0; }
+}
+@media (max-width: 860px) {
+  main:has(.bring) { display: flex; flex-direction: column; }
+  main:has(.bring) > * { order: 2; }
+  main:has(.bring) > .hero { order: 0; }
+  main:has(.bring) > .bring + .block { order: 1; }
+}
+/* the changelog's releases; on a phone one line that scrolls sideways */
+.jump { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 20px 0 26px; font-size: 17px; }
+@media (max-width: 860px) { .jump { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
+.jump[hidden] { display: none; }
+.jump a { flex: none; padding: 6px 0; }
+.panel .buttons.tight + p { margin-top: 16px; }
 /* red: tested; blue: not yet proven */
 .said { margin: 0 0 4px; font-weight: 700; font-size: 19px; }
 .said.red { color: var(--red-text); }
@@ -233,15 +334,16 @@ section.block { padding-bottom: 56px; }
 
 /* 9. Modding: code blocks and the table */
 .guide pre { font: 14px/1.55 Consolas, "Cascadia Mono", monospace; color: var(--ink-dim); background: rgba(8, 4, 5, 0.85); border: 1px solid var(--line-faint); padding: 12px 14px; overflow-x: auto; tab-size: 8; }
-.table-scroll { overflow-x: auto; }
-.guide table { border-collapse: collapse; width: 100%; font-size: 17px; }
+.table-scroll { overflow-x: auto; margin: 18px 0 22px; }
+.guide table { border-collapse: collapse; width: 100%; min-width: 660px; font-size: 17px; }
+.guide td code { overflow-wrap: normal; }
 .guide th, .guide td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line-faint); }
 .guide th { font: 700 12px/1.4 var(--font-name); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
 
 /* 10. Credits */
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
 .people.single { grid-template-columns: 1fr; }
-.maker { max-width: 380px; margin: 18px 0 8px; }
+.maker { max-width: 440px; margin: 26px 0 34px; }
 .person { display: flex; gap: 14px; align-items: center; padding: 14px; text-decoration: none; color: var(--ink); background: var(--field); border: 1px solid var(--line-faint); }
 a.person:hover { border-color: var(--gold); color: var(--ink); }
 .person img { width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--gold); flex: none; background: var(--panel); }
@@ -252,7 +354,7 @@ a.person:hover { border-color: var(--gold); color: var(--ink); }
 .person.featured strong { font-size: 26px; }
 .game-credit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .game-credit p:last-child { margin: 0; }
-.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
 .tool { display: block; padding: 16px 18px; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line-faint); }
 a.tool:hover { border-color: var(--gold); color: var(--ink); }
 .tool strong { display: block; color: var(--ink-bright); font: 700 18px/1.25 var(--font-name); margin-bottom: 4px; }
@@ -286,7 +388,7 @@ a.tool:hover { border-color: var(--gold); color: var(--ink); }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-shot { grid-column: 1; margin-top: 48px; }
   .lead { font-size: 21px; }
-  .hero-shot .speech { margin: -30px 0 0 8px; width: calc(100% - 16px); }
+  .hero-shot .speech { width: 100%; }
   .window p { font-size: 19px; }
   .features { gap: 64px; padding-top: 56px; }
   .feature h2 { font-size: 32px; }
@@ -301,4 +403,170 @@ a.tool:hover { border-color: var(--gold); color: var(--ink); }
   .release-entry { padding: 22px 20px 18px; }
   .nav { gap: 2px 18px; font-size: 13px; }
 }
+@media (min-width: 2000px) {
+  body { font-size: 22px; }
+  .lead { font-size: 27px; }
+  .feature > div > p, .truth ul, .extras, .gestures li, .twilights li, .feature .window p { font-size: 23.5px; }
+  .gestures strong { font-size: 16px; }
+  .hand figcaption p { font-size: 20px; }
+  .feature h2 { font-size: 50px; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* 12. Effects. .motion is set in the head of each page, .dawn is the front page's opening: it is all here, so it ends
+   by itself. .fx is set by effects.js, and only then does anything wait to be reached. */
+
+/* The gameboard turns over: first its light squares, then its dark ones. Going to another page does it, and far jumps
+   inside one. The header and the butterflies stay above it. */
+@property --light { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --dark { syntax: "<number>"; inherits: true; initial-value: 1; }
+@keyframes turn-over {
+  0% { --light: 0; --dark: 0; }
+  60% { --light: 1; }
+  100% { --light: 1; --dark: 1; }
+}
+.motion::view-transition-new(root), .motion .gframe.arrive img, .dawn .hero-shot .gframe img {
+  --s: 96px;
+  --l: calc(var(--light) * (var(--s) + 1px));
+  --d: calc(var(--dark) * (var(--s) + 1px));
+  mask-image:
+    conic-gradient(from 270deg at var(--l) calc(var(--s) + 1px), #000 90deg, transparent 0),
+    conic-gradient(from 270deg at var(--l) calc(var(--s) + 1px), #000 90deg, transparent 0),
+    conic-gradient(from 270deg at var(--d) calc(var(--s) + 1px), #000 90deg, transparent 0),
+    conic-gradient(from 270deg at var(--d) calc(var(--s) + 1px), #000 90deg, transparent 0);
+  mask-size: calc(2 * var(--s)) calc(2 * var(--s));
+  mask-position: 0 0, var(--s) var(--s), var(--s) 0, 0 var(--s);
+}
+.motion .gframe.arrive img { --s: calc(100cqw / 8); }
+.dawn .hero-shot .gframe img { --s: calc(100cqw / 8); }
+.motion .gframe:not(.hand .gframe) { container-type: inline-size; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.motion .topbar { view-transition-name: top; }
+.motion .fx-layer { view-transition-name: fx; }
+::view-transition { pointer-events: none; background: var(--bg-deep); }
+::view-transition-group(*) { animation: none; }
+::view-transition-old(*), ::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { animation: sink 0.62s ease-out both; }
+::view-transition-new(root) { animation: turn-over 0.62s cubic-bezier(0.5, 0, 0.3, 1) both; }
+::view-transition-old(top), ::view-transition-old(fx) { display: none; }
+@keyframes sink { to { filter: brightness(0.3); transform: scale(0.985); } }
+
+.fx-layer { position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; pointer-events: none; }
+main :focus:not(:focus-visible) { outline: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes open-frame { from { clip-path: inset(-12px calc(50% - 7px)); } to { clip-path: inset(-12px -12px); } }
+@keyframes open-hero { from { clip-path: inset(-12px calc(50% - 7px) -140px); } to { clip-path: inset(-12px -120px -140px); } }
+@keyframes write { from { clip-path: inset(-10% 100% -10% -4%); } to { clip-path: inset(-10% -4% -10% -4%); } }
+@keyframes fall-in { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 0 -5%); } }
+
+/* The opening */
+.dawn .kicker { animation: rise 0.6s 0.1s ease-out backwards; }
+.dawn .headline { animation: write 1.1s 0.25s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+.gold-rule { transform-origin: 0 50%; }
+.dawn .gold-rule { animation: draw 0.7s 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.dawn .hero .lead { animation: rise 0.6s 0.85s ease-out backwards; }
+.dawn .actions { animation: rise 0.6s 1s ease-out backwards; }
+.dawn .hero .release, .dawn .own { animation: rise 0.6s 1.15s ease-out backwards; }
+.dawn .vertical { animation: fall-in 1.4s 0.5s ease-out backwards; }
+.dawn .hero-shot .gframe { animation: open-hero 0.7s 0.45s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+.dawn .hero-shot .gframe img { animation: turn-over 1s 0.95s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+.dawn .hero-shot .speech { animation: write 0.5s 1.35s ease-out backwards; }
+
+/* A frame opens from its two diamonds, and its picture is turned over square by square */
+.fx .gframe.wait { clip-path: inset(-12px calc(50% - 7px)); }
+.fx .gframe.arrive { animation: open-frame 0.7s cubic-bezier(0.6, 0, 0.2, 1); }
+.fx .gframe.arrive img { animation: turn-over 0.7s 0.3s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+
+.fx .numeral { transition: color 1.2s 0.2s, transform 1s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fx .numeral.wait { color: rgba(212, 175, 95, 0); transform: translateX(-40px); }
+
+/* The red truth is struck in, line by line */
+.fx .red-truth.wait li { clip-path: inset(0 100% 0 0); }
+.fx .red-truth.arrive li { animation: write 0.4s calc(0.3s + var(--n) * 0.26s) cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+
+/* A butterfly lands where each extra's mark is */
+.fx .extras li::before { opacity: 0; }
+.fx .extras li.landed::before { opacity: 1; animation: settle 0.5s ease-out; }
+@keyframes settle { from { transform: scale(1.7, 0.6); } 50% { transform: scale(0.7, 1.2); } }
+
+/* Touches: a gold light with a ring round it */
+.touch { position: absolute; z-index: 1; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #fff4d6; background: rgba(243, 217, 143, 0.55); pointer-events: none; }
+.fx .hand .gframe.wait .pad { transform: translateX(130%); }
+.fx .hand .gframe.arrive .pad { animation: slide-in 0.5s calc(0.9s + var(--i, 0) * 0.12s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes slide-in { from { transform: translateX(130%); } }
+
+/* The twilights light one after another */
+.fx .twilights b { transition: color 0.4s, text-shadow 0.9s; }
+.fx .twilights li:not(.lit) b { color: var(--ink-faint); }
+.fx .twilights li.lit b { animation: struck 0.9s ease-out; }
+@keyframes struck { from { color: #fff; text-shadow: 0 0 22px var(--gold-light); } }
+
+.unsaid, .fx .speech.wait .window p { color: transparent; }
+.typing .cursor { visibility: hidden; }
+.motion .cursor { animation: nod 1.1s steps(2, jump-none) infinite; display: inline-block; }
+@keyframes nod { from { transform: none; } to { transform: translateY(3px); } }
+
+/* Boxes: their gold edge is drawn along the top. (The cut corners hide anything outside the box.) */
+.motion .panel, .motion .needs, .motion .release-entry { position: relative; }
+.fx .release-entry::before, .fx .stack > .panel::before, .fx .system::before, .fx .needs::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: linear-gradient(90deg, var(--gold), #fff4d6 50%, var(--gold)); transform: scaleX(0); transform-origin: 0 50%;
+}
+.fx .release-entry.latest::before { background: linear-gradient(90deg, var(--red), #ffd0d0 50%, var(--red)); }
+.fx :is(.release-entry, .stack > .panel, .system, .needs).arrive::before { animation: edge 1s cubic-bezier(0.5, 0, 0.2, 1); }
+@keyframes edge { 0% { transform: scaleX(0); } 60% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+.fx .release-entry.arrive, .fx .stack > .panel.arrive, .fx .system.arrive, .fx .needs.arrive { animation: lift 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes lift { from { transform: translateY(18px); } }
+.fx .trio.arrive > *, .fx .people.arrive > *, .fx .tools.arrive > * { animation: lift 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.fx :is(.trio, .people, .tools).arrive > :nth-child(2) { animation-delay: 0.09s; }
+.fx :is(.trio, .people, .tools).arrive > :nth-child(3) { animation-delay: 0.18s; }
+.fx :is(.trio, .people, .tools).arrive > :nth-child(n + 4) { animation-delay: 0.27s; }
+
+/* The visitor's own system: gold light runs over it once */
+.motion .system.mine::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(243, 217, 143, 0.2) 50%, transparent 60%) 130% 0 / 250% 100% no-repeat; animation: gleam 1.6s 0.5s ease-in-out both;
+}
+@keyframes gleam { to { background-position: -40% 0; } }
+
+/* Buttons: a gleam on the gold one, the maroon one fills along its cut corner */
+.motion .btn.play { position: relative; overflow: hidden; }
+.motion .btn.play::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-120%); background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+}
+.motion .btn.play:hover::after { transform: translateX(120%); transition: transform 0.6s ease-out; }
+.motion .btn:not(.play), .motion .chips a {
+  background: linear-gradient(135deg, var(--maroon) 50%, rgba(140, 28, 38, 0.55) 50%) 100% 100% / 260% 260%; transition: background-position 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
+}
+.motion .btn:not(.play):hover, .motion .chips a:hover { background-position: 0 0; }
+.motion .nav a { background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 1px no-repeat; transition: background-size 0.3s ease-out, color 0.2s; }
+.motion .nav a:hover { background-size: 100% 1px; }
+
+/* The cat box opens when it is asked to */
+.catbox-open { flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; }
+.catbox-open .catbox-icon { transition: stroke 0.2s; }
+.catbox-open:hover .catbox-icon { stroke: var(--gold-light); }
+.motion .flaps { transition: transform 0.45s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.motion .catbox-open:not(.opened):hover .catbox-icon { animation: rattle 0.4s; }
+.motion .catbox-open.opened .catbox-icon { animation: pop 0.5s ease-out; }
+@keyframes rattle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes pop { 30% { transform: scale(1.12, 0.8); } 60% { transform: scale(0.94, 1.14); } }
+
+/* The viewer opens like a frame */
+.motion .viewer[open] { animation: open-frame 0.45s cubic-bezier(0.6, 0, 0.2, 1); }
+.motion .viewer[open]::backdrop { animation: rise 0.3s; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* On paper nothing waits to be scrolled to */
+@media print {
+  .fx .wait, .fx .wait * { clip-path: none !important; opacity: 1 !important; transform: none !important; animation: none !important; }
+  .fx .numeral.wait { color: var(--gold); }
+  .fx .speech.wait .window p { color: inherit; }
+  .fx .extras li::before { opacity: 1; }
+  .fx-layer { display: none; }
+}

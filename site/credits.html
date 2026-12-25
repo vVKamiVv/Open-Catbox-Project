@@ -6,6 +6,7 @@
   <title>Credits · Open Catbox Project</title>
   <meta name="description" content="The people behind the Open Catbox Project, the shin engine it is built on, and the translations.">
   <meta property="og:title" content="Credits · Open Catbox Project">
+  <meta property="og:description" content="The people behind the Open Catbox Project, the shin engine it is built on, and the translations.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/credits.html">
   <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
@@ -15,6 +16,10 @@
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
 </head>
 <body class="board">
   <header class="topbar">
@@ -45,7 +50,7 @@
 
       <div class="stack">
       <section class="panel">
-        <h3>shin</h3>
+        <h2 class="h3">shin</h2>
         <p class="dim">Built on <a href="https://github.com/DCNick3/shin">shin</a>, the open-source re-creation of the
           game's engine by DCNick3 and its contributors.</p>
         <div class="people">
@@ -65,7 +70,7 @@
       </section>
 
         <section class="panel">
-          <h3>The English translations</h3>
+          <h2 class="h3">The English translations</h2>
           <div class="people">
             <a class="person" href="https://github.com/andOlga/umineko-catbox-english">
               <img src="https://avatars.githubusercontent.com/u/462484?s=128" alt="" width="64" height="64" loading="lazy">
@@ -82,14 +87,14 @@
 
       <section class="panel game-credit">
         <div>
-          <h3>The game</h3>
+          <h2 class="h3">The game</h2>
           <p><em>Umineko no Naku Koro ni</em> was created by Ryukishi07 and <strong>07th Expansion</strong>. The Switch
             release <em>Saku</em> is published by <strong>Entergram</strong>.</p>
           <p class="red">You need to own the game to play it.</p>
         </div>
         <div class="gframe">
-          <img src="screenshots/ep5-battler-red-truth.webp" width="1280" height="720" loading="lazy"
-            decoding="async" alt="Battler speaking the red truth in Episode 5">
+          <img src="screenshots/ep1-battler-and-jessica.webp" width="1280" height="720" loading="lazy"
+            decoding="async" alt="Battler and Jessica talking in Episode 1">
         </div>
       </section>
 
@@ -117,10 +122,12 @@
     <div class="wrap">
       <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
         · <a href="credits.html">Credits</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami, the hub</a></p>
       <p>Umineko no Naku Koro ni is by 07th Expansion; Saku is published by Entergram. Not affiliated with them, the
         shin project or the translation teams.</p>
     </div>
   </footer>
 
+  <script src="effects.js"></script>
 </body>
 </html>
