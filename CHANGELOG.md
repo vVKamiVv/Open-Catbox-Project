@@ -16,6 +16,8 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 
 ### Security
 
+- **Mods:** on Windows, a mod `.zip` made to do harm could write files outside the mods folder. The launcher now
+  refuses it.
 - **Libraries:** updated most of the ones with known security problems, among them those that unpack mods, language
   downloads and `.nup` files.
 

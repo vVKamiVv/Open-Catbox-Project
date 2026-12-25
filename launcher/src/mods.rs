@@ -296,6 +296,12 @@ fn copy_tree(from: &Path, to: &Path) -> Result<usize, String> {
     Ok(count)
 }
 
+/// Only plain folder and file names: no drive, root or `..`
+fn stays_inside(path: &Path) -> bool {
+    path.components()
+        .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
 /// Unpacks an archive, dropping a single folder that holds everything (as zipping a mod's folder makes). Entry names
 /// are untrusted: names that would leave the folder are refused.
 fn unzip(zip: &Path, to: &Path) -> Result<usize, String> {
@@ -311,11 +317,7 @@ fn unzip(zip: &Path, to: &Path) -> Result<usize, String> {
         // a character of the name; checked again once it separates folders
         let raw = entry.name().map_err(|e| e.to_string())?;
         let name = PathBuf::from(raw.replace('\\', "/"));
-        let safe = entry.enclosed_name().is_some()
-            && name
-                .components()
-                .all(|c| matches!(c, std::path::Component::Normal(_)));
-        if !safe {
+        if entry.enclosed_name().is_none() || !stays_inside(&name) {
             return Err(format!("The archive has an unsafe path: {raw}"));
         }
         names.push((i, name));
@@ -334,6 +336,13 @@ fn unzip(zip: &Path, to: &Path) -> Result<usize, String> {
             Some(top) => name.strip_prefix(top).unwrap(),
             None => name.as_path(),
         };
+        // without its top folder, `mod/C:/x` starts with a drive, which `join` would follow out of `to`
+        if !stays_inside(rel) {
+            return Err(format!(
+                "The archive has an unsafe path: {}",
+                name.display()
+            ));
+        }
         let dest = to.join(rel);
         if let Some(parent) = dest.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -508,6 +517,21 @@ mod tests {
         zip.finish().unwrap();
         assert!(add(&root.join("data"), &zip_path).is_err());
         assert!(!root.join("data/outside.txt").exists());
+
+        // Dropping the shared top folder cannot leave a path to a drive (elsewhere than on Windows, `C:` is a plain name)
+        let outside = root.join("outside.txt");
+        let zip_path = root.join("drive.zip");
+        let mut zip = zip::ZipWriter::new(File::create(&zip_path).unwrap());
+        zip.start_file(
+            format!("mod/{}", outside.display()),
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+        zip.write_all(b"x").unwrap();
+        zip.finish().unwrap();
+        let added = add(&root.join("data"), &zip_path);
+        assert!(!outside.exists());
+        assert!(added.is_err() || cfg!(not(windows)));
         fs::remove_dir_all(&root).ok();
     }
 
