@@ -52,9 +52,9 @@ phone, without an emulator. You need your own Switch copy of the game.
 
 ## 🦋 The Golden Land so far
 
-**100 % like the original.** We compared it with the original game screen by screen
-([how](research/docs/alignment-plan.md#accuracy)). Everything the game's story uses works, including every effect and
-screen transition.
+**Compared with the original, pixel by pixel.** We checked three story effects and three menus against the Switch
+version: the worst was 5 pixels off, out of two million ([how](research/docs/alignment-plan.md#accuracy)). Everything
+the game's story uses works, including every effect and screen transition.
 
 **Extras over the Switch version:**
 
