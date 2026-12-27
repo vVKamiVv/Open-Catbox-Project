@@ -52,9 +52,9 @@ phone, without an emulator. You need your own Switch copy of the game.
 
 ## 🦋 The Golden Land so far
 
-**Compared with the original, pixel by pixel.** We checked three story effects and three menus against the Switch
-version: the worst was 5 pixels off, out of two million ([how](research/docs/alignment-plan.md#accuracy)). Everything
-the game's story uses works, including every effect and screen transition.
+**Compared with the original, pixel by pixel.** Side-by-side checks on three story effects and three menus found at
+most 5 differing pixels out of about two million ([how](research/docs/alignment-plan.md#accuracy)). Everything the
+game's story uses works, including every effect and screen transition.
 
 **Extras over the Switch version:**
 
@@ -97,8 +97,10 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 <details>
 <summary><b>Linux</b></summary>
 
-- `OpenCatbox-x86_64.AppImage`, for any distribution: make it executable (`chmod +x`) and run it. Some systems need
-  the FUSE library to run AppImages (`libfuse2t64` on Ubuntu 24.04).
+Needs a 64-bit system with glibc 2.35 or newer (such as Ubuntu 22.04, Debian 12, Fedora 36 or SteamOS 3).
+
+- `OpenCatbox-x86_64.AppImage`: make it executable (`chmod +x`) and run it. Some systems need the FUSE library to run
+  AppImages (`libfuse2t64` on Ubuntu 24.04).
 - `OpenCatbox-amd64.deb` for Debian and Ubuntu: `sudo apt install ./OpenCatbox-amd64.deb`
 - `OpenCatbox-x86_64.rpm` for Fedora: `sudo dnf install ./OpenCatbox-x86_64.rpm`
 
@@ -127,7 +129,9 @@ From then on it opens normally. (macOS 14 and older: Control-click the app, choo
 
 Open `OpenCatbox.apk` on the device and allow installing apps from your browser when asked. Copy your dump and keys
 to the device, then pick them in the app's setup. The game data takes about 11 GB. Uninstalling the app deletes the
-game data and your saves, so export your saves first. When a new version is out, the app offers it.
+game data and your saves, so export your saves first. When a new version is out, the app offers it. If Vulkan fails,
+the next start switches to OpenGL ES automatically. You can also change **Graphics** under
+**Settings → Troubleshooting**.
 
 </details>
 

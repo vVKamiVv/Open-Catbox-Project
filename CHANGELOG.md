@@ -4,6 +4,20 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
 [Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
 
+## v1.2.9 — 2026-12-27
+
+### Added
+
+- **Android:** a **Graphics** option under **Settings → Troubleshooting** to switch between Automatic (Vulkan),
+  OpenGL ES and Vulkan.
+- **RecompLauncher:** system requirements (minimum and recommended PC, graphics APIs and notes) now show on Open
+  Catbox's RecompLauncher page.
+
+### Fixed
+
+- **Android:** phones whose Vulkan driver fails on start (such as Adreno 610) now switch to OpenGL ES on the next
+  start again; this fallback had stopped working in v1.2.3.
+
 ## v1.2.8 — 2026-12-25
 
 ### Added
