@@ -183,8 +183,51 @@
     "2": "Open Catbox isn't set up yet, or has no language set up. Set it up again on the game's page."
   },
   "system": {
-    "windows": { "version": "10" },
-    "linux": { "glibc": "2.35" },
-    "macos": { "version": "11" }
+    "windows": {
+      "version": "10",
+      "graphics": { "d3d12": "11_0" },
+      "minimum": {
+        "os": "Windows 10 or 11 (64-bit)",
+        "gpu": "Direct3D 12 (feature level 11_0), Vulkan 1.1 or OpenGL 3.3 GPU with 4096x4096 textures (e.g. Intel HD 4000, GeForce GTX 600, Radeon HD 7700)"
+      },
+      "recommended": {
+        "gpu": "Modern integrated or dedicated GPU with Direct3D 12 or Vulkan 1.1 (for 4K or 2x supersampling)"
+      }
+    },
+    "linux": {
+      "glibc": "2.35",
+      "graphics": { "vulkan": "1.1" },
+      "minimum": {
+        "os": "64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04 LTS, Debian 12, Fedora 36, SteamOS 3 or newer)",
+        "gpu": "Vulkan 1.1 or OpenGL 3.3 GPU with 4096x4096 textures (Vulkan recommended)"
+      },
+      "recommended": {
+        "gpu": "Modern integrated or dedicated GPU with Vulkan 1.1 (for 4K or 2x supersampling)"
+      }
+    },
+    "macos": {
+      "version": "11",
+      "graphics": { "metal": "2" },
+      "minimum": {
+        "os": "macOS 11 (Big Sur) or later",
+        "cpu": "Apple Silicon (M1 or newer) or 64-bit Intel Mac",
+        "gpu": "Metal-capable GPU (built into any Mac running macOS 11)"
+      },
+      "recommended": {
+        "cpu": "Apple Silicon (M1 or newer)",
+        "gpu": "Apple Silicon GPU"
+      }
+    },
+    "minimum": {
+      "cpu": "64-bit dual-core Intel or AMD processor",
+      "ram": "4 GB",
+      "storage": "12 GB (about 23 GB during setup if your Switch dump is on the same drive)"
+    },
+    "recommended": {
+      "cpu": "64-bit quad-core Intel or AMD processor",
+      "ram": "8 GB",
+      "storage": "14 GB (room for translations, mods and screenshots)"
+    },
+    "notes": "Needs your own Nintendo Switch copy of Umineko no Naku Koro ni Saku (.nsp, .xci or .nup; prod.keys for .nsp/.xci). No Visual C++ Redistributable is needed on Windows. On Linux, movies need GStreamer's H.264 plugin (gstreamer1.0-libav or gstreamer1-plugin-openh264) or ffmpeg, otherwise movies are skipped."
   }
 }

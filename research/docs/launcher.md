@@ -818,8 +818,10 @@ Format 1; [schema](https://recomplauncher.com/schema/recomplauncher.json).
   to v0.95.0-beta.2 skip it and still show their own status. (RecompLauncher's code as of commit 2573f5f7,
   2026-12-22.)
 - `saves`: `{data}/saves`, which RecompLauncher backs up.
-- `folders` (game data, logs, saves, screenshots), an "Open screenshots" action, the message for exit code 2, and the
-  oldest supported systems: Windows 10, glibc 2.35, macOS 11.
+- `folders` (game data, logs, saves, screenshots), an "Open screenshots" action, the message for exit code 2, and
+  `system`: oldest supported systems and graphics APIs (Windows 10 / Direct3D 12 feature level 11_0, Linux glibc 2.35 /
+  Vulkan 1.1, macOS 11 / Metal 2), per-system and shared minimum/recommended PC requirements (4 GB / 8 GB RAM, 12 GB /
+  14 GB storage), and notes.
 
 ### Release files for RecompLauncher
 
