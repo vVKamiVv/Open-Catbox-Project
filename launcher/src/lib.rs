@@ -77,6 +77,8 @@ struct State {
     savedata: PathBuf,
     /// Settings, data and saves to bring in from `%APPDATA%` before anything else (first start of a portable home).
     migration: Option<home::Plan>,
+    /// Android graphics backend override read from `graphics.txt` (`"auto"`, `"gl"`, or `"vulkan"`).
+    graphics: String,
 }
 
 /// The launcher's own installation (see `install/`).
@@ -226,7 +228,39 @@ fn get_state() -> State {
         portable: home.portable,
         savedata: home.savedata(),
         migration: home::plan(home),
+        graphics: read_graphics(&home.dir),
     }
+}
+
+fn read_graphics(dir: &Path) -> String {
+    match fs::read_to_string(dir.join("graphics.txt"))
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "gl" => "gl".into(),
+        "vulkan" => "vulkan".into(),
+        _ => "auto".into(),
+    }
+}
+
+fn write_graphics(dir: &Path, backend: &str) -> Result<(), String> {
+    let file = dir.join("graphics.txt");
+    match backend {
+        "gl" | "vulkan" => write_safely(&file, backend),
+        "auto" => match fs::remove_file(&file) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.to_string()),
+        },
+        other => Err(format!("Unknown graphics backend: {other}")),
+    }
+}
+
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
+fn set_graphics(backend: String) -> Result<(), String> {
+    write_graphics(&home::get().dir, &backend)
 }
 
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
@@ -1203,6 +1237,7 @@ pub fn run() {
             open_link,
             get_state,
             save_settings,
+            set_graphics,
             migrate,
             check_game_folder,
             use_game_folder,
@@ -1275,5 +1310,44 @@ mod tests {
         assert_eq!(clean("LD_LIBRARY_PATH", "/opt/mine::usr/lib".into()), []);
         assert_eq!(clean("RECOMPLAUNCHER_DATA", format!("{a}/recompdata")), []);
         std::fs::remove_dir_all(app).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod graphics_tests {
+    use super::{read_graphics, write_graphics};
+
+    #[test]
+    fn graphics_backend_round_trip() {
+        let dir = std::env::temp_dir().join(format!("oc-graphics-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("graphics.txt");
+
+        assert_eq!(read_graphics(&dir), "auto");
+
+        write_graphics(&dir, "gl").unwrap();
+        assert_eq!(read_graphics(&dir), "gl");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "gl");
+
+        write_graphics(&dir, "vulkan").unwrap();
+        assert_eq!(read_graphics(&dir), "vulkan");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "vulkan");
+
+        write_graphics(&dir, "auto").unwrap();
+        assert_eq!(read_graphics(&dir), "auto");
+        assert!(!file.exists());
+        // Removing again when already absent stays ok
+        write_graphics(&dir, "auto").unwrap();
+
+        assert!(write_graphics(&dir, "invalid").is_err());
+
+        std::fs::write(&file, "  GL \n").unwrap();
+        assert_eq!(read_graphics(&dir), "gl");
+
+        std::fs::write(&file, "unknown").unwrap();
+        assert_eq!(read_graphics(&dir), "auto");
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

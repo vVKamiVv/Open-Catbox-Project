@@ -459,6 +459,15 @@
 
         <section class="group">
           <h3>Troubleshooting</h3>
+          <div class="field android-device-only">
+            <label for="android-graphics">Graphics</label>
+            <select id="android-graphics">
+              <option value="auto">Automatic (Vulkan)</option>
+              <option value="gl">OpenGL ES</option>
+              <option value="vulkan">Vulkan</option>
+            </select>
+          </div>
+          <p class="note android-device-only">If the game closes on a black screen, switch to OpenGL ES.</p>
           <label class="switch">
             <input type="checkbox" id="debug-logging">
             <span class="switch-track" aria-hidden="true"></span>

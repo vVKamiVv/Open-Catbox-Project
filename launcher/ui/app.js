@@ -320,6 +320,7 @@ function renderSettings() {
   dataDir.classList.add("set");
   $("#fullscreen").checked = state.settings.fullscreen;
   $("#debug-logging").checked = state.settings.debug_logging;
+  $("#android-graphics").value = state.graphics || "auto";
 }
 
 async function saveSettings() {
@@ -329,6 +330,14 @@ async function saveSettings() {
 
 $("#fullscreen").addEventListener("change", (e) => { state.settings.fullscreen = e.target.checked; saveSettings(); });
 $("#debug-logging").addEventListener("change", (e) => { state.settings.debug_logging = e.target.checked; saveSettings(); });
+$("#android-graphics").addEventListener("change", async (e) => {
+  try {
+    await invoke("set_graphics", { backend: e.target.value });
+    await refresh();
+  } catch (err) {
+    say($("#settings-msg"), String(err), "error");
+  }
+});
 
 $("#move-data").addEventListener("click", async () => {
   const target = await dialog.open({ directory: true, title: "Choose an empty folder for the game data" });
@@ -664,9 +673,10 @@ $("#import-save").addEventListener("click", async () => {
 });
 $("#saves-open").addEventListener("click", () =>
   opener.revealItemInDir(savesFolder).catch((e) => say($("#saves-msg"), String(e), "error")));
-// the game may have saved meanwhile
+// the game may have saved meanwhile (or switched Android's graphics.txt after Vulkan failed)
 window.addEventListener("focus", () => {
   if (!state?.data_ready) return;
+  if (ANDROID && !IOS) refresh();
   loadProfiles();
   loadTitle();
   if (!$("#view-saves").hidden) loadSaves();

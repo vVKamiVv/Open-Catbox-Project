@@ -30,6 +30,9 @@ use jni::objects::{JObject, JValue};
 /// The app, for the settings that live outside the game ([`apply_settings`])
 static APP: OnceLock<AndroidApp> = OnceLock::new();
 
+/// Path to `graphics.txt`, shared with [`watch_device_lost`] so Vulkan device loss switches the next start to OpenGL ES
+static GRAPHICS_FILE: OnceLock<std::path::PathBuf> = OnceLock::new();
+
 pub fn main(app: AndroidApp) {
     let _ = APP.set(app.clone());
     let Some(files) = app
@@ -72,8 +75,10 @@ fn take_session(file: &Path) {
 
 /// The graphics backend: `graphics.txt` holds `gl` (OpenGL ES) or `vulkan` when one is chosen; else wgpu picks,
 /// Vulkan where the phone has it. Some phones' Vulkan drivers fail on the first frames (an Adreno 610 lost its device
-/// on the opening movie), so when the driver gives up under Vulkan, the panic hook writes `gl` for the next start
+/// on the opening movie), so when the driver gives up under Vulkan, [`watch_device_lost`] (and this panic hook as a
+/// backup for failures during `init_wgpu`) writes `gl` for the next start
 fn choose_graphics(file: &Path) {
+    let _ = GRAPHICS_FILE.set(file.to_path_buf());
     let chosen = fs::read_to_string(file).unwrap_or_default();
     let chosen = chosen.trim().to_ascii_lowercase();
     if !chosen.is_empty() {
@@ -94,6 +99,27 @@ fn choose_graphics(file: &Path) {
             error!("The graphics driver failed under Vulkan: the next start uses OpenGL ES (graphics.txt)");
         }
     }));
+}
+
+/// Watches for Vulkan device loss and switches the next start to OpenGL ES (`graphics.txt`).
+///
+/// Issue #6: `shin-render`'s `on_uncaptured_error` logs validation errors instead of panicking, so a lost device
+/// later panics on a destroyed staging buffer whose message doesn't match the panic hook. `wgpu-core` calls this
+/// callback inside `Device::lose` before destroying resources.
+pub fn watch_device_lost(adapter: &wgpu::Adapter, device: &wgpu::Device) {
+    if adapter.get_info().backend != wgpu::Backend::Vulkan {
+        return;
+    }
+    let Some(file) = GRAPHICS_FILE.get().cloned() else {
+        return;
+    };
+    device.set_device_lost_callback(move |reason, message| {
+        if reason == wgpu::DeviceLostReason::Destroyed {
+            return;
+        }
+        let _ = fs::write(&file, "gl");
+        error!("The graphics driver lost the Vulkan device ({message}): the next start uses OpenGL ES (graphics.txt)");
+    });
 }
 
 /// The Advanced tab's phone settings that Android applies: the screen staying on and the status bar, both by

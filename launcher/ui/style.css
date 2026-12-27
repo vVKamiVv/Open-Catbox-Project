@@ -419,6 +419,7 @@ option { background: var(--panel-solid); }
 .viewer[hidden] { display: none; }
 .viewer img { max-width: 100%; max-height: calc(100% - 80px); object-fit: contain; border: 1px solid var(--gold); }
 .android .pc-only, html:not(.android) .android-only { display: none !important; }
+html:not(.android) .android-device-only, html.ios .android-device-only { display: none !important; }
 /* Settings: the chosen title picture, or "Follow my save", outlined in red */
 .title-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .title-pick.auto { justify-content: center; align-items: center; text-align: center; font-size: 1em; color: var(--ink); min-height: 90px; }

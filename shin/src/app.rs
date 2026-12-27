@@ -160,6 +160,9 @@ impl ShinApp for App {
     type ActionType = AppAction;
 
     fn init(context: AppContext<Self>, cli: Self::Parameters) -> anyhow::Result<Self> {
+        #[cfg(target_os = "android")]
+        crate::android::watch_device_lost(&context.wgpu.adapter, &context.wgpu.device);
+
         let audio_manager = Arc::new(AudioManager::new());
 
         achievements::start();

@@ -300,10 +300,12 @@ CI built, signed and attached the first `OpenCatbox.apk` to v0.5.0. How CI build
 
 ### Graphics: OpenGL ES when Vulkan fails (2026-11-30)
 
-Some devices' Vulkan drivers lose the device on the first frames (one did on the opening movie). When the game
-panics with a lost device under Vulkan, a panic hook writes `gl` to `graphics.txt`, and the next start uses OpenGL ES
-(`choose_graphics` in `shin/src/android.rs`, which passes the file's value to wgpu as `WGPU_BACKEND`). The shaders
-needed one fix for OpenGL ES, the picture's Y flip ([android-fixes.md](android-fixes.md) §2).
+Some devices' Vulkan drivers lose the device on the first frames (one did on the opening movie). When Vulkan loses the
+device, `watch_device_lost` (`set_device_lost_callback` in `shin/src/android.rs`, called from `App::init`) writes `gl`
+to `graphics.txt` so the next start uses OpenGL ES (`choose_graphics` passes the file's value to wgpu as
+`WGPU_BACKEND`, and keeps a panic hook as a backup for failures during `init_wgpu`). In the launcher,
+**Settings → Troubleshooting → Graphics** reads and writes `graphics.txt` on Android (Automatic, OpenGL ES or Vulkan).
+The shaders needed one fix for OpenGL ES, the picture's Y flip ([android-fixes.md](android-fixes.md) §2).
 
 ### RecompLauncher (2026-12-04)
 
