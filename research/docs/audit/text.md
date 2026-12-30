@@ -75,7 +75,7 @@ line by line.
 | Auto mode (`isAuto` `0x71000122f0`) | `adv/mod.rs` `is_auto` → `request_autoplay` each frame | matches | L / touch button toggles auto; the message layer advances after the voice or the auto delay | none | – |
 | Skip (`isSkipping` `0x7100012430`) | `adv/mod.rs` `is_fast_forwarding` | matches | honours v11 "skip only read" (`save.line_read`); one step per 60 Hz frame | none | – |
 | Song-title banner (`ADV+0x2e0`, set up at `0x710009e160`, drawn by `0x710009e590` when `settings[+0xbf]`) | `adv/hud.rs` `show_song_title` | matches | two TextObjects in system.fnt, 1920 wide, size 36, outline mode 1: the title (looked up by `0x71000eaa00` in the table at `*0x7100226790`) and a `♪` (`0x7100162433`) that bobs up by `max(0, sin(t/40·π))·8` px and pulses its colour by `sin·−0.4+1` / `sin·0.3+1` when negative; the tweener at `+0x118` is the banner's y (it slides down from above the screen), drawn in an ortho 1920×1080 projection, white text, black outline; gated on v15 | none | – |
-| AUTOSAVE scene-title banner (`0x7100064240`, draw `0x7100064480` when `settings[+0xbe]`) | `adv/hud.rs` `show_scene_title`, called from `adv/command/autosave.rs` | matches (fade unverified) | TextObject, system.fnt, 1920 wide, size 48, outline mode 1, anchor (?, 1.0) at y 1076 (bottom edge); alpha 0 → 1 at 0.03 per frame (flag 0x40), hold 240 (flags 0x1080), → 0 at 0.03; the port reads 0.03 as a per-frame rate (about 33 frames), not confirmed in Eden; gated on v14 | low | – |
+| AUTOSAVE scene-title banner (`0x7100064240`, draw `0x7100064480` when `settings[+0xbe]`) | `adv/hud.rs` `show_scene_title`, called from `adv/command/autosave.rs` | matches | TextObject, system.fnt, 1920 wide, size 48, outline mode 1, anchor (?, 1.0) at y 1076 (bottom edge); alpha 0 → 1 at 0.03 per frame (flag 0x40), hold 240 (flags 0x1080), → 0 at 0.03; flag 0x40 makes 0.03 a rate per frame (about 33 frames; `0x71000bb620` divides the distance by it), as in the port; gated on v14 | none | – |
 | `MessageBrowser` (backlog) + `Layouter` (`0x71001dc5b8`: overrides slots 1, 4, 5, 21, 29 of the message layouter), `LogBuilder`, `ChapterSelector` (system font) | `adv/menu/backlog.rs`, `adv/menu/chapter_list.rs` | diverges | backlog is in (width 1480, size 40, h-scale 0.9697, `0x71000a3510`); chapter list uses system.fnt. But the original lays out in medium **and bold** (`0x71000a3510` loads `0x71002291e0` and `0x71002291e8`), the port passes `medium_font` for both, so `@{` text is not bold. The port uses the plain layouter and writes the name as `【name】` into the text instead of the subclass's slot overrides; whether that equals slots 1/4/5/21/29 is unverified | low | S |
 | `MessageVoicePlayer::Layouter` (`0x71001dd2e8`), `PlainTextParser` (`0x71001ddd20`) | none as classes; the backlog collects a line's `@v` specs with `MessageTextParser` | unverified | used by backlog voice replay / plain strings **inferred**; the port's replay plays every `@v` of the line, whether the original does the same is unverified | low | – |
 
@@ -99,8 +99,6 @@ line by line.
 
 ## 4. Open questions
 
-- AUTOSAVE banner fade: `0x71000bb960(1.0, 0.03, …, 0x40)`; the port reads 0.03 as a per-frame step (about 33
-  frames). Confirm in Eden or re-read the float argument registers in the disassembly of `0x7100064240`.
 - Tween flag `0x1000` (the banner's hold step `0x1080`): per `0x71000bb470`, skipping stops at that step until it
   has played (`hud.rs` `Step::stop`).
 - The original's click handler for MessageLayer (where it handles a click during `@/` and `@x`) was not decompiled;

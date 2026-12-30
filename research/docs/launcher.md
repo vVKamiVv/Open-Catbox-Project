@@ -671,6 +671,9 @@ its own process (`launcher/gen/android`, `GameActivity.kt`). How the port was bu
   and Debug logging's filter to `log-filter.txt`, then starts the game's activity, which reads both. When
   RecompLauncher opened the app, it also writes RecompLauncher's achievements channel to `rl-session.txt`
   ([RecompLauncher](#recomplauncher)).
+- **Graphics** (Settings → Troubleshooting, only on Android): Automatic, OpenGL ES or Vulkan. It is kept in
+  `graphics.txt` in the home, not in `launcher.json`; Automatic removes the file. The game writes `gl` there itself when
+  Vulkan fails ([android-port.md](android-port.md)).
 - **Hidden on Android:** folder buttons (show, move, pick), Fullscreen, the Install screen and Uninstall.
 - **Updates:** the launcher lists this project's GitHub releases at start and while it stays open. When the newest
   release is not the installed version, **Update now** opens that release's `OpenCatbox.apk` in the browser, and
@@ -814,9 +817,8 @@ Format 1; [schema](https://recomplauncher.com/schema/recomplauncher.json).
   Discord status, with the game's defaults.
 - `handles_discord_presence`: `true`, because the game sends its own Discord status (`shin/src/discord.rs`).
   RecompLauncher then shows none of its own while the game runs; without the field, players saw both. With the game's
-  Discord status turned off, neither shows. RecompLauncher reads the field from the installed release. Its versions up
-  to v0.95.0-beta.2 skip it and still show their own status. (RecompLauncher's code as of commit 2573f5f7,
-  2026-12-22.)
+  Discord status turned off, neither shows. RecompLauncher reads the field from the installed release,
+  since its v0.95.0-beta.3; older versions skip it and still show their own status.
 - `saves`: `{data}/saves`, which RecompLauncher backs up.
 - `folders` (game data, logs, saves, screenshots), an "Open screenshots" action, the message for exit code 2, and
   `system`: oldest supported systems and graphics APIs (Windows 10 / Direct3D 12 feature level 11_0, Linux glibc 2.35 /
@@ -846,7 +848,7 @@ RecompLauncher runs no installers, so each release also has downloads with `reco
 
 - XCI reading is tested only on built test files, not on a real XCI of the game.
 - No verified-dump checksums: `dumps` (the CRC32s of known good copies) is left out, because none has been verified.
-  The Verified Copy badge comes from `check.ids` instead.
+  RecompLauncher's verified badge needs them, so it doesn't show. `check.ids` only makes sure that the copy is this game.
 - The Mac zip's app is only ad hoc signed, like the `.dmg`'s.
 - Linux and macOS are not yet tested under RecompLauncher itself.
 - Android is not yet tested with RecompLauncher itself: the extras, `rl-session.txt` and the TCP channel were tested

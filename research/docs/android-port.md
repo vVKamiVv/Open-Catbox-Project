@@ -84,10 +84,10 @@ adb install -r android\build\OpenCatbox.apk
 Cargo profile by default; `-Profile release` builds faster, without link-time optimisation.
 
 **Signing.** A local build is signed with Android's debug key (`~/.android/debug.keystore`, created if missing).
-Release and CI builds are signed with the project's release key, which only CI has (see step 6). Android refuses to
-install an APK over an installed one signed with a different key. To put a local build on a device that has a
-release installed, uninstall the release first. Uninstalling deletes the game data and the saves, so export the
-save from the launcher first.
+Release and CI builds are signed with the project's release key, which is kept outside the repository (see step 6).
+Android refuses to install an APK over an installed one signed with a different key. To put a local build on a device
+that has a release installed, uninstall the release first. Uninstalling deletes the game data and the saves, so export
+the save from the launcher first.
 
 ### Game data
 

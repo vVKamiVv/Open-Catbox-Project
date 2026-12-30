@@ -147,7 +147,7 @@ there; before the fix it played the whole 1.6 s).
 - The quiz answer after loading is checked only on the Halloween quiz; the cake game, the last choice and the culprit
   game still need the same check.
 - Smaller known differences from the original are marked in the code with comments that start with `shortcut:`
-  (48 at commit 6be658f). To list them, run `grep -rn "shortcut:" --include=*.rs shin shin-* sdu launcher/src`
+  (49 in v1.2.9). To list them, run `grep -rn "shortcut:" --include=*.rs shin shin-* sdu launcher/src`
   from the repository root. Some only concern features Umineko never uses, such as clipping (layer properties 61-65).
 - Questions about the original that are still open: engine-internals §9 and the last section of each audit report.
 

@@ -22,7 +22,7 @@ address,name,comment
 7100165d78,shin::RainLayer::kBoundingRadiusByKind,"float[2]: other kinds 21.21, petals 42.43"
 710015aa30,shin::RainLayer::kMaxTilt,float pi/3
 710015a6a8,shin::RainLayer::kRainBaseSpeed,float 400
-710015a550,shin::kFloat_0_1,"float 0.1, shared: rain tilt jitter, SYSCALL 0 tween duration, ..."
+710015a550,shin::kFloat_0_1,"float 0.1, shared: rain tilt jitter, SYSCALL 0 tween rate per frame, ..."
 710015a4a4,shin::kRandomToUnit,float 2^-31 (minstd_rand -> [0;1))
 71001de058,shin::RainLayer::kTextureNames,"char*[4]: rain, hanabira, snow, goldsnow"
 7100226840,shin::gBlendStateByLayerBlendType,"-> int[3] {2,3,4} = Layer1..3"
@@ -62,7 +62,7 @@ address,name,comment
 71000a1c40,math::Mat4::perspective,"(out, fov, aspect, near, far)"
 71000a1e10,math::Mat4::rotationX,builds an x-rotation matrix
 71000a1e90,math::Mat4::rotationY,builds a y-rotation matrix
-71000fc2c0,shin::randomSeed,"system random value used to seed minstd_rand (glass wiper, rain)"
+71000fc2c0,shin::randomSeed,"next value of the shared MT19937; seeds minstd_rand (glass wiper, rain) and is drawn once per new game"
 7100170be0,shin::GlassWiper::kShardIndices,"u16[24]: index list for one shard (8 triangles over 18 vertices)"
 7100170bcc,shin::GlassWiper::kSideCorners,"u16 corner table: which face vertices make each side quad"
 7100007320,shin::ADV::SEONCE::execute,"skip test, then plays once on the first free channel -1, -2, ... and waits on a status mask"
@@ -250,7 +250,6 @@ address,name,comment
 71000d4890,shin::LoadGame::readJob,"0 ok / 1 corrupt / 2 newer version"
 71000d2110,shin::SaveData::setDefaults,default settings
 71000da920,shin::SaveMenu::save,"slot = Context save info; save_menu_position = slot"
-71000fc2c0,shin::randomSeed,"MT19937, one per new game"
 71000b39d8,shin::?::ctor_buffer,"orr w0, wzr, #0x20000 -> English IPS makes it 0x100000"
 7100045290,shin::CakeLayer::restoreResult,"done; the answer's slice lit, the others dark, the finger and banner hidden"
 710006f890,shin::LastLayer::restoreResult,"done; pan to the door picked (kPanByAnswer), every view and flash at 0"

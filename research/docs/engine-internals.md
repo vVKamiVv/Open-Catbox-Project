@@ -468,7 +468,6 @@ Things not yet known, collected from the sections below:
 - What layer property 27 is for besides gating the particle simulation (§6).
 - Whether the port's rain is really brighter than the original's, and which texture the original's particle renderer
   binds (§6, Verification).
-- Where the ADV wait timer's "interruptible" flag is read, i.e. what ends such a wait early (§10).
 - Where the seed of the dissolve effect's random numbers (layer field `+0x58`) comes from (§11).
 - Whether a Switch save resumes on the same line in the port as on the Switch (§14).
 - `FocusLineLayer` and `AnimationLayer` are unstudied, because Umineko never loads them.
@@ -561,8 +560,8 @@ never sets `LOADING`. The voice status (`0x710011a980`) is 3 if any voice is in 
 - The **ADV wait timer** (context `+0x490` interruptible flag, `+0x494` frames left as a float): `0x71000138d0`
   starts it with `(interruptible, frames)`, `0x71000138f0` cancels it (skip mode), `0x7100013900` reports it active
   while frames > 0. `WAIT` (`0x7100005090`) is just "start it, cancel it while skipping, done when inactive"; `EXIT`
-  uses it for its pause. Where the interruptible flag is read, i.e. what ends such a wait early, is **open**; the port
-  ends interruptible waits on the advance input.
+  uses it for its pause. An interruptible wait ends early on a confirm or down (or a tap) that the text did not take:
+  the ADV listener then sets the frames left to 0 (`0x7100012194`). The port does the same (`adv/command/wait.rs`).
 - `MSGCLOSE` (`0x7100005880`): closes the message box with its animation unless skipping (`0x71000b13a0`); with
   `wait_for_close` it stays until the close animation is over (`0x71000b19c0`).
 - `LAYERLOAD` flags used by Umineko: 2 ("keep previous properties", 180 uses) and 2 + 1 ("don't block animations",
@@ -1165,8 +1164,9 @@ read.
 
 ### 17.1 The other screens' listeners
 
-Long presses do nothing on these screens. Shared: a press tweens the item's highlight to 0.7 over 0.2 s (a drag,
-cancel or end tweens it back to 0 over 0.2 s; a tap flashes 0.7 then 0); a down that returns false is not tracked;
+Long presses do nothing on these screens. Shared: a press tweens the item's highlight to 0.7 at 0.2 per frame (flag
+`0x40`, so 3.5 frames; a drag, cancel or end tweens it back to 0 at the same rate; a tap flashes 0.7 then 0); a down
+that returns false is not tracked;
 the close button (1764..1848, 32..116) plays `decide` on a tap; a down while a list coasts stops it and that touch
 selects nothing; list flicks store only `vy` and coast with the shared idiom.
 

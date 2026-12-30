@@ -115,7 +115,7 @@ Status: M matches, D diverges, S stub, X missing, T structural. Impact: H/M/L/no
 | MASKUNLOAD `0x710000d7f0` | – (finishes at once with a warning) | X | Sets the plane mask to -1; unused | none | S |
 | **CHARS** listener `0x7100004370`, exec `0x710000da00` | `chars.rs` | M | Model `chars` = (arg1, arg2); execute queues notification `16·(level−1)` when the notify level is above 0 | none | – |
 | **TIPSGET** ctor `0x710000da40`, exec `0x710000dc80` | `tipsget.rs` | M | Tip ids join `VmState::tips` (unique); execute queues `16·(level−1) | 1` | none | – |
-| **NOTIFYSET** listener `0x7100004830` | `notifyset.rs`, `hud.rs` | M | Sets the notify level (0 none, 1, 2). Banner: texture row `(id & 1)·0.5`, 640×164 at x = 1380 − 100·slide, y = 100; slide 30 frames; alpha in 30, hold 30+120, out 60; `notify1`, or `notify2` with bit 4 | none | – |
+| **NOTIFYSET** listener `0x7100004830` | `notifyset.rs`, `hud.rs` | M | Sets the notify level (0 none, 1, 2). Banner: texture row `(id & 1)·0.5`, 640×64 at x = 1380 − 100·slide, y = 100; slide 30 frames; alpha in 30, hold 30+120, out 60; `notify1`, or `notify2` with bit 4 | none | – |
 | SHOWCHARS listener `0x7100004710`, exec `0x710000e3c0` | `showchars.rs`, `Adv::update_show_chars` | M | Skip/auto off, character screen opened with the CHARS state as a task, command waits for it. shin does not clear `+0x913c`; the open task blocks the ADV's input and modes instead. 1 use | none | – |
 | QUIZ `0x710000e020` (+ slot 3 `+0x24 > 0`) | `quiz.rs` | M | §13, spec_save | none | – |
 | DEBUGOUT | `debugout.rs` | M | – | none | – |
@@ -145,8 +145,6 @@ Status: M matches, D diverges, S stub, X missing, T structural. Impact: H/M/L/no
 
 - Initial value of `Context+0x913c` (system enabled) in the Context ctor `0x710000ea30` (not decoded; shin starts
   with it set, which the game plays as).
-- The banner tweens' flag 0x40 values (0.03, 0.1, 0.2): shin reads them as per-frame rates (`hud.rs`); unverified
-  against `0x71000bb960` or Eden timing.
 - Whether the read flag changes the text colour: shin passes it (`UNUSED_FLAG`) but the message layer never reads it.
 - `isAuto` timing: shin waits for the voice, then the v10 delay; not compared with the original frame by frame.
 

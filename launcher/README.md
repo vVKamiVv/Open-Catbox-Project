@@ -170,7 +170,8 @@ build the other systems' packages. To make release `X.Y.Z`:
    - `.github/workflows/ios.yml`: `OpenCatbox.ipa` and its AltStore source `altstore.json`, unsigned; AltStore or
      SideStore sign it on the player's device ([ios-port.md](../research/docs/ios-port.md)).
 
-   These files appear on the release a few minutes after publishing.
+   These files appear on the release after publishing, once built: with v1.2.9 iOS took 4 minutes, Linux and macOS 15,
+   and Android 20.
 
 The updater's private key never goes into the repository. Without it and its password, no update can be published.
 

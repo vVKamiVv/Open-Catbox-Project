@@ -115,14 +115,15 @@ Shipped in v0.3.0 (2026-11-07). Done, in the order of the plan:
    renderer leaves the window blank on NVIDIA drivers, virtual machines and WSL. Checked in WSL: the `.deb`
    installs with apt (dependencies resolved), and the installed launcher finds the game data and lists the music.
 4. **Packages and updates:** `release-unix.yml` (CI and packages, above). The RecompLauncher downloads were added in
-   v0.4.0.
+   v1.1.0.
 5. **macOS signing:** none, by decision. The README and the website explain how to open the app the first time.
 
 Left:
 
-- **Playing it through on real machines.** WSL could not press Play in the launcher (WebKit gets no clicks through
-  WSLg) and renders in software; macOS has only been built and tested in CI. As of v1.2.1 nobody has played it on a
-  real Linux PC or Mac; that is the next check.
+- **Playing it through on real machines.** WSL renders in software, and WebKit gets no clicks through WSLg; under Xvfb
+  with `WAYLAND_DISPLAY` unset the launcher can be clicked. macOS has only been built and tested in CI. v1.2.6
+  stopped at Play on a CachyOS PC, which v1.2.7 fixes. The project itself has not yet played it through on a real Linux
+  PC or Mac.
 
 ## Risks
 
