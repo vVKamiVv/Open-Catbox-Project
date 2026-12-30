@@ -2,8 +2,8 @@
 # OpenCatbox.apk (the launcher with the game inside, for arm64-v8a phones and x86_64 Chromebooks and emulators) with
 # android/build-apk.ps1, signs it with the project's release key, and uploads it to the release.
 #
-# On a push to the android branch it builds and keeps the APK as the run's artifact, uploading nothing: a check of
-# the build, and an APK to try on a phone. It is signed with the release key too, so test builds and releases install
+# For a test build, push a branch named android (there is none otherwise): it builds and keeps the APK as the run's
+# artifact, uploading nothing: a check of the build, and an APK to try on a phone. It is signed with the release key too, so test builds and releases install
 # over each other (an APK signed with another key cannot update the app; uninstalling deletes its data and saves).
 #
 # Secrets: ANDROID_KEYSTORE_BASE64 (the keystore file, base64) and ANDROID_KEYSTORE_PASSWORD. Without them the job

@@ -2,7 +2,7 @@
 //! and stick directions, any number of each); the defaults below are the bindings the port always had, and
 //! `settings.json`'s `bindings` map (action name to input names, e.g. `"system_menu": ["KeyM", "PadWest"]`) replaces
 //! an action's whole list. Gamepad buttons are named by position (`PadSouth` is the Switch's B, Xbox A, PlayStation
-//! ✕), as the game maps them. The Controls screen (Config → PC) edits the map.
+//! ✕), as the game maps them. The Controls screen (Config → Advanced) edits the map.
 
 use std::{
     collections::BTreeMap,
