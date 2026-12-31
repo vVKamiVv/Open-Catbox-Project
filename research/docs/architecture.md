@@ -215,7 +215,7 @@ The port's own settings are stored separately, in `settings.json` (`shin/src/por
 |---|---|
 | Main | The winit event loop, every update and render, the VM, all game state |
 | Compute pool (rayon, one thread per CPU core) | Picture, bustup, mask, texture-archive and glyph decoding; voice lip-sync tables; the replays behind save-list thumbnails; gallery export; creating movie layers and restarting looping movies |
-| Async I/O (one thread, `async-io`) | Asset loads started by commands and by save restore; the readers and writers of the ffmpeg pipes; wgpu set-up on Linux, macOS and Android |
+| Async I/O (one thread, `async-io`) | Asset loads started by commands and by save restore; the readers and writers of the ffmpeg pipes; wgpu set-up on Linux and Android |
 | Audio | Mixing, on kira's cpal stream. On iOS, a `sound-output` thread of shin-audio's own (`ios_output.rs`). With no sound device, a `silent-audio` thread that runs the mixer and discards the samples. Game code only sends commands to it, through `AudioManager` |
 | Video | H.264 decoding, up to 8 frames ahead: one `media-foundation-h264` thread per movie on Windows, one `video-toolbox-h264` thread per movie on macOS and iOS, GStreamer's own threads on Linux. On Android there is none: MediaCodec is fed from the main thread. With the ffmpeg fallback, one `ffmpeg` child process per movie |
 | Watchdog | Every 10 s, logs `parking_lot` deadlocks with backtraces |

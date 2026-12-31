@@ -434,7 +434,7 @@ fn start_wgpu_init<A: ShinApp>(
     let surface_resize_handle = winit.resize_source.handle();
 
     cfg_if! {
-        if #[cfg(not(any(windows, target_os = "ios")))] {
+        if #[cfg(not(any(windows, target_os = "ios", target_os = "macos")))] {
             // async init
             // this is not necessarily required anywhere besides wasm (we can't do sync init there)
             // however if we have to choose async init is a bit nicer because we can continue handling events
@@ -456,8 +456,8 @@ fn start_wgpu_init<A: ShinApp>(
             }
         } else {
             // sync init
-            // Windows and iOS give out window handles on the main thread only (winit's iOS answers `Unavailable`
-            // elsewhere), so the surface is made here, synchronously
+            // Windows, macOS and iOS give out window handles on the main thread only (issue #7: winit on macOS and
+            // iOS answers `Unavailable` off the main thread), so the surface is made here, synchronously
             let result = shin_tasks::block_on(shin_render::init::init_wgpu(
                 window,
                 surface_resize_handle,
