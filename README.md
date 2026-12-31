@@ -89,7 +89,7 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 |---|---|---|
 | Windows 10 or later | `OpenCatbox-Setup.exe` | Run it. |
 | Linux | `OpenCatbox-x86_64.AppImage`, `.deb` or `.rpm` | See below. |
-| macOS 11 or later | `OpenCatbox-macOS.dmg` | Drag it into Applications; the first start is below. |
+| macOS 11 or later | `OpenCatbox-macOS.dmg` | Open it and drag **Open Catbox** into Applications; the first start is below. |
 | Android 9 or later | `OpenCatbox.apk` | Phones, tablets and Chromebooks. See below. |
 | iPhone and iPad (iOS 15 or later) | `OpenCatbox.ipa`, through AltStore or SideStore | See below. |
 | [RecompLauncher](https://recomplauncher.com/game/open-catbox-project) | from its catalog | See below. |
@@ -116,7 +116,7 @@ system's GStreamer or `ffmpeg`. If the game skips its movies, install `ffmpeg` (
 Apple Silicon or Intel. Open `OpenCatbox-macOS.dmg` and drag **Open Catbox** into Applications. The app is not signed
 by Apple, so macOS stops it the first time:
 
-1. Open it, and click **Done** when macOS says it cannot check it.
+1. Open **Open Catbox** from Applications, and click **Done** when macOS says it cannot check it.
 2. Open **System Settings → Privacy & Security**, scroll down to *"Open Catbox" was blocked*, and click
    **Open Anyway**, then confirm.
 
