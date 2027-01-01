@@ -49,6 +49,7 @@ Android deletes this folder, saves included, when the app is uninstalled.
 | `shin/src/phone.rs` | Shared with iOS: the game's command line from the app's folder, and the log files |
 | `shin-window/src/lib.rs` | Going to the background and back (`suspended`, `resumed`, `recreate_surface`), and laying the picture out inside the window's content area (`android_content_area`) |
 | `shin-input/src/raw_input_state.rs`, `shin-input/src/android.rs` | Touch, the Back button, controller buttons and axes, controller names |
+| `shin-audio/src/android_output.rs` | The sound output, opened again when the system's output changes (see Sound: a new output when the old one goes) |
 | `shin-video/src/h264_decoder/media_codec.rs` | Movies, through Android's MediaCodec |
 | `third_party/winit` | A patched copy of winit 0.30.9; `third_party/winit/PATCHED.md` lists the changes |
 | `launcher/src/android.rs` | The launcher's home folder, files picked with Android's file picker, starting `GameActivity` |
@@ -318,6 +319,35 @@ Android's file picker.
 
 Tested in BlueStacks against a stand-in for RecompLauncher's end of the channel. Not yet tested with RecompLauncher's
 own Android app ([launcher.md](launcher.md), section RecompLauncher).
+
+### Sound: a new output when the old one goes (2027-01-01)
+
+Connecting or disconnecting Bluetooth headphones while the game ran closed the game, and so did casting the screen
+to a computer with a tool that takes the sound. The log showed `Stream error producer is full: DeviceNotAvailable`, then
+`panic in a function that cannot unwind`. cpal's Oboe stream reports a lost output twice, before and after it
+closes, and kira 0.9's cpal backend keeps room for one error and `expect`s room for the next, in Oboe's callback,
+where a panic aborts the process. Its restart would not have worked either: it expects the mixer back as soon as the
+stream is dropped (`Could not retrieve the renderer after dropping a stream`).
+
+The game's output on Android is now shin-audio's own (`shin-audio/src/android_output.rs`), built like
+`ios_output.rs`. On an error it drops the stream, gives the system 300 ms to settle on its new output and opens a
+stream there. If none opens, or it opens but does not start, it tries again every 300 ms for about 6 seconds, then
+every 5 seconds for as long as the game runs: a call or a cast can hold the output for longer. Streams are numbered, so
+a dropped stream's late error does not close the next one. The mixer stays with the output rather than with a stream
+(an `Arc<Mutex<Renderer>>` that the callback only `try_lock`s, playing silence when it cannot), so a lost stream's late
+callback cannot take it away. It changes the mixer's sample rate when the new output's differs.
+
+While no stream plays, the output's thread runs the mixer in real time and throws the samples away
+(`shin-audio/src/silent.rs`, which the silent output of the other systems uses too). Without that the story would wait
+forever on a voice or a sound effect, a movie with sound would stand still, and the game would close once 128 sounds had
+been started, because kira frees the finished ones only as it mixes. A game started without an output runs the same
+way until one opens; Android never falls back to kira's cpal backend.
+
+Checked on a Xiaomi Pad 6 Pro (Adreno 730, Android 15): connecting and disconnecting Bluetooth headphones during the
+story no longer closes the game; the sound comes back after a second or two. A screen cast, an output gone for more
+than 6 seconds and a start without one have not been tried on a device. The tests (`cargo test -p shin-audio`, on any
+computer, with a made-up output) cover a lost output, the later tries, the start without one, the silent run and the
+numbered streams.
 
 ## Testing
 
