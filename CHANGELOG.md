@@ -4,6 +4,24 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers don't strictly follow
 [Semantic Versioning](https://semver.org): a patch release (the last number) can add small features too.
 
+## v1.3.0 — 2027-01-01
+
+### Added
+
+- **Simplified Chinese** is now available in the launcher, in-game menus, README and website. To play the story
+  in Chinese, install your own copy of SNSTeam’s translation from a ZIP file or, on desktop, an unpacked folder (#10).
+
+### Fixed
+
+- **Android** now reopens the audio output when you connect or disconnect Bluetooth headphones or start casting
+  with sound, so you can keep playing without restarting the game (#8).
+- **macOS** now saves your progress when you quit with Cmd+Q or choose Quit from the Dock (#11).
+
+### Security
+
+- **Translation ZIPs** now have a 2 GiB unpacking limit. The launcher checks free space, rejects duplicate patch
+  files and checks that the patch matches the game before replacing an installed translation.
+
 ## v1.2.10 — 2026-12-31
 
 ### Fixed
