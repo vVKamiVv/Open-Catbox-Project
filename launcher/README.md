@@ -1,7 +1,7 @@
 # Open Catbox launcher
 
 The launcher is the program players open first, on Windows, Linux, macOS, Android and iOS. It sets the game up from
-the player's own Switch dump, downloads the English translations, manages saves and mods, and starts the game
+the player's own Switch dump, downloads fan translations, manages saves and mods, and starts the game
 (`shin`). It is built with [Tauri 2](https://tauri.app): a Rust back end in `src/` and a plain HTML/CSS/JS front end
 in `ui/` (no npm, no bundler). Setup is native Rust and starts no external tools.
 
@@ -27,7 +27,8 @@ launcher/
     nca.rs           NCA header (AES-XTS), section key derivation, AES-CTR sections
     romfs.rs         IVFC level lookup, RomFS file table
     bktr.rs          the update's RomFS as a patch over the base: IndirectStorage and per-range CTR (AesCtrEx)
-  src/langs.rs     translation downloads from the translators' GitHub releases
+  src/langs.rs     translation downloads, local imports and archive checks
+  src/langs/chinese.rs  SNSTeam's Basic and Restored downloads from MEGA
   src/saves.rs     the save manager: slots, backups, restore, import, export, several saves (profiles)
   src/progress.rs  a save's progress for the Saves tab, and the title picture the save has reached (as a JPEG)
   src/transfer.rs  moving a save to another device on the same network, with a 6-digit code

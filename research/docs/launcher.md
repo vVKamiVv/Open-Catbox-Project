@@ -1,7 +1,7 @@
 # How the launcher works
 
 The Open Catbox launcher (`launcher/`) is the program players open first. It turns the player's own Switch dump into
-the files the game reads, downloads the English translations from their authors, manages saves and mods, and starts
+the files the game reads, downloads fan translations from their authors, manages saves and mods, and starts
 the game (`shin`). This page explains what each part does and where its code is, so you can change it without asking
 anyone. How to build, test and release the launcher is in [`launcher/README.md`](../../launcher/README.md).
 
@@ -144,7 +144,7 @@ A `.nup` and a separate update NSP cannot be combined: the NSP's RomFS is a patc
   `redact_hex` in `src/setup.rs` replaces any run of 32 or more hex digits with `<redacted>` before a setup error
   reaches the window.
 - Nothing is uploaded. The launcher's only network traffic is:
-  - reading the translations' GitHub releases, and downloading a translation, when the player asks
+  - checking translation versions and downloading patches on request (GitHub for English, SNSTeam and MEGA for Chinese)
     ([Languages](#languages));
   - checking this project's latest release for a launcher update: on start, while the launcher stays open, and from
     its buttons. Android lists the GitHub releases instead; iOS never checks ([Updates](#update));
@@ -233,7 +233,7 @@ stored values, because other commands change them while the page's copy may be s
 
 ## Languages
 
-The English translations are never bundled; the launcher downloads them from their authors when the player picks them
+Fan translations are never bundled. The launcher downloads them from their authors when the player picks them
 (`src/langs.rs`).
 
 - The launcher asks the GitHub releases API for the latest release of
@@ -256,9 +256,14 @@ The English translations are never bundled; the launcher downloads them from the
 - **Catbox X** is Foxdear's revision of Catbox English, currently up to Episode 7, and comes only from its author's
   releases.
 - **Japanese** is not downloaded: setup builds it from the 1.0.3 update in the player's own dump.
-- **Simplified Chinese** (`zh`) is not downloaded either: its patch has no release the launcher could fetch. The
-  player installs it from their own copy (`install_from` in `src/langs.rs`, `langs::LOCAL`), on the Languages tab:
-  - **Set up** on Play opens Languages. **Install from .zip…** accepts both the Atmosphère (`patch_atmos.zip`)
+- **Simplified Chinese** (`zh`) has two editions in Languages. **Choose edition** on Play opens that tab.
+  The launcher finds the public MEGA folder on [SNSTeam's download page](https://www.snsteam.club/download/saku/).
+  Their GitHub release contains build resources. The folder holds the installable patches.
+  - **Download** selects the latest numbered Atmosphère ZIP for Basic (基础版) or Restored (还原版).
+    `src/langs/chinese.rs` checks the byte count and MEGA file MAC before opening the ZIP. The compressed download
+    and the files unpacked from it each have a 2 GiB limit. Changing editions replaces the same Chinese installation.
+    Update checks follow the installed edition. Local imports keep their own names and skip version comparisons.
+  - **Install from .zip…** accepts both the Atmosphère (`patch_atmos.zip`)
     and Yuzu (`patch_yuzu.zip`) layouts, including Windows paths with `\` separators. Yuzu puts `romfs/patch.rom`,
     `exefs/main` and `exefs/<build id>.ips` together under `UminekoCatboxChinese/`.
   - **From folder…** (desktop only) takes the top-level folder of one unpacked patch. For Atmosphère choose

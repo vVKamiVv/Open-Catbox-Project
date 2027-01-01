@@ -45,9 +45,8 @@ const LANGS = [
     about: "lang.jaAbout", credits: "lang.jaCredits",
   },
   {
-    // not downloaded: installed from the player's own copy of the patch (langs::LOCAL)
     id: "zh", name: "lang.chinese", variant: "lang.zhVariant", local: true,
-    website: "https://snsteam.club/saku/",
+    website: "https://www.snsteam.club/download/saku/",
     about: ANDROID ? "lang.zhAboutPhone" : "lang.zhAbout", credits: "lang.zhCredits",
   },
 ];
@@ -134,7 +133,7 @@ function renderPicker() {
     if (!installed && lang.local) {
       const btn = document.createElement("button");
       btn.className = "btn small primary";
-      btn.textContent = t("lang.setUp");
+      btn.textContent = t("lang.chooseEdition");
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         $('.nav button[data-view="languages"]').click();
@@ -152,10 +151,9 @@ function renderPicker() {
   $("#play").disabled = !selected;
 }
 
-function installButton(lang, size = "", folder = false) {
+function installButton(lang, size = "", edition = lang.id) {
   const btn = document.createElement("button");
   btn.className = `btn ${size}`;
-  if (lang.local) return localInstallButton(btn, lang, folder);
   if (lang.id === "ja") {
     btn.textContent = t(state.languages.ja ? "lang.setUpAgain" : "lang.setUp");
     btn.title = t("lang.jaNeeds");
@@ -163,26 +161,27 @@ function installButton(lang, size = "", folder = false) {
     return btn;
   }
   const busy = lang.id in downloads;
-  const installed = state.languages[lang.id];
+  const version = state.languages[lang.id];
+  const installed = !lang.local || edition === installedEdition(version) ? version : null;
   btn.textContent = t(busy ? "lang.downloading" : !installed ? "lang.download"
     : latest[lang.id] && latest[lang.id] !== installed ? "lang.update" : "lang.reinstall");
   btn.disabled = busy;
   btn.dataset.dl = lang.id;
   if (!installed) btn.classList.add("primary");
-  btn.addEventListener("click", (e) => { e.preventDefault(); install(lang); });
+  btn.addEventListener("click", (e) => { e.preventDefault(); install(lang, null, edition); });
   return btn;
 }
 
 /** A translation installed from the player's own copy: its .zip, or (on a computer) a folder with it unpacked */
-function localInstallButton(btn, lang, folder) {
+function localInstallButton(lang, folder) {
+  const btn = document.createElement("button");
+  btn.className = "btn small";
   const busy = lang.id in downloads;
   const installed = state.languages[lang.id];
   btn.textContent = t(busy ? "lang.installing" : folder ? "lang.fromFolder"
     : installed ? "lang.reinstallZip" : "lang.installZip");
   btn.disabled = busy;
   if (folder) btn.classList.add("pc-only");
-  else btn.dataset.dl = lang.id;
-  if (!installed && !folder) btn.classList.add("primary");
   btn.addEventListener("click", async (e) => {
     e.preventDefault();
     try {
@@ -198,12 +197,27 @@ function localInstallButton(btn, lang, folder) {
   return btn;
 }
 
-async function install(lang, from = null) {
+function installedEdition(version) {
+  return /^Restored v\d/.test(version) ? "zh-restored" : "zh";
+}
+
+function versionLabel(lang, version) {
+  if (!lang.local) return version;
+  return version.replace(/^(Basic|Restored)(?= v\d)/, () =>
+    t(installedEdition(version) === "zh-restored" ? "lang.restored" : "lang.basic"));
+}
+
+let chosenEdition = null;
+
+async function install(lang, from = null, edition = lang.id) {
+  if (lang.id in downloads) return;
   downloads[lang.id] = 0;
   delete errors[lang.id];
   render();
   try {
-    await (from ? invoke("install_language_from", { id: lang.id, from }) : invoke("install_language", { id: lang.id }));
+    await (from ? invoke("install_language_from", { id: lang.id, from }) : invoke("install_language", { id: edition }));
+    delete latest[lang.id];
+    if (lang.local) chosenEdition = null;
   } catch (e) {
     errors[lang.id] = String(e);
   } finally {
@@ -256,16 +270,31 @@ function renderCards() {
     const installed = state.languages[lang.id];
     const status = $(".status", card);
     status.textContent = errors[lang.id] ? said(errors[lang.id], "error")
-      : installed ? t("lang.installed", { version: installed }) : t("lang.notInstalled");
+      : installed ? t("lang.installed", { version: versionLabel(lang, installed) }) : t("lang.notInstalled");
     status.classList.toggle("installed", !!installed && !errors[lang.id]);
     const newest = latest[lang.id];
     if (newest && installed) {
-      const news = newest === installed ? t("lang.upToDate") : t("lang.available", { version: newest });
+      const news = newest === installed ? t("lang.upToDate") : t("lang.available", { version: versionLabel(lang, newest) });
       status.textContent += ` · ${news}`;
     }
     const side = $(".card-side", card);
-    side.append(installButton(lang, "small"));
-    if (lang.local) side.append(installButton(lang, "small", true));
+    if (lang.local) {
+      const choice = document.createElement("select");
+      choice.setAttribute("aria-label", t("lang.chooseEdition"));
+      choice.add(new Option(t("lang.basic"), "zh"));
+      choice.add(new Option(t("lang.restored"), "zh-restored"));
+      choice.value = chosenEdition ?? installedEdition(installed);
+      choice.disabled = lang.id in downloads;
+      choice.addEventListener("change", () => {
+        chosenEdition = choice.value;
+        renderCards();
+        $("#lang-cards select").focus();
+      });
+      side.append(choice, installButton(lang, "small", choice.value), localInstallButton(lang, false));
+      if (!ANDROID) side.append(localInstallButton(lang, true));
+    } else {
+      side.append(installButton(lang, "small"));
+    }
     if (lang.id in downloads) {
       const bar = document.createElement("div");
       bar.className = "bar";
@@ -281,9 +310,9 @@ $("#check-updates").addEventListener("click", async (e) => {
   e.target.disabled = true;
   setText(e.target, () => t("common.checking"));
   const results = await invoke("check_updates");
-  results.forEach((r, i) => {
-    const id = LANGS[i].id;
-    if (r.Ok) { latest[id] = r.Ok.tag; delete errors[id]; } else errors[id] = r.Err;
+  results.forEach(([id, r]) => {
+    if (r.Ok) { latest[id] = r.Ok.tag; delete errors[id]; }
+    else { delete latest[id]; errors[id] = r.Err; }
   });
   e.target.disabled = false;
   setText(e.target, () => t("common.checkUpdates"));

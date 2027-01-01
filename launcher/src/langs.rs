@@ -1,4 +1,4 @@
-//! Translation patches, downloaded from their authors' GitHub releases (never bundled with the launcher), or
+//! Translation patches, downloaded from their authors (never bundled with the launcher), or
 //! installed from a copy the player already has.
 
 use std::fs::{self, File};
@@ -7,14 +7,15 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+mod chinese;
+
 /// `(id, GitHub repo)`; the release asset is the Atmosphère layout `patch_atmos.zip`.
 pub const PATCHES: &[(&str, &str)] = &[
     ("en", "andOlga/umineko-catbox-english"),
     ("enx", "Foxdear/umineko-catbox-X-english"),
 ];
 
-/// Translations with no release the launcher could download, installed from the player's own copy of the patch
-/// ([`install_from`]): `zh` is the Simplified Chinese fan translation, distributed as an Atmosphère or Yuzu `.zip`.
+/// Translations that can also be imported from a local archive or folder.
 pub const LOCAL: &[&str] = &["zh"];
 const ASSET: &str = "patch_atmos.zip";
 const USER_AGENT: &str = "OpenCatbox-Launcher";
@@ -26,8 +27,15 @@ const DUPLICATE_PATCH: &str = "Multiple patches found. Choose a zip with one pat
 pub struct Release {
     pub id: String,
     pub tag: String,
-    pub url: String,
+    #[serde(skip)]
+    source: Source,
     pub size: u64,
+}
+
+#[derive(Clone)]
+enum Source {
+    GitHub(String),
+    Chinese(chinese::Patch),
 }
 
 pub fn repo(id: &str) -> Result<&'static str, String> {
@@ -48,6 +56,9 @@ fn agent() -> ureq::Agent {
 }
 
 pub fn latest(id: &str) -> Result<Release, String> {
+    if matches!(id, "zh" | "zh-restored") {
+        return chinese::latest(id);
+    }
     let url = format!("https://api.github.com/repos/{}/releases/latest", repo(id)?);
     let json: serde_json::Value = agent()
         .get(&url)
@@ -69,10 +80,12 @@ pub fn latest(id: &str) -> Result<Release, String> {
     Ok(Release {
         id: id.into(),
         tag: json["tag_name"].as_str().unwrap_or("?").into(),
-        url: asset["browser_download_url"]
-            .as_str()
-            .unwrap_or_default()
-            .into(),
+        source: Source::GitHub(
+            asset["browser_download_url"]
+                .as_str()
+                .ok_or("Missing release download URL.")?
+                .into(),
+        ),
         size: asset["size"].as_u64().unwrap_or(0),
     })
 }
@@ -93,13 +106,14 @@ pub fn installed(data: &Path, id: &str) -> Option<String> {
 /// Downloads the latest release and installs it as `<data>/languages/<id>`. Returns the installed tag.
 pub fn install(data: &Path, id: &str, progress: &dyn Fn(f64)) -> Result<String, String> {
     let release = latest(id)?;
+    let id = release.id.as_str();
     let langs = data.join("languages");
     fs::create_dir_all(&langs).map_err(|e| e.to_string())?;
     let zip = langs.join(format!("{id}.zip.part"));
     let staging = langs.join(format!("{id}.new"));
-    let result = download(&release, &zip, progress).and_then(|_| {
+    let result = download(&release, &zip, &|f| progress(0.9 * f)).and_then(|_| {
         let _ = fs::remove_dir_all(&staging);
-        unpack(&zip, &staging, &|_| {})?;
+        unpack(&zip, &staging, &|f| progress(0.9 + 0.1 * f))?;
         fs::write(staging.join("version.txt"), &release.tag).map_err(|e| e.to_string())?;
         swap_in(&staging, &langs.join(id))
     });
@@ -205,8 +219,12 @@ fn swap_in(new: &Path, target: &Path) -> Result<(), String> {
 }
 
 fn download(release: &Release, to: &Path, progress: &dyn Fn(f64)) -> Result<(), String> {
+    let url = match &release.source {
+        Source::Chinese(patch) => return patch.download(to, progress),
+        Source::GitHub(url) => url,
+    };
     let resp = agent()
-        .get(&release.url)
+        .get(url)
         .set("User-Agent", USER_AGENT)
         .call()
         .map_err(|e| format!("Download failed: {e}"))?;

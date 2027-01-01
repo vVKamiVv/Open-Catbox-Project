@@ -387,13 +387,14 @@ async fn install_language(app: AppHandle, id: String) -> Result<String, String> 
     not_while_playing()?;
     let data = data_dir(&load_settings());
     tauri::async_runtime::spawn_blocking(move || {
-        langs::install(&data, &id, &|f| emit(&app, &id, "Downloading", f))
+        let task = if id == "zh-restored" { "zh" } else { &id };
+        langs::install(&data, &id, &|f| emit(&app, task, "Downloading", f))
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
-/// Installs a translation the launcher does not download (`langs::LOCAL`) from the player's copy of its patch: its
+/// Imports a translation (`langs::LOCAL`) from the player's copy of its patch: its
 /// `.zip`, or a folder with it unpacked.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
 async fn install_language_from(app: AppHandle, id: String, from: PathBuf) -> Result<String, String> {
@@ -409,11 +410,23 @@ async fn install_language_from(app: AppHandle, id: String, from: PathBuf) -> Res
 
 /// Latest release of each translation; errors are reported per language.
 #[cfg_attr(not(target_os = "ios"), tauri::command)]
-async fn check_updates() -> Vec<Result<langs::Release, String>> {
-    tauri::async_runtime::spawn_blocking(|| {
+async fn check_updates() -> Vec<(&'static str, Result<langs::Release, String>)> {
+    let data = data_dir(&load_settings());
+    tauri::async_runtime::spawn_blocking(move || {
+        let zh = langs::installed(&data, "zh").unwrap_or_default();
+        // A manually imported folder name cannot be compared to a published version.
+        let edition = if zh.starts_with("Restored v") {
+            Some("zh-restored")
+        } else if zh.starts_with("Basic v") || zh.is_empty() {
+            Some("zh")
+        } else {
+            None
+        };
         langs::PATCHES
             .iter()
-            .map(|(id, _)| langs::latest(id))
+            .map(|&(id, _)| id)
+            .map(|id| (id, langs::latest(id)))
+            .chain(edition.map(|id| ("zh", langs::latest(id))))
             .collect()
     })
     .await

@@ -80,7 +80,7 @@
 2. **启动器首次设置：选择你的游戏导出文件**，即从你自己的 Switch 导出的 NSP、XCI 或 `.nup` 文件。如需游玩日语原版，还需选择 1.0.3 更新补丁（若导出文件已合并更新则无需另选）。如果选择的是 NSP 或 XCI，还需提供你的 Switch 密钥文件 `prod.keys`。启动器会自动从这些文件中提取并配置游戏数据。
 3. **选择语言：** **英语（Catbox English）**、**英语（Catbox X，目前至 EP7）**、**日语** 或 **简体中文（日不落汉化）**。
    - **英语：** 启动器会直接从原作者处下载英语翻译。
-   - **简体中文：** 在 **开始** 页点击 **简体中文（日不落汉化）** 旁的 **设置**（或打开 **语言** 页），从你自己获取的[日不落汉化组（SNSTeam）](https://snsteam.club/saku/)汉化补丁 `.zip` 或解压后的文件夹（桌面端）安装。本项目绝不打包或托管补丁文件。
+   - **简体中文：** 在 **语言** 页选择 **基础版** 或 **还原版**，点击 **下载**。启动器直接从[日不落汉化组（SNSTeam）](https://www.snsteam.club/download/saku/)的 MEGA 下载补丁。如无法连接 MEGA，可以导入 ZIP，桌面端也可选择解压后的文件夹。
 4. 点击 **开始游戏**。
 
 | 系统 | 下载文件 | 说明 |
@@ -218,7 +218,7 @@ cargo build --release -p shin
 - **[shin](https://github.com/DCNick3/shin)**（DCNick3 及贡献者）：本项目赖以成长的引擎基础。
 - **[umineko-catbox-english](https://github.com/andOlga/umineko-catbox-english)**（andOlga 及贡献者）与
   **[Catbox X](https://github.com/Foxdear/umineko-catbox-X-english)**（Foxdear）：英语翻译补丁，为 Switch 版制作，并非为 Open Catbox 制作。
-- **[日不落汉化组（SNSTeam）](https://snsteam.club/saku/)**：简体中文汉化补丁，为 Switch 版制作，并非为 Open Catbox 制作；汉化组未参与本项目，本项目亦不打包或托管补丁文件。
+- **[日不落汉化组（SNSTeam）](https://github.com/Umineko-Project-CN/umineko-catbox-chinese)**：简体中文汉化补丁，为 Switch 版制作，并非为 Open Catbox 制作；汉化组未参与本项目，本项目亦不打包或托管补丁文件。
 - **07th Expansion** 与 **Entergram**：原作与 Switch 版游戏发行方。
 
 完整致谢名单请见 [CREDITS.md](CREDITS.md)。

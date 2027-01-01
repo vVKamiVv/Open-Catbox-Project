@@ -88,9 +88,9 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 3. **Pick a language:** **English** (Catbox English), **English (Catbox X)** (up to Episode 7), **Japanese** or
    **Chinese (SNSTeam)**.
    - **English:** The launcher downloads the English translations from their authors.
-   - **Simplified Chinese:** Choose **Set up** beside **Chinese (SNSTeam)** on **Play** (or open **Languages**) and
-     install it from your own copy of the [SNSTeam](https://snsteam.club/saku/) patch: the `.zip` or its unpacked
-     folder (desktop). Open Catbox never bundles or hosts patch files.
+   - **Simplified Chinese:** Open **Languages**, choose **Basic** or **Restored**, then press **Download**.
+     The launcher gets the patch from [SNSTeam](https://www.snsteam.club/download/saku/) on MEGA.
+     If MEGA is unavailable, import a ZIP file or, on desktop, an unpacked folder.
 4. Press **Play**.
 
 | System | Download | |
@@ -250,7 +250,7 @@ Bottom.
 - **[umineko-catbox-english](https://github.com/andOlga/umineko-catbox-english)** by andOlga and contributors, and
   **[Catbox X](https://github.com/Foxdear/umineko-catbox-X-english)** by Foxdear: the English translations, made
   for the Switch release, not for Open Catbox.
-- **[SNSTeam (日不落汉化组)](https://snsteam.club/saku/)**: the Simplified Chinese translation, made for the Switch
+- **[SNSTeam (日不落汉化组)](https://github.com/Umineko-Project-CN/umineko-catbox-chinese)**: the Simplified Chinese translation, made for the Switch
   release, not for Open Catbox; the team is not involved in this project, and Open Catbox never bundles or hosts its
   patch files.
 - **07th Expansion** and **Entergram**, for the game.

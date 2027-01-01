@@ -143,7 +143,10 @@ const TEXTS = {
   "lang.japanese": ["Japanese", "日语"],
   "lang.kicker": ["III · The tongues", "III · 诸国之言"],
   "lang.notInstalled": ["Not installed", "未安装"],
-  "lang.note": ["The fan translations were made for the Switch release. The launcher downloads the English translations from their authors. For Chinese, install your own copy. Please don't contact the translators for help with Open Catbox.", "这些同人翻译是为 Switch 版制作的。英文翻译由启动器从作者处下载，中文翻译请用你自己的补丁安装。请不要就 Open Catbox 的问题联系译者。"],
+  "lang.note": ["The launcher downloads the Switch fan translations from their authors. Please don't contact the translators for help with Open Catbox.", "启动器直接从作者处下载 Switch 版同人翻译。请不要就 Open Catbox 的问题联系译者。"],
+  "lang.chooseEdition": ["Choose edition", "选择版本"],
+  "lang.basic": ["Basic", "基础版"],
+  "lang.restored": ["Restored", "还原版"],
   "lang.original": ["Original", "原版"],
   "lang.pickFolder": ["Choose the unpacked patch folder", "选择解压后的汉化补丁文件夹"],
   "lang.pickZip": ["Choose the patch's .zip", "选择汉化补丁 .zip"],
@@ -155,8 +158,8 @@ const TEXTS = {
   "lang.update": ["Update", "更新"],
   "lang.upToDate": ["up to date", "已是最新"],
   "lang.website": ["Website", "官网"],
-  "lang.zhAbout": ["Install the Simplified Chinese fan translation from the patch .zip or its unpacked folder.", "可直接安装汉化补丁 .zip，或选择解压后的文件夹。"],
-  "lang.zhAboutPhone": ["Install the Simplified Chinese fan translation from your copy of the patch (.zip).", "从你的汉化补丁 .zip 安装。"],
+  "lang.zhAbout": ["Download Basic or Restored from SNSTeam on MEGA, or import a ZIP or folder. Switching editions replaces the installed Chinese patch.", "从日不落汉化组的 MEGA 下载基础版或还原版，也可导入 ZIP 或文件夹。切换版本会替换当前汉化补丁。"],
+  "lang.zhAboutPhone": ["Download Basic or Restored from SNSTeam on MEGA, or import a ZIP. Switching editions replaces the installed Chinese patch.", "从日不落汉化组的 MEGA 下载基础版或还原版，也可导入 ZIP。切换版本会替换当前汉化补丁。"],
   "lang.zhCredits": ["By SNSTeam.", "由日不落汉化组（SNSTeam）制作。"],
   "lang.zhVariant": ["SNSTeam", "日不落汉化"],
 
@@ -489,6 +492,9 @@ const FROM_RUST = [
 
   // languages
   ["Cannot reach GitHub: {error}", "无法连接 GitHub：{error}"],
+  ["Missing release download URL.", "缺少版本下载链接。"],
+  ["Cannot reach SNSTeam's patch on MEGA. Try again or install from a ZIP.", "无法从 MEGA 获取日不落汉化组的补丁。请重试或从 ZIP 安装。"],
+  ["The Chinese patch download is incomplete or damaged. Try again.", "汉化补丁下载不完整或已损坏，请重试。"],
   ["The latest release of {repo} has no {file}.", "{repo} 的最新版本中没有 {file}。"],
   ["Download failed: {error}", "下载失败：{error}"],
   ["Download interrupted: {error}", "下载中断：{error}"],
