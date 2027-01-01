@@ -41,8 +41,9 @@ them from their authors when the game is set up. Please don't contact their auth
 
 ## The Simplified Chinese translation
 
-**[SNSTeam (日不落汉化组)](https://snsteam.club/saku/)** made the translation for the Switch release. It is not
-part of this repository. Players install their own copy. Please don't contact the team for help with Open Catbox.
+**[SNSTeam (日不落汉化组)](https://github.com/Umineko-Project-CN/umineko-catbox-chinese)** made the Switch translation.
+The launcher downloads Basic or Restored from [the team's public folder](https://www.snsteam.club/download/saku/).
+Players can also import a local copy. Please direct questions about Open Catbox to this project.
 
 ## References
 

@@ -199,7 +199,8 @@ data/
       exefs/main, exefs/<build id>.ips
       version.txt            the installed release tag
     enx/                     Catbox X, same layout
-    zh/                      Simplified Chinese, same layout, with the name of the zip or folder in version.txt
+    zh/                      Simplified Chinese, same layout. version.txt holds the edition and version for a
+                             download or the ZIP or folder name for an import.
     ja/                      from the 1.0.3 update
       patch.rom              the 1.0.3 Japanese script fixes
       exefs/main             (no .ips)

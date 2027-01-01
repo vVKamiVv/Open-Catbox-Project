@@ -148,7 +148,7 @@ function renderPicker() {
     });
     picker.append(row);
   }
-  $("#play").disabled = !selected;
+  $("#play").disabled = !selected || selected in downloads;
 }
 
 function installButton(lang, size = "", edition = lang.id) {
@@ -198,7 +198,8 @@ function localInstallButton(lang, folder) {
 }
 
 function installedEdition(version) {
-  return /^Restored v\d/.test(version) ? "zh-restored" : "zh";
+  if (/^Restored v\d/.test(version)) return "zh-restored";
+  return /^Basic v\d/.test(version) ? "zh" : null;
 }
 
 function versionLabel(lang, version) {
@@ -228,6 +229,7 @@ async function install(lang, from = null, edition = lang.id) {
 
 $("#play").addEventListener("click", async () => {
   const lang = selectedLanguage();
+  if (!lang || lang in downloads) return;
   const msg = $("#play-msg");
   // a save played with other story mods may open its bookmarks in the wrong place
   const warning = await invoke("story_check", { lang }).catch(() => null);
@@ -235,6 +237,7 @@ $("#play").addEventListener("click", async () => {
     title: t("play.modsChanged"), kind: "warning", okLabel: t("play.anyway"), cancelLabel: t("common.cancel"),
   }))) return;
   try {
+    if (lang in downloads || lang !== selectedLanguage()) return;
     $("#play").disabled = true;
     await invoke("launch", { lang });
     say(msg, "play.starting", "ok");
@@ -243,7 +246,7 @@ $("#play").addEventListener("click", async () => {
   } catch (e) {
     say(msg, String(e), "error");
   } finally {
-    setTimeout(() => { $("#play").disabled = false; }, 3000);
+    setTimeout(renderPicker, 3000);
   }
 });
 
@@ -283,7 +286,7 @@ function renderCards() {
       choice.setAttribute("aria-label", t("lang.chooseEdition"));
       choice.add(new Option(t("lang.basic"), "zh"));
       choice.add(new Option(t("lang.restored"), "zh-restored"));
-      choice.value = chosenEdition ?? installedEdition(installed);
+      choice.value = chosenEdition ?? installedEdition(installed) ?? "zh";
       choice.disabled = lang.id in downloads;
       choice.addEventListener("change", () => {
         chosenEdition = choice.value;

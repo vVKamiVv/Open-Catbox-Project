@@ -8,8 +8,9 @@ What changed in each release. Releases after v1.2.5 group their changes by type,
 
 ### Added
 
-- **Simplified Chinese** is now available in the launcher, in-game menus, README and website. To play the story
-  in Chinese, install your own copy of SNSTeam’s translation from a ZIP file or, on desktop, an unpacked folder (#10).
+- **Simplified Chinese** is now available in the launcher, in-game menus, README and website (#10).
+  In **Languages**, choose **Basic** or **Restored** and click **Download** to get SNSTeam’s patch from MEGA.
+  You can also import a ZIP file or, on desktop, an unpacked folder.
 
 ### Fixed
 
