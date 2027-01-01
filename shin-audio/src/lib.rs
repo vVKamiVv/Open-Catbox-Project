@@ -6,12 +6,16 @@
 //! the peak level used for lip-sync. Panning uses the original's linear balance (`0x710002bc40`). The game's players
 //! (BGM, sound effects, voices, system sounds) are in `shin/src/audio/`.
 
+// (elsewhere for its tests)
+#[cfg(any(target_os = "android", test))]
+mod android_output;
 mod data;
 mod handle;
 #[cfg(target_os = "ios")]
 mod ios_output;
 mod manager;
 mod resampler;
+mod silent;
 mod sound;
 
 pub use data::AudioData;

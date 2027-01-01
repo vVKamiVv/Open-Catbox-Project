@@ -20,8 +20,13 @@ ringbuf = "0.5.2"
 
 parking_lot = { workspace = true }
 
-# iOS: a sound output that can be paused (`ios_output.rs`); kira's own cpal
-[target.'cfg(target_os = "ios")'.dependencies]
+# iOS: a sound output that can be paused (`ios_output.rs`); Android: one that opens again on a new output
+# (`android_output.rs`); kira's own cpal
+[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
+cpal = "0.15"
+
+# the tests of `android_output.rs` run on every system
+[dev-dependencies]
 cpal = "0.15"
 
 [lints]

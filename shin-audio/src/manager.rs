@@ -3,7 +3,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use kira::{
@@ -17,7 +17,8 @@ use kira::{
     sound::SoundData,
 };
 use parking_lot::Mutex;
-use tracing::warn;
+
+use crate::silent;
 
 pub struct AudioManager {
     manager: Mutex<kira::manager::AudioManager<OutputBackend>>,
@@ -66,13 +67,14 @@ pub enum OutputBackend {
     /// iOS: one that can be paused (`ios_output.rs`)
     #[cfg(target_os = "ios")]
     Ios(crate::ios_output::Output),
+    /// Android: one that opens again when the output changes, and is silent without one (`android_output.rs`)
+    #[cfg(target_os = "android")]
+    Android(crate::android_output::Output),
     Silent {
         sample_rate: u32,
         stop: Arc<AtomicBool>,
     },
 }
-
-const SILENT_SAMPLE_RATE: u32 = 48_000;
 
 impl Backend for OutputBackend {
     type Settings = ();
@@ -83,16 +85,24 @@ impl Backend for OutputBackend {
         if let Some((output, sample_rate)) = crate::ios_output::Output::setup() {
             return Ok((Self::Ios(output), sample_rate));
         }
+        // never kira's cpal backend, which aborts the game when the output goes
+        #[cfg(target_os = "android")]
+        {
+            let (output, sample_rate) =
+                crate::android_output::Output::setup(::cpal::default_host());
+            Ok((Self::Android(output), sample_rate))
+        }
+        #[cfg(not(target_os = "android"))]
         match CpalBackend::setup(Default::default()) {
             Ok((backend, sample_rate)) => Ok((Self::Cpal(backend), sample_rate)),
             Err(e) => {
-                warn!("No sound output ({e}); the game plays silently");
+                tracing::warn!("No sound output ({e}); the game plays silently");
                 let stop = Arc::new(AtomicBool::new(false));
                 let silent = Self::Silent {
-                    sample_rate: SILENT_SAMPLE_RATE,
+                    sample_rate: silent::SAMPLE_RATE,
                     stop,
                 };
-                Ok((silent, SILENT_SAMPLE_RATE))
+                Ok((silent, silent::SAMPLE_RATE))
             }
         }
     }
@@ -105,24 +115,20 @@ impl Backend for OutputBackend {
                 output.start(renderer);
                 Ok(())
             }
+            #[cfg(target_os = "android")]
+            Self::Android(output) => {
+                output.start(renderer);
+                Ok(())
+            }
             Self::Silent { sample_rate, stop } => {
-                let (sample_rate, stop) = (*sample_rate as f64, stop.clone());
+                let (sample_rate, stop) = (*sample_rate, stop.clone());
                 std::thread::Builder::new()
                     .name("silent-audio".to_string())
                     .spawn(move || {
-                        // as an output would: the frames due since the start, in chunks, the samples thrown away
-                        let started = Instant::now();
-                        let mut rendered = 0u64;
+                        let mut mixed = Instant::now();
                         while !stop.load(Ordering::Relaxed) {
-                            let due = (started.elapsed().as_secs_f64() * sample_rate) as u64;
-                            if due > rendered {
-                                renderer.on_start_processing();
-                                for _ in rendered..due {
-                                    let _ = renderer.process();
-                                }
-                                rendered = due;
-                            }
-                            std::thread::sleep(Duration::from_millis(10));
+                            silent::run(&mut renderer, sample_rate, &mut mixed, Instant::now());
+                            std::thread::sleep(silent::STEP);
                         }
                     })
                     .expect("could not start the silent audio thread");
