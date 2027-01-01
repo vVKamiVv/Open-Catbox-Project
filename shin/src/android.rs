@@ -5,7 +5,7 @@
 //! <files>/                       the app's external files folder (Android/data/<package>/files)
 //!   data/                        the game data, laid out as the PC launcher's (data.rom, languages/<lang>/...)
 //!   launch.txt                   the launcher's command line for the game, one argument a line; without it:
-//!   language.txt                 the language to play (en, enx, ja); else the first one installed
+//!   language.txt                 the language to play (en, enx, ja, zh); else the first one installed
 //!   saves/SAVEDATA, settings.json
 //!   log-filter.txt               the log filter, when the launcher's debug logging is on (else "info")
 //!   graphics.txt                 the wgpu backend to use (gl after Vulkan lost the device; see choose_graphics)

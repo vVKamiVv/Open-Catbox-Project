@@ -208,13 +208,11 @@ impl ExitTexts {
     };
 
     fn new(ctx: &PreRenderContext, assets: &MenuAssets) -> Self {
-        let japanese = crate::adv::menu::config_menu::japanese();
         let font = &assets.system_font;
-        let (heading, body) = if japanese {
-            ("終了", "ゲームを終了します。")
-        } else {
-            ("Exit", "Close the game.")
-        };
+        let (heading, body) = (
+            crate::zh::pick("Exit", "終了"),
+            crate::zh::pick("Close the game.", "ゲームを終了します。"),
+        );
         Self {
             // the menu art is in English in both languages
             label: SerifText::new(ctx.device, ctx.queue, "Exit", Self::LABEL),

@@ -134,7 +134,6 @@ impl MusicBox {
         let n = items.len();
         let height = n.div_ceil(2) as f32 * ROW - 4.0;
 
-        // "Unlocked:12.3％": the English patch's label loses its space and a stray byte (`0x710015e9cf`)
         let unlocked = items.iter().filter(|item| item.unlocked).count();
         // the PS4's trophy 31 (`0x71000300ac`; port-only, see `crate::achievements`)
         if unlocked >= n {
@@ -153,7 +152,7 @@ impl MusicBox {
         let completion = TextBlock::new(
             pre_render,
             &assets.system_font,
-            &format!("Unlocked:{rate}％"),
+            &crate::asset::executable::gallery_completion(&rate),
             layout,
             OUTLINE,
         );

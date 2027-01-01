@@ -41,7 +41,10 @@ impl LoadProblem {
                 "The save data could not be read.@rNothing will be saved this time.",
             ),
         };
-        if crate::adv::menu::config_menu::japanese() {
+        if crate::zh::chinese() {
+            // the Chinese patch leaves these in Japanese
+            crate::zh::or_english(english).to_owned()
+        } else if crate::adv::menu::config_menu::japanese() {
             text.get()
         } else {
             english.to_owned()

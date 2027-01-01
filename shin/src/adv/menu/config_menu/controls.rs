@@ -54,7 +54,10 @@ const ROWS: &[(AppAction, Text)] = &[
         Text("Save (gallery / quick save)", "保存・クイックセーブ"),
     ),
     (AppAction::QuickLoad, Text("Quick load", "クイックロード")),
-    (AppAction::Screenshot, Text("Screenshot", "スクリーンショット")),
+    (
+        AppAction::Screenshot,
+        Text("Screenshot", "スクリーンショット"),
+    ),
     (AppAction::RollBack, Text("Roll back", "ロールバック")),
     (AppAction::PageUp, Text("Page up", "ページアップ")),
     (AppAction::PageDown, Text("Page down", "ページダウン")),
@@ -114,6 +117,7 @@ enum Touched {
 pub(super) struct Controls {
     assets: MenuAssets,
     japanese: bool,
+    chinese: bool,
     labels: Vec<UiText>,
     headers: Vec<UiText>,
     waits: [UiText; 2],
@@ -146,13 +150,20 @@ pub(super) struct Controls {
 impl Controls {
     pub fn new(cx: &TaskCx, assets: &MenuAssets, japanese: bool) -> Self {
         let text = |t: Text, size: f32| {
-            UiText::new(cx.pre_render, &assets.system_font, t.get(japanese), serif::Style::LABEL, size)
+            UiText::new(
+                cx.pre_render,
+                &assets.system_font,
+                t.get(japanese),
+                serif::Style::LABEL,
+                size,
+            )
         };
         let mut focus: Vec<Tweener> = ROWS.iter().map(|_| Tweener::new(0.0)).collect();
         focus[0] = Tweener::new(1.0);
         Self {
             assets: assets.clone(),
             japanese,
+            chinese: crate::zh::chinese(),
             labels: ROWS
                 .iter()
                 .map(|&(_, label)| text(label, LABEL_SIZE))
@@ -195,11 +206,17 @@ impl Controls {
     }
 
     /// The keyboard cell's text: every keyboard and mouse input, by its short name
-    fn keyboard_text(table: &bindings::Table, action: AppAction) -> String {
+    fn keyboard_text(&self, table: &bindings::Table, action: AppAction) -> String {
         let names: Vec<String> = table[action]
             .iter()
             .filter(|i| !i.is_pad())
-            .map(|i| i.label())
+            .map(|&input| {
+                if self.chinese {
+                    crate::zh::key_label(input)
+                } else {
+                    input.label()
+                }
+            })
             .collect();
         if names.is_empty() {
             "—".to_owned()
@@ -218,7 +235,7 @@ impl Controls {
         let table = bindings::table();
         let font = &self.assets.system_font;
         for &(action, _) in ROWS {
-            let name = Self::keyboard_text(&table, action);
+            let name = self.keyboard_text(&table, action);
             self.names.entry(name).or_insert_with_key(|name| {
                 UiText::new(cx.pre_render, font, name, serif::Style::LABEL, OPTION_SIZE)
             });
@@ -646,7 +663,7 @@ impl Controls {
                     continue;
                 }
                 if column == 0 {
-                    if let Some(text) = self.names.get(&Self::keyboard_text(&table, action)) {
+                    if let Some(text) = self.names.get(&self.keyboard_text(&table, action)) {
                         let width = cell[1] - cell[0] - 48.0;
                         let scale = (width / text.width()).min(1.0);
                         let transform = list

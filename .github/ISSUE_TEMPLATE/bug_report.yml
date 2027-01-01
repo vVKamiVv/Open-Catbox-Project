@@ -31,6 +31,7 @@ body:
         - English (Catbox English)
         - English (Catbox X)
         - Japanese
+        - Chinese (简体中文)
     validations:
       required: true
   - type: input

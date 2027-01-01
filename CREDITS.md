@@ -39,6 +39,11 @@ them from their authors when the game is set up. Please don't contact their auth
 - **[Catbox X](https://github.com/Foxdear/umineko-catbox-X-english)** by **Foxdear**, a revision of the above. It is
   downloaded from its author's releases only and is not part of this project.
 
+## The Simplified Chinese translation
+
+**[日不落汉化组 (SNSTeam)](https://snsteam.club/saku/)** made the translation for the Switch release. It is not
+part of this repository. Players install their own copy. Please don't contact the team for help with Open Catbox.
+
 ## References
 
 The launcher reads the Switch dump with its own code (`launcher/src/nx/`). The formats were worked out from

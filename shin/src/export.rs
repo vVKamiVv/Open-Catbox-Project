@@ -166,7 +166,11 @@ impl Exporter {
         };
         if self.label.is_none() {
             self.label = Some(Arc::new(UiText::new(
-                ctx, &self.font, "Save", HELP_STYLE, 30.0,
+                ctx,
+                &self.font,
+                crate::zh::or_english("Save"),
+                HELP_STYLE,
+                30.0,
             )));
         }
         if let Some((_, left)) = &mut self.notice {
@@ -180,10 +184,18 @@ impl Exporter {
         };
         self.task = None;
         let (text, sound) = match result {
+            Ok(dir) if crate::zh::chinese() => {
+                (format!("已保存到 {}", shown(&dir).display()), "decide")
+            }
             Ok(dir) => (format!("Saved to {}", shown(&dir).display()), "decide"),
             Err(e) => {
                 warn!("Saving from the gallery failed: {e:?}");
-                (format!("Could not save: {e}"), "error")
+                let text = if crate::zh::chinese() {
+                    format!("保存失败：{e}")
+                } else {
+                    format!("Could not save: {e}")
+                };
+                (text, "error")
             }
         };
         play_sys_se(audio, assets, sound, Volume::default());

@@ -35,9 +35,15 @@ use shin_core::primitives::color::FloatColor4;
 
 const RESET_QUESTION: EngineText = EngineText(0x710015f87a, "Reset ALL settings to default?");
 
-/// Whether the game runs in Japanese: the executable's texts tell; the port's own texts follow them
+/// Whether the game runs in Japanese: the executable's texts tell; the port's own texts follow them (Chinese, which
+/// [`crate::zh::chinese`] tells apart, counts too: its texts are drawn with the game's font as well)
 pub(crate) fn japanese() -> bool {
     !RESET_QUESTION.get().is_ascii()
+}
+
+/// The sentence the language is read from
+pub(crate) fn reset_question() -> String {
+    RESET_QUESTION.get()
 }
 /// The notice of the standby setting
 const STANDBY_NOTICE: EngineText = EngineText(
@@ -135,7 +141,13 @@ impl Text {
     }
 
     fn get(self, japanese: bool) -> &'static str {
-        if japanese { self.1 } else { self.0 }
+        if !japanese {
+            self.0
+        } else if crate::zh::chinese() {
+            crate::zh::text(self.0).unwrap_or(self.0)
+        } else {
+            self.1
+        }
     }
 }
 

@@ -29,7 +29,7 @@ anyone. How to build, test and release the launcher is in [`launcher/README.md`]
 | portable home | A home that holds everything, saves and web view data included (the alternative keeps saves in a separate `shin` folder). Used by the installed Windows copy when its install folder is writable (the home is then that folder), on Android and iOS, and under RecompLauncher when it gives a data folder. `Home.portable` in `src/home.rs`. |
 | data folder | The folder with `data.rom`, `languages/`, `mods/` and `logs/`. `<home>/data` unless `data_dir` in `launcher.json` points elsewhere. |
 | managed | Started by RecompLauncher (`RECOMPLAUNCHER=1`). The launcher then does not install, update or uninstall itself. `Home.managed` in `src/home.rs`. |
-| language id | `en` (Catbox English), `enx` (Catbox X) or `ja` (Japanese). Each is a folder `languages/<id>/`. |
+| language id | `en` (Catbox English), `enx` (Catbox X), `ja` (Japanese) or `zh` (Simplified Chinese). Each is a folder `languages/<id>/`. |
 | `prod.keys`, `title.keys` | Key files the player dumps from their own Switch. They decrypt an NSP or XCI. |
 | NSP, XCI, `.nup` | Dump formats: NSP is a digital download package, XCI a game-card image, `.nup` a community format of already-decrypted files. |
 | NCA | The encrypted container inside an NSP or XCI that holds a program's files. |
@@ -199,6 +199,7 @@ data/
       exefs/main, exefs/<build id>.ips
       version.txt            the installed release tag
     enx/                     Catbox X, same layout
+    zh/                      Simplified Chinese, same layout, with the name of the zip or folder in version.txt
     ja/                      from the 1.0.3 update
       patch.rom              the 1.0.3 Japanese script fixes
       exefs/main             (no .ips)
@@ -207,7 +208,7 @@ data/
   logs/shin.log              output of the last game run; shin.1.log to shin.4.log are the runs before
 ```
 
-A language counts as installed when its `exefs/main` exists and, for `en` and `enx`, its `patch.rom` too
+A language counts as installed when its `exefs/main` exists and, for `en`, `enx` and `zh`, its `patch.rom` too
 (`langs::installed`).
 
 ## Settings file (`launcher.json`)
@@ -254,6 +255,21 @@ The English translations are never bundled; the launcher downloads them from the
 - **Catbox X** is Foxdear's revision of Catbox English, currently up to Episode 7, and comes only from its author's
   releases.
 - **Japanese** is not downloaded: setup builds it from the 1.0.3 update in the player's own dump.
+- **Simplified Chinese** (`zh`) is not downloaded either: its patch has no release the launcher could fetch. The
+  player installs it from their own copy (`install_from` in `src/langs.rs`, `langs::LOCAL`), on the Languages tab:
+  - **Set up** on Play opens Languages. **Install from .zip…** accepts both the Atmosphère (`patch_atmos.zip`)
+    and Yuzu (`patch_yuzu.zip`) layouts, including Windows paths with `\` separators. Yuzu puts `romfs/patch.rom`,
+    `exefs/main` and `exefs/<build id>.ips` together under `UminekoCatboxChinese/`.
+  - **From folder…** (desktop only) takes the top-level folder of one unpacked patch. For Atmosphère choose
+    the folder with both `contents/` and `exefs_patches/`. Selecting just `contents/` or a title inside it leaves
+    out the system text patch and is rejected. For Yuzu or a pre-patched dump, choose the folder with `romfs/`
+    and `exefs/`. A dump with Chinese already in `main` needs no separate IPS.
+    The launcher searches five levels down without following links, skips `data.rom`, rejects duplicate archives,
+    executables or IPS files and checks the IPS name against the build ID of `main`.
+  - The copy is checked before it goes in: `patch.rom` must start with `ROM2` and `main` with `NSO0`, so a wrong
+    pick fails here rather than at Play. It then goes in with `swap_in`, as a download does.
+  - The patch is made for the 1.0.1 executable: its `exefs/main` comes with the 1.0.1 build's `.ips`, which holds the
+    Chinese system texts ([engine-internals.md](engine-internals.md) §20). The update is not needed, as for English.
 
 ## Starting the game
 
@@ -753,7 +769,7 @@ With `RECOMPLAUNCHER=1` but no `RECOMPLAUNCHER_DATA`, the home stays the usual o
 **`--play [--lang=<id>] [--fullscreen]`** starts the game the way the Play button does (`launch_with`, with
 `launcher.json`'s save, mods and Debug logging), waits for it and exits with the game's exit code.
 
-- The language is the first of these that is installed: `--lang`, the last one played, then `en`, `enx`, `ja`.
+- The language is the first of these that is installed: `--lang`, the last one played, then `en`, `enx`, `ja`, `zh`.
 - The game runs fullscreen with `--fullscreen`, or in RecompLauncher's Big Picture mode
   (`RECOMPLAUNCHER_MODE=bigpicture`).
 - RecompLauncher's Stop ends only the process it started, so the game must end with the launcher. On Windows the game

@@ -81,8 +81,11 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 2. **Start the launcher and pick your game dump**, the game file copied from your own Switch: an NSP, XCI or `.nup`
    file. For Japanese, also pick the 1.0.3 update, unless your dump already holds it. For an NSP or XCI, also pick
    your Switch's keys file, `prod.keys`. The launcher then sets the game up from these files.
-3. **Pick a language:** **English**, **English (Catbox X)** (up to Episode 7) or **Japanese**. The launcher downloads
-   the English translations from their authors.
+3. **Pick a language:** **English**, **English (Catbox X)** (up to Episode 7), **Japanese** or **Chinese (日不落汉化)**.
+   The launcher downloads the English translations from their authors. For Simplified Chinese, choose **Set up** to open
+   **Languages** and install your copy of the SNSTeam patch (`patch_atmos.zip` or `patch_yuzu.zip`). On desktop,
+   you can also select the top-level folder of a single unpacked patch. For Atmosphère, select the folder containing
+   both `contents` and `exefs_patches`. For Yuzu or a pre-patched dump, select the folder with `romfs` and `exefs`.
 4. Press **Play**.
 
 | System | Download | |

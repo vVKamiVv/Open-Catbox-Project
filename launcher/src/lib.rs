@@ -99,7 +99,7 @@ struct Program {
 }
 
 /// The languages the game can be played in, in the order the launcher offers them
-const LANGUAGES: [&str; 3] = ["en", "enx", "ja"];
+const LANGUAGES: [&str; 4] = ["en", "enx", "ja", "zh"];
 
 #[derive(Serialize, Clone)]
 struct ProgressEvent {
@@ -370,6 +370,20 @@ async fn install_language(app: AppHandle, id: String) -> Result<String, String> 
     let data = data_dir(&load_settings());
     tauri::async_runtime::spawn_blocking(move || {
         langs::install(&data, &id, &|f| emit(&app, &id, "Downloading", f))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Installs a translation the launcher does not download (`langs::LOCAL`) from the player's copy of its patch: its
+/// `.zip`, or a folder with it unpacked.
+#[cfg_attr(not(target_os = "ios"), tauri::command)]
+async fn install_language_from(app: AppHandle, id: String, from: PathBuf) -> Result<String, String> {
+    // the old files are deleted first, which fails half way on those the game has open
+    not_while_playing()?;
+    let data = data_dir(&load_settings());
+    tauri::async_runtime::spawn_blocking(move || {
+        langs::install_from(&data, &id, &from, &|f| emit(&app, &id, "Installing", f))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -996,7 +1010,7 @@ async fn mods_list() -> Vec<mods::Mod> {
         let data = data_dir(&settings);
         // (reading and hashing a script is only worth it when a mod has a story patch)
         let story = mods::any_story(&data, &settings.mods);
-        let scripts: Vec<(String, String)> = ["en", "enx", "ja"]
+        let scripts: Vec<(String, String)> = LANGUAGES
             .into_iter()
             .filter(|_| story)
             .filter(|lang| langs::installed(&data, lang).is_some())
@@ -1245,6 +1259,7 @@ pub fn run() {
             game_kind,
             run_setup,
             install_language,
+            install_language_from,
             check_updates,
             version_history,
             launch,

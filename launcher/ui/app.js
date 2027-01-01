@@ -46,6 +46,16 @@ const LANGS = [
     about: "The original text. Needs the 1.0.3 update.",
     credits: "By Ryukishi07 / 07th Expansion and Entergram.",
   },
+  {
+    // not downloaded: installed from the player's own copy of the patch (langs::LOCAL)
+    id: "zh", name: "Chinese", variant: "日不落汉化", local: true,
+    website: "https://snsteam.club/saku/",
+    about: ANDROID ? "Install the Simplified Chinese fan translation from your copy of the patch (.zip)."
+      : "Install the Simplified Chinese fan translation from the .zip or the top-level folder of the unpacked patch. For Atmosphère, include both contents and exefs_patches.",
+    aboutZh: ANDROID ? "从你的汉化补丁 .zip 安装。"
+      : "请选择汉化补丁 .zip 或解压后的顶层文件夹。Atmosphère 版须同时包含 contents 和 exefs_patches。",
+    credits: "By 日不落汉化组 (SNSTeam).",
+  },
 ];
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -125,7 +135,16 @@ function renderPicker() {
     input.checked = lang.id === selected;
     $(".lang-name", row).innerHTML = `${lang.name} <small></small>`;
     $(".lang-name small", row).textContent = lang.variant;
-    if (!installed) row.append(installButton(lang, "small"));
+    if (!installed && lang.local) {
+      const btn = document.createElement("button");
+      btn.className = "btn small primary";
+      btn.textContent = "Set up";
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        $('.nav button[data-view="languages"]').click();
+      });
+      row.append(btn);
+    } else if (!installed) row.append(installButton(lang, "small"));
     input.addEventListener("change", () => {
       state.settings.language = lang.id;
       invoke("save_settings", { settings: state.settings });
@@ -137,9 +156,10 @@ function renderPicker() {
   $("#play").disabled = !selected;
 }
 
-function installButton(lang, size = "") {
+function installButton(lang, size = "", folder = false) {
   const btn = document.createElement("button");
   btn.className = `btn ${size}`;
+  if (lang.local) return localInstallButton(btn, lang, folder);
   if (lang.id === "ja") {
     btn.textContent = state.languages.ja ? "Set up again" : "Set up";
     btn.title = "Japanese needs the 1.0.3 update from your dump";
@@ -156,12 +176,36 @@ function installButton(lang, size = "") {
   return btn;
 }
 
-async function install(lang) {
+/** A translation installed from the player's own copy: its .zip, or (on a computer) a folder with it unpacked */
+function localInstallButton(btn, lang, folder) {
+  const busy = lang.id in downloads;
+  const installed = state.languages[lang.id];
+  btn.textContent = busy ? "Installing…" : folder ? "From folder…" : installed ? "Reinstall from .zip…" : "Install from .zip…";
+  btn.disabled = busy;
+  if (folder) btn.classList.add("pc-only");
+  else btn.dataset.dl = lang.id;
+  if (!installed && !folder) btn.classList.add("primary");
+  btn.addEventListener("click", async (e) => {
+    e.preventDefault();
+    try {
+      const from = folder
+        ? await dialog.open({ directory: true, title: "Choose the top-level folder of the unpacked patch (选择汉化补丁解压后的顶层文件夹)" })
+        : await pickFile({ title: "Choose the patch's .zip (选择汉化补丁 .zip)", filters: [{ name: "Zip archive", extensions: ["zip"] }] });
+      if (from) await install(lang, from);
+    } catch (err) {
+      errors[lang.id] = String(err);
+      renderCards();
+    }
+  });
+  return btn;
+}
+
+async function install(lang, from = null) {
   downloads[lang.id] = 0;
   delete errors[lang.id];
   render();
   try {
-    await invoke("install_language", { id: lang.id });
+    await (from ? invoke("install_language_from", { id: lang.id, from }) : invoke("install_language", { id: lang.id }));
   } catch (e) {
     errors[lang.id] = String(e);
   } finally {
@@ -201,12 +245,19 @@ function renderCards() {
     card.innerHTML = `<h4></h4><p class="about"></p><p class="credits"></p><div class="card-side"><div class="status"></div></div>`;
     $("h4", card).innerHTML = `${lang.variant} <small></small>`;
     $("h4 small", card).textContent = lang.name;
-    $(".about", card).textContent = lang.about;
+    const about = $(".about", card);
+    about.textContent = lang.about;
+    if (lang.aboutZh) {
+      const zh = document.createElement("span");
+      zh.lang = "zh-CN";
+      zh.textContent = lang.aboutZh;
+      about.append(zh);
+    }
     $(".credits", card).textContent = lang.credits + " ";
-    if (lang.repo) {
+    if (lang.repo || lang.website) {
       const a = document.createElement("a");
-      a.href = lang.repo;
-      a.textContent = "Repository";
+      a.href = lang.repo ?? lang.website;
+      a.textContent = lang.repo ? "Repository" : "Website";
       $(".credits", card).append(a);
     }
     const installed = state.languages[lang.id];
@@ -217,6 +268,7 @@ function renderCards() {
     else if (latest[lang.id] && installed) status.textContent += " · up to date";
     const side = $(".card-side", card);
     side.append(installButton(lang, "small"));
+    if (lang.local) side.append(installButton(lang, "small", true));
     if (lang.id in downloads) {
       const bar = document.createElement("div");
       bar.className = "bar";
@@ -1161,7 +1213,7 @@ listen("progress", ({ payload }) => {
   if (!(payload.task in downloads)) return; // a late event after the download ended would leave it busy
   downloads[payload.task] = payload.fraction;
   $$(`[data-bar="${payload.task}"] span`).forEach((bar) => (bar.style.width = percent));
-  $$(`[data-dl="${payload.task}"]`).forEach((btn) => (btn.textContent = `Downloading ${percent}`));
+  $$(`[data-dl="${payload.task}"]`).forEach((btn) => (btn.textContent = `${payload.label} ${percent}`));
 });
 
 // --- Moving a save to another device (transfer.rs) ---
