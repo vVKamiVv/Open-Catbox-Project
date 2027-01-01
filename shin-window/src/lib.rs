@@ -163,7 +163,7 @@ pub trait ShinApp: Sized {
     ) {
     }
 
-    /// The window is being closed
+    /// The game is ending, before its window and rendering resources are dropped
     fn exiting(&mut self) {}
 
     /// The app went to the background (Android): nothing is drawn until [`ShinApp::resumed`], and the system may end
@@ -679,6 +679,11 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
     /// `run_app` drops the event loop before returning, and on Wayland a swapchain destroyed after that crashes in
     /// libwayland
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // macOS Quit (Cmd+Q or the Dock) can end the loop without a CloseRequested.
+        // Window close and in-game Exit also reach here, so notify the app only here.
+        if let WinitAppState::Operational { app, .. } = self {
+            app.exiting();
+        }
         drop(std::mem::take(self));
     }
 
@@ -851,12 +856,7 @@ impl<A: ShinApp> ApplicationHandler<ShinAppEventImpl<A::EventType>> for WinitApp
         }
 
         match event {
-            WindowEvent::CloseRequested => {
-                if let WinitAppState::Operational { app, .. } = self {
-                    app.exiting();
-                }
-                event_loop.exit()
-            }
+            WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(physical_size) => {
                 winit
                     .resize_source
@@ -1279,7 +1279,7 @@ pub trait Prelude<A: ShinApp> {
 #[cfg(target_os = "ios")]
 static GAME_ENDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// iOS: the game is over (its save written); after this round of events its window closes and the prelude's returns
+/// iOS: after this round of events the game saves and closes, and the prelude returns
 #[cfg(target_os = "ios")]
 pub fn end_game() {
     GAME_ENDED.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1339,9 +1339,10 @@ impl<A: ShinApp, P: Prelude<A>> ApplicationHandler<ShinAppEventImpl<A::EventType
                 if GAME_ENDED.swap(false, std::sync::atomic::Ordering::Relaxed) {
                     // the game, its window and its GPU device go before the prelude's window comes back; winit leaves
                     // a dropped window on screen (UIKit may keep it), so it is hidden first
-                    if let Some(WinitAppState::Operational { context, .. }) = &self.game {
+                    if let WinitAppState::Operational { context, .. } = game {
                         context.winit.window.set_visible(false);
                     }
+                    game.exiting(event_loop);
                     self.game = None;
                     self.prelude.resumed(event_loop);
                     // a round soon, for the prelude to set its own pace (the game's may be waiting on a frame)

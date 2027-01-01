@@ -118,8 +118,8 @@ view library Tauri uses), and the launcher's Rust commands run without Tauri.
     description into it).
   - The Show folder buttons open the folder in the Files app (`shareddocuments://` and its path; for a file, the
     folder it is in).
-- **Phase B (done): Exit returns to the launcher.** The title's Exit writes the save and calls
-  `shin_window::end_game`; the host drops the game, its window and its GPU device, and shows the launcher's page
+- **Phase B (done): Exit returns to the launcher.** The title's Exit calls `shin_window::end_game`. The host
+  calls the game's exit hook to save, drops the game, its window and its GPU device, and shows the launcher's page
   again. Play can then start the game again, with another language or other mods. State the game used to keep once
   per process is now per game start:
   - The executable, the mods' script patches and the text tables (`asset/executable.rs`, `script_patches.rs`,

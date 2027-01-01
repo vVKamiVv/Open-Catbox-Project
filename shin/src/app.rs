@@ -514,6 +514,8 @@ impl ShinApp for App {
             };
             if !more {
                 info!("All requested lines are captured");
+                // Completing a scripted capture should not save the debug run on exit.
+                self.savedata_path = None;
                 context.event_loop.exit();
             }
         }
@@ -677,8 +679,6 @@ impl ShinApp for App {
         });
         let frames = update_context.delta_ticks.as_f32();
         if quit {
-            // as closing the window: the save is written first
-            self.exiting();
             // an iOS app cannot quit itself (winit ignores it): back to the launcher in the same app instead
             #[cfg(target_os = "ios")]
             shin_window::end_game();
@@ -773,7 +773,9 @@ impl ShinApp for App {
 
     /// The original writes the file when returning to the title; closing the window is the port's way back
     fn exiting(&mut self) {
-        self.write_save();
+        if self.savedata_path.is_some() {
+            self.write_save();
+        }
         // a screenshot still being written would be cut off by the exit (each write waits for the one before)
         if let Some(write) = self.screenshot_write.take() {
             let _ = write.join();

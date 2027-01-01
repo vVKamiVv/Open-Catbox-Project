@@ -57,3 +57,8 @@ tracing-wasm = { version = "0.2.1" }
 
 [lints]
 workspace = true
+
+# AppKit must run on the main thread.
+[[test]]
+name = "macos_exit"
+harness = false

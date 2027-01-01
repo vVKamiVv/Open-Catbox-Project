@@ -1307,8 +1307,14 @@ Miscellaneous tab). Code: `shin/src/port_settings.rs`, applied by `shin-window` 
 it, so "Exit" is drawn in Gelasio bold with the art's drop shadow, right-aligned with the art's labels, over the
 plate's last row; its description panel is Config's with the text left out (its edges and its plain lower half
 stretched) and the heading and text in Gelasio. Choosing it writes the save and closes the game, as closing the window
-does; on iOS, where an app cannot quit itself, it returns to the launcher in the same app (`shin_window::end_game`). With every item unlocked the list has 12 rows, which still fit: the original's layout moves the list up and the
+does. With every item unlocked the list has 12 rows, which still fit: the original's layout moves the list up and the
 logo left.
+
+On macOS, Cmd+Q and Quit in the Dock can bypass winit's `CloseRequested`. The game therefore writes the current
+scene's `SaveData` and waits for any screenshot writer in `ShinApp::exiting`, called by `shin-window` on
+`LoopExiting` before the surface is dropped. Quitting preserves the existing slots without creating a new quick
+save or autosave. On iOS, Exit returns to the launcher in the same app (`shin_window::end_game`), so the host
+calls the same hook when it drops the game.
 
 **Screenshots.** The Screenshot action (`screenshot`, F12 by default, in the story and the menus; in the story with
 touch, also a touch bar button, below) draws the scene and any fade into a canvas-sized texture at the end of the update,
