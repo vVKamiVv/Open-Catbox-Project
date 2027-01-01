@@ -79,15 +79,49 @@ h3, .h3 { margin: 0 0 12px; font: 700 18px/1.3 var(--font-name); letter-spacing:
 .tag { display: inline-block; padding: 3px 12px; font: 700 12px/1.6 var(--font-name); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-light); background: var(--maroon); border: 1px solid var(--gold); text-decoration: none; }
 
 /* 4. Header and footer */
-.topbar { border-bottom: 1px solid var(--line); background: rgba(12, 7, 8, 0.92); }
+.topbar { position: relative; z-index: 40; border-bottom: 1px solid var(--line); background: rgba(12, 7, 8, 0.92); }
 .topbar .wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 28px; padding-top: 18px; padding-bottom: 18px; }
 .brand { font: 700 26px/1 var(--font-name); letter-spacing: 0.04em; text-decoration: none; }
 .brand .open { color: var(--blue); }
 .brand .catbox { color: var(--red); }
-.nav { display: flex; flex-wrap: wrap; gap: 4px 26px; font: 500 14px/1 var(--font-name); letter-spacing: 0.18em; text-transform: uppercase; }
-.nav a { color: var(--ink); text-decoration: none; padding: 8px 0; border-bottom: 1px solid transparent; }
-.nav a:hover { color: var(--gold-light); }
-.nav a[aria-current="page"] { color: var(--gold-link); border-bottom-color: var(--gold); }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; font: 500 14px/1 var(--font-name); letter-spacing: 0.18em; text-transform: uppercase; }
+.nav > a { color: var(--ink); text-decoration: none; padding: 8px 0; border-bottom: 1px solid transparent; }
+.nav > a:hover { color: var(--gold-light); }
+.nav > a[aria-current="page"] { color: var(--gold-link); border-bottom-color: var(--gold); }
+.lang-menu { position: relative; }
+.lang-trigger {
+  list-style: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px;
+  border: 1px solid var(--line); border-radius: 2px; background: rgba(22, 13, 15, 0.72);
+  color: var(--ink); cursor: pointer; line-height: 1; user-select: none;
+}
+.lang-trigger::-webkit-details-marker { display: none; }
+.lang-trigger:hover, .lang-menu[open] > .lang-trigger {
+  color: var(--gold-light); border-color: var(--gold); background: rgba(140, 28, 38, 0.32);
+}
+.lang-globe { display: block; width: 16px; height: 16px; flex: none; }
+.lang-caret { display: block; width: 10px; height: 10px; flex: none; opacity: 0.85; }
+.lang-menu[open] > .lang-trigger .lang-caret { transform: rotate(180deg); }
+.lang-list {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 45; min-width: 152px; max-width: calc(100vw - 24px);
+  padding: 6px; background: rgba(20, 11, 13, 0.98); border: 1px solid var(--line); border-top: 2px solid var(--gold);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72); display: flex; flex-direction: column; gap: 2px;
+  text-transform: none; letter-spacing: 0.04em; font: 500 16px/1.35 var(--font-body);
+}
+.lang-list a {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 12px;
+  color: var(--ink); text-decoration: none; white-space: nowrap; border-radius: 2px;
+}
+.lang-list a[lang="zh-CN"] {
+  font-family: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC",
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", serif;
+  font-size: 15px;
+}
+.lang-list a:hover { color: #fff4d6; background: rgba(212, 175, 95, 0.14); }
+.lang-list a[aria-current="page"] { color: var(--gold-light); background: rgba(140, 28, 38, 0.42); }
+.lang-list a[aria-current="page"]::after {
+  content: ""; width: 10px; height: 6px; border-left: 1.8px solid var(--gold-light); border-bottom: 1.8px solid var(--gold-light);
+  transform: rotate(-45deg) translateY(-1px); flex: none;
+}
 footer { border-top: 1px solid var(--line); background: var(--bg-deep); padding: 44px 0 52px; text-align: center; }
 footer p { margin: 0 auto; max-width: 70ch; font-size: 16px; color: var(--ink-faint); }
 footer p.hub { margin-bottom: 18px; }
@@ -347,6 +381,7 @@ section.block { padding-bottom: 56px; }
 .person { display: flex; gap: 14px; align-items: center; padding: 14px; text-decoration: none; color: var(--ink); background: var(--field); border: 1px solid var(--line-faint); }
 a.person:hover { border-color: var(--gold); color: var(--ink); }
 .person img { width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--gold); flex: none; background: var(--panel); }
+.person .avatar-mark { width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--gold); flex: none; display: grid; place-items: center; background: rgba(140, 28, 38, 0.45); color: var(--gold-light); font: 700 18px/1 var(--font-name); letter-spacing: 0.04em; }
 .person strong { display: block; color: var(--ink-bright); font: 700 19px/1.2 var(--font-name); }
 .person span { display: block; color: var(--ink-dim); font-size: 16px; line-height: 1.3; }
 .person.featured { grid-column: 1 / -1; padding: 18px; }
@@ -402,6 +437,7 @@ a.tool:hover { border-color: var(--gold); color: var(--ink); }
   .panel { padding: 22px 20px; }
   .release-entry { padding: 22px 20px 18px; }
   .nav { gap: 2px 18px; font-size: 13px; }
+  .lang-trigger { padding: 5px 8px; }
 }
 @media (min-width: 2000px) {
   body { font-size: 22px; }
@@ -543,8 +579,11 @@ main :focus:not(:focus-visible) { outline: none; }
   background: linear-gradient(135deg, var(--maroon) 50%, rgba(140, 28, 38, 0.55) 50%) 100% 100% / 260% 260%; transition: background-position 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
 }
 .motion .btn:not(.play):hover, .motion .chips a:hover { background-position: 0 0; }
-.motion .nav a { background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 1px no-repeat; transition: background-size 0.3s ease-out, color 0.2s; }
-.motion .nav a:hover { background-size: 100% 1px; }
+.motion .nav > a { background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 1px no-repeat; transition: background-size 0.3s ease-out, color 0.2s; }
+.motion .nav > a:hover { background-size: 100% 1px; }
+.motion .lang-trigger { transition: color 0.2s, border-color 0.2s, background-color 0.2s; }
+.motion .lang-caret { transition: transform 0.2s ease-out; }
+.motion .lang-list a { transition: background-color 0.2s, color 0.2s; }
 
 /* The cat box opens when it is asked to */
 .catbox-open { flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; }
@@ -569,4 +608,73 @@ main :focus:not(:focus-visible) { outline: none; }
   .fx .speech.wait .window p { color: inherit; }
   .fx .extras li::before { opacity: 1; }
   .fx-layer { display: none; }
+}
+
+/* 13. Chinese (site/zh/ sets lang="zh-CN"): Latin letters and figures keep Cinzel and Cormorant Garamond; Chinese
+   characters pair with the system's Song typeface, or a clean sans where Song reads poorly at small sizes. */
+html[lang="zh-CN"] {
+  --font-cjk: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei";
+  --font-name: "Cinzel", "Trajan Pro", var(--font-cjk), serif;
+  --font-body: "Cormorant Garamond", Garamond, Georgia, var(--font-cjk), serif;
+}
+html[lang="zh-CN"] body { font-size: 18px; line-height: 1.72; }
+html[lang="zh-CN"] code,
+html[lang="zh-CN"] .guide pre {
+  font-family: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Microsoft YaHei UI", "PingFang SC",
+    "Noto Sans Mono CJK SC", monospace;
+}
+/* no slanted Chinese */
+html[lang="zh-CN"] :is(em, .riddle, .box-line) { font-style: normal; }
+/* keep mixed Latin terms (.zip, Mod, macOS, sdu) in their real case, and tighten wide English tracking */
+html[lang="zh-CN"] :is(.nav, .kicker, h3, .h3, .tag, footer p.links, .btn, .speaker, .truth p,
+  .shapes span, .gestures strong, .chips a, .panel .yours, .cmd button, .guide th) {
+  text-transform: none;
+}
+html[lang="zh-CN"] :is(h3, .h3, .tag, footer p.links, .speaker, .truth p,
+  .shapes span, .gestures strong, .chips a, .panel .yours, .cmd button, .guide th) {
+  letter-spacing: 0.08em;
+}
+html[lang="zh-CN"] .nav { gap: 4px 22px; font-size: 15px; letter-spacing: 0.1em; }
+html[lang="zh-CN"] .nav > a { white-space: nowrap; }
+html[lang="zh-CN"] .kicker { font-size: 14px; letter-spacing: 0.18em; }
+html[lang="zh-CN"] .headline { font-size: clamp(34px, 3.6vw, 72px); line-height: 1.2; }
+html[lang="zh-CN"] .display,
+html[lang="zh-CN"] .feature h2 { line-height: 1.25; }
+html[lang="zh-CN"] .page-title { font-size: clamp(34px, 5vw, 52px); }
+html[lang="zh-CN"] .epitaph .display { font-size: 42px; }
+html[lang="zh-CN"] .lead { font-size: 21px; line-height: 1.65; }
+html[lang="zh-CN"] .window p { font-size: 20px; line-height: 1.6; }
+html[lang="zh-CN"] .feature > div > p:not(.numeral),
+html[lang="zh-CN"] .truth ul,
+html[lang="zh-CN"] .extras,
+html[lang="zh-CN"] .twilights li { font-size: 19px; line-height: 1.65; }
+html[lang="zh-CN"] .btn { font-size: 15px; letter-spacing: 0.06em; }
+html[lang="zh-CN"] .actions .btn { font-size: 16px; }
+html[lang="zh-CN"] .actions .btn.play { font-size: 17px; letter-spacing: 0.08em; }
+html[lang="zh-CN"] .gestures li { grid-template-columns: minmax(0, 6em) minmax(0, 1fr); font-size: 18px; }
+html[lang="zh-CN"] .gestures strong { font-size: 15px; }
+html[lang="zh-CN"] .twilights b { width: 42px; }
+@media (max-width: 860px) {
+  html[lang="zh-CN"] body { font-size: 16.5px; }
+  html[lang="zh-CN"] .nav { gap: 2px 14px; font-size: 14px; }
+  html[lang="zh-CN"] .headline { font-size: clamp(30px, 8vw, 44px); }
+  html[lang="zh-CN"] .feature h2 { font-size: 28px; }
+  html[lang="zh-CN"] .epitaph .display { font-size: 32px; }
+  html[lang="zh-CN"] .lead { font-size: 18.5px; }
+  html[lang="zh-CN"] .window p { font-size: 17.5px; }
+  html[lang="zh-CN"] .twilights li { font-size: 17.5px; }
+}
+@media (min-width: 2000px) {
+  html[lang="zh-CN"] body { font-size: 20px; }
+  html[lang="zh-CN"] .lead { font-size: 24px; }
+  html[lang="zh-CN"] .feature > div > p:not(.numeral),
+  html[lang="zh-CN"] .truth ul,
+  html[lang="zh-CN"] .extras,
+  html[lang="zh-CN"] .gestures li,
+  html[lang="zh-CN"] .twilights li,
+  html[lang="zh-CN"] .window p { font-size: 21.5px; }
+  html[lang="zh-CN"] .gestures strong { font-size: 16.5px; }
+  html[lang="zh-CN"] .hand figcaption p { font-size: 20px; }
+  html[lang="zh-CN"] .feature h2 { font-size: 48px; }
 }

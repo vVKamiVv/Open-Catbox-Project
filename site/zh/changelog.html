@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>更新日志 · Open Catbox Project</title>
+  <meta name="description" content="查看 Open Catbox 各个版本的改动与更新记录。">
+  <meta property="og:title" content="更新日志 · Open Catbox Project">
+  <meta property="og:description" content="查看 Open Catbox 各个版本的改动与更新记录。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/zh/changelog.html">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/changelog.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/changelog.html">
+  <link rel="icon" href="../favicon.png?v=1.2.0" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="preload" href="../fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
+</head>
+<body class="board">
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
+      <nav class="nav" aria-label="站点导航">
+        <a href="./">首页</a>
+        <a href="downloads.html">下载</a>
+        <a href="modding.html">Mod 指南</a>
+        <a href="credits.html">致谢</a>
+        <a href="changelog.html" aria-current="page">更新日志</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="切换语言" title="切换语言">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="../changelog.html" hreflang="en" lang="en">English</a>
+            <a href="changelog.html" hreflang="zh-CN" lang="zh-CN" aria-current="page">简体中文</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap hero" style="max-width: 56em">
+    <p class="kicker">编年史</p>
+    <h1 class="display page-title">更新日志</h1>
+    <p class="dim lead">按最新到最早列出每个版本的改动（条目正文保留英文原文）。启动器的“版本历史”页展示同一份列表，所有安装包均可在<a href="downloads.html">下载页</a>获取。</p>
+    <nav class="jump" id="jump" aria-label="跳转到指定版本" hidden></nav>
+    <div class="log" id="log">
+      <p class="dim">更新日志也可直接在 <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">GitHub 上查看</a>。</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="credits.html">致谢</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami 主站</a></p>
+      <p>《海猫鸣泣之时》由 07th Expansion 创作，《咲》由 Entergram 发行。本项目与以上各方、shin 项目及各翻译/汉化团队均无隶属关系。</p>
+    </div>
+  </footer>
+
+  <script src="../effects.js"></script>
+  <script>
+    // ../CHANGELOG.md (copied to site root when published) as one window per release. It uses only
+    // "## " releases, "### " subheadings, "- " lists nested by two spaces, paragraphs, **bold**, `code` and links.
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const inline = (s) => esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+
+    function render(md) {
+      const entries = [];
+      let entry = null, para = null, lists = [], item = null;
+      const close = () => { para = null; lists = []; item = null; };
+      for (const raw of md.split(/\r?\n/)) {
+        const line = raw.replace(/\s+$/, "");
+        if (line.startsWith("## ")) {
+          const [title, date] = line.slice(3).split(" — ");
+          entry = { title, date, html: [] };
+          entries.push(entry);
+          close();
+        } else if (!entry) {
+          continue; // the file's own title and intro
+        } else if (line.startsWith("### ")) {
+          close();
+          entry.html.push(`<h3>${inline(line.slice(4))}</h3>`);
+        } else if (line === "") {
+          close();
+        } else if (/^ *- /.test(line)) {
+          const depth = line.indexOf("-") >> 1;
+          para = null;
+          while (lists.length > depth + 1) lists.pop();
+          if (lists.length < depth + 1) {
+            const list = { items: [] };
+            if (lists.length) lists[lists.length - 1].items[lists[lists.length - 1].items.length - 1].children.push(list);
+            else entry.html.push(list);
+            lists.push(list);
+          }
+          item = { text: line.replace(/^ *- /, ""), children: [] };
+          lists[lists.length - 1].items.push(item);
+        } else if (item && /^ /.test(line)) {
+          item.text += " " + line.trim(); // a list item's next line
+        } else if (para) {
+          para.text += " " + line.trim();
+        } else {
+          lists = []; item = null;
+          para = { text: line.trim(), para: true };
+          entry.html.push(para);
+        }
+      }
+      const list = (l) => `<ul>${l.items.map((i) => `<li>${inline(i.text)}${i.children.map(list).join("")}</li>`).join("")}</ul>`;
+      const body = (parts) => parts.map((p) => (typeof p === "string" ? p : p.para ? `<p>${inline(p.text)}</p>` : list(p))).join("");
+      let first = true;
+      return entries
+        .filter((e) => e.title !== "Unreleased")
+        .map((e) => {
+          const released = /^v\d/.test(e.title);
+          const cls = ["release-entry", "cut", released && first ? "latest" : "", released ? "" : "upstream"].join(" ");
+          const badge = released && first ? ' <span class="tag" lang="zh-CN">最新</span>' : "";
+          if (released) first = false;
+          const id = released ? ` id="${esc(e.title)}"` : "";
+          const date = e.date ? `<time datetime="${esc(e.date)}">${esc(e.date)}</time>` : "";
+          return `<article class="${cls}"${id} lang="en"><div class="release-head"><h2>${inline(e.title)}</h2>${date}${badge}</div>${body(e.html)}</article>`;
+        })
+        .join("");
+    }
+
+    fetch("../CHANGELOG.md")
+      .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+      .then((md) => {
+        document.getElementById("log").innerHTML = render(md);
+        const jump = document.getElementById("jump");
+        for (const entry of document.querySelectorAll("#log .release-entry[id]")) {
+          const link = document.createElement("a");
+          link.href = "#" + entry.id;
+          link.textContent = entry.id;
+          jump.append(link);
+        }
+        jump.hidden = !jump.children.length;
+        window.Catbox?.arrive?.(document.getElementById("log"));
+        // a link to one release (changelog.html#v1.2.0) lands on it once it is drawn, in the fonts that set its height
+        const linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (linked) document.fonts.ready.then(() => linked.scrollIntoView());
+      })
+      .catch(() => {
+        document.getElementById("log").innerHTML =
+          '<p class="dim">暂时无法加载更新日志，请直接前往 <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">GitHub 查看 CHANGELOG.md</a>。</p>';
+      });
+  </script>
+</body>
+</html>

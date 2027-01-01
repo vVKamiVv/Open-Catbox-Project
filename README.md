@@ -2,7 +2,9 @@
 
 <h1><img src="site/name.png" alt="OpenCatbox" width="560"></h1>
 
-**Play *Umineko: The Symphony of Catbox and Dreams* natively on PC, Android and iOS, in English.**
+**English** · [简体中文](README.zh-CN.md)
+
+**Play *Umineko: The Symphony of Catbox and Dreams* natively on PC, Android and iOS, in English, Japanese or Simplified Chinese.**
 
 *A gameboard rebuilt piece by piece, so the witch's tea party can go on outside the console.*
 
@@ -26,9 +28,11 @@ phone, without an emulator. You need your own Switch copy of the game.
 
 > [!NOTE]
 > The English fan translations, [Catbox English](https://github.com/andOlga/umineko-catbox-english) by &Olga and
-> [Catbox X](https://github.com/Foxdear/umineko-catbox-X-english) by Foxdear, were made for the Switch release, not for
-> Open Catbox, and their authors are not involved in this project. Please don't contact their authors for help with
-> Open Catbox: [open an issue here](https://github.com/vVKamiVv/Open-Catbox-Project/issues) instead.
+> contributors and [Catbox X](https://github.com/Foxdear/umineko-catbox-X-english) by Foxdear, and the Simplified
+> Chinese fan translation by [SNSTeam](https://snsteam.club/saku/), were made for the Switch release, not for
+> Open Catbox, and their authors are not involved in this project. Open Catbox never bundles or hosts any Simplified
+> Chinese patch files. Please don't contact their authors for help with Open Catbox:
+> [open an issue here](https://github.com/vVKamiVv/Open-Catbox-Project/issues) instead.
 
 ## 🟥 Spoken in red
 
@@ -81,11 +85,12 @@ You do steps 1 to 3 once. After that, start the launcher and press **Play**.
 2. **Start the launcher and pick your game dump**, the game file copied from your own Switch: an NSP, XCI or `.nup`
    file. For Japanese, also pick the 1.0.3 update, unless your dump already holds it. For an NSP or XCI, also pick
    your Switch's keys file, `prod.keys`. The launcher then sets the game up from these files.
-3. **Pick a language:** **English**, **English (Catbox X)** (up to Episode 7), **Japanese** or **Chinese (日不落汉化)**.
-   The launcher downloads the English translations from their authors. For Simplified Chinese, choose **Set up** to open
-   **Languages** and install your copy of the SNSTeam patch (`patch_atmos.zip` or `patch_yuzu.zip`). On desktop,
-   you can also select the top-level folder of a single unpacked patch. For Atmosphère, select the folder containing
-   both `contents` and `exefs_patches`. For Yuzu or a pre-patched dump, select the folder with `romfs` and `exefs`.
+3. **Pick a language:** **English** (Catbox English), **English (Catbox X)** (up to Episode 7), **Japanese** or
+   **Chinese (SNSTeam)**.
+   - **English:** The launcher downloads the English translations from their authors.
+   - **Simplified Chinese:** Choose **Set up** beside **Chinese (SNSTeam)** on **Play** (or open **Languages**) and
+     install it from your own copy of the [SNSTeam](https://snsteam.club/saku/) patch: the `.zip` or its unpacked
+     folder (desktop). Open Catbox never bundles or hosts patch files.
 4. Press **Play**.
 
 | System | Download | |
@@ -163,8 +168,11 @@ trophies as achievements. As of 2026-12-08, not yet tested on Linux, macOS or Re
 
 1. Extract `data.rom` from your base NSP (title id `01006A300BA2C000`) into an `assets` folder.
 2. Add a translation's `patch.rom` to the same folder, and its `exefs` folder if it has one:
-   [Catbox English](https://github.com/andOlga/umineko-catbox-english) or
-   [Catbox X](https://github.com/Foxdear/umineko-catbox-X-english).
+   [Catbox English](https://github.com/andOlga/umineko-catbox-english),
+   [Catbox X](https://github.com/Foxdear/umineko-catbox-X-english), or your own copy of the
+   [SNSTeam](https://snsteam.club/saku/) Simplified Chinese patch (if using the Atmosphère package `patch_atmos`, copy
+   the `.ips` files from `exefs_patches/` into `exefs/`, since the engine only reads `.ips` files inside `exefs/`; or
+   use `patch_yuzu` directly).
 3. Build with [Rust](https://www.rust-lang.org/) and run:
 
 ```bash
@@ -242,6 +250,9 @@ Bottom.
 - **[umineko-catbox-english](https://github.com/andOlga/umineko-catbox-english)** by andOlga and contributors, and
   **[Catbox X](https://github.com/Foxdear/umineko-catbox-X-english)** by Foxdear: the English translations, made
   for the Switch release, not for Open Catbox.
+- **[SNSTeam (日不落汉化组)](https://snsteam.club/saku/)**: the Simplified Chinese translation, made for the Switch
+  release, not for Open Catbox; the team is not involved in this project, and Open Catbox never bundles or hosts its
+  patch files.
 - **07th Expansion** and **Entergram**, for the game.
 
 Full list in [CREDITS.md](CREDITS.md).

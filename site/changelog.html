@@ -13,6 +13,8 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/changelog.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/changelog.html">
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,6 +34,16 @@
         <a href="credits.html">Credits</a>
         <a href="changelog.html" aria-current="page">Changelog</a>
         <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="Language" title="Language">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="changelog.html" hreflang="en" lang="en" aria-current="page">English</a>
+            <a href="zh/changelog.html" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+          </div>
+        </details>
       </nav>
     </div>
   </header>
@@ -141,7 +153,10 @@
         const linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
         if (linked) document.fonts.ready.then(() => linked.scrollIntoView());
       })
-      .catch(() => {});
+      .catch(() => {
+        document.getElementById("log").innerHTML =
+          '<p class="dim">Could not load the changelog here. You can read it <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/CHANGELOG.md">on GitHub</a>.</p>';
+      });
   </script>
 </body>
 </html>

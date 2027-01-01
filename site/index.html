@@ -13,6 +13,8 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/">
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
@@ -35,6 +37,16 @@
         <a href="credits.html">Credits</a>
         <a href="changelog.html">Changelog</a>
         <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="Language" title="Language">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="./" hreflang="en" lang="en" aria-current="page">English</a>
+            <a href="zh/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+          </div>
+        </details>
       </nav>
     </div>
   </header>
@@ -47,7 +59,7 @@
           <p class="kicker">Umineko · The Symphony of Catbox and Dreams</p>
           <h1 class="headline">The witch's game, on your own screen.</h1>
           <div class="gold-rule" aria-hidden="true"></div>
-          <p class="lead">Open Catbox plays the Switch release natively on PC, Android and iOS, in English or Japanese.</p>
+          <p class="lead">Open Catbox plays the Switch release natively on PC, Android and iOS, in English, Japanese or Simplified Chinese.</p>
           <div class="actions">
             <a class="btn play" id="download" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">Download for Windows</a>
             <a class="btn" href="downloads.html">Other systems</a>
@@ -154,7 +166,7 @@
           <div class="speech">
             <p class="speaker">Launcher</p>
             <div class="window">
-              <p>“I set the game up from your dump, fetch the translations and keep myself up to date. Leave the rest
+              <p>“I set the game up from your dump, set up the translations and keep myself up to date. Leave the rest
                 to me.” <span class="cursor" aria-hidden="true">▼</span></p>
               <div class="chips-row">
                 <span>Save backups</span>
@@ -184,9 +196,11 @@
                 system and open it.</span></li>
               <li><b>II</b><span><em>On the second,</em> choose your game dump, and your <code>prod.keys</code> for an NSP
                 or XCI.</span></li>
-              <li><b>III</b><span><em>On the third,</em> choose a language: Catbox English, Catbox X (up to Episode 7)
-                or the original Japanese. The fan translations were made for the Switch release, not for Open Catbox.
-                Please don't contact their authors for help with Open Catbox.</span></li>
+              <li><b>III</b><span><em>On the third,</em> choose a language: Catbox English, Catbox X (up to Episode 7),
+                Simplified Chinese (<a href="https://snsteam.club/saku/">SNSTeam</a>, installed from your
+                own copy of the patch) or the original Japanese. The fan translations were made for the Switch release,
+                not for Open Catbox, and their authors are not involved in this project. Please don't contact their
+                authors for help with Open Catbox.</span></li>
               <li><b>IV</b><span><em>On the fourth,</em> press <strong>Play</strong>, and the game begins.</span></li>
             </ol>
           </div>
@@ -200,11 +214,13 @@
               <li>The game (NSP, XCI or <code>.nup</code>), dumped from your Switch</li>
               <li>Your console's <code>prod.keys</code> (not for a <code>.nup</code>)</li>
               <li>For Japanese, the 1.0.3 update if your dump doesn't hold it</li>
+              <li>For Simplified Chinese, your own copy of the <a href="https://snsteam.club/saku/">SNSTeam</a> Switch patch (<code>.zip</code>, or its unpacked folder on desktop)</li>
             </ul>
           </div>
         </div>
-        <p class="note">Translations are downloaded from their authors and are not part of this project. Story screenshots
-          taken in Open Catbox at 1920×1080 with Catbox English.</p>
+        <p class="note">English translations are downloaded from their authors; Simplified Chinese is installed from your
+          own copy of the SNSTeam patch (never bundled or hosted here). None of the fan translations are part of this
+          project. Story screenshots taken in Open Catbox at 1920×1080 with Catbox English.</p>
       </div>
     </section>
   </main>

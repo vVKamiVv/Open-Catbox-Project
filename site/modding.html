@@ -13,6 +13,8 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/modding.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/modding.html">
   <link rel="icon" href="favicon.png?v=1.2.0" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,6 +34,16 @@
         <a href="credits.html">Credits</a>
         <a href="changelog.html">Changelog</a>
         <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="Language" title="Language">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="modding.html" hreflang="en" lang="en" aria-current="page">English</a>
+            <a href="zh/modding.html" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+          </div>
+        </details>
       </nav>
     </div>
   </header>
@@ -95,8 +107,8 @@
         </div>
         <p>The game's data is in the launcher's data folder, one level above <code>mods</code>:
           <code>data.rom</code>, and each language's own versions of some files in
-          <code>languages/&lt;language&gt;/patch.rom</code>. Extract both; a file in the language's folder is the one
-          the game uses.</p>
+          <code>languages/&lt;language&gt;/patch.rom</code> (for example, <code>en</code> or <code>zh</code>). Extract
+          both; a file in the language's folder is the one the game uses.</p>
 <pre tabindex="0">sdu rom extract data/data.rom game
 sdu rom extract data/languages/en/patch.rom game-en</pre>
       </section>
@@ -138,7 +150,7 @@ sdu rom extract data/languages/en/patch.rom game-en</pre>
 msg:110	@r(This line was changed by the example mod.)
 music:3	A new title</pre>
         <p class="dim">Text mods keep saves working. The table works with any language, so a mod made for English
-          shows English text in Japanese too.</p>
+          shows English text in Japanese or Simplified Chinese too.</p>
       </section>
 
       <section class="panel" id="story">
