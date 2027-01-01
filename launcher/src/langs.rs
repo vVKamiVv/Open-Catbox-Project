@@ -18,6 +18,9 @@ pub const PATCHES: &[(&str, &str)] = &[
 pub const LOCAL: &[&str] = &["zh"];
 const ASSET: &str = "patch_atmos.zip";
 const USER_AGENT: &str = "OpenCatbox-Launcher";
+const MAX_PATCH_BYTES: u64 = 2 << 30;
+const PATCH_TOO_LARGE: &str = "The unpacked patch exceeds 2 GiB.";
+const DUPLICATE_PATCH: &str = "Multiple patches found. Choose a zip with one patch.";
 
 #[derive(Serialize, Clone)]
 pub struct Release {
@@ -138,27 +141,40 @@ pub fn install_from(
     } else {
         unpack(source, &staging, progress)
     }
-    .and_then(|_| check_magic(&staging))
     .and_then(|_| fs::write(staging.join("version.txt"), &version).map_err(|e| e.to_string()))
     .and_then(|_| swap_in(&staging, &langs.join(id)));
     let _ = fs::remove_dir_all(&staging);
     result.map(|_| version)
 }
 
-/// A wrong file picked by mistake shows here rather than as a game that does not start
-fn check_magic(dir: &Path) -> Result<(), String> {
-    let starts_with = |path: PathBuf, magic: &[u8]| -> bool {
-        let mut head = [0u8; 4];
-        File::open(path)
-            .and_then(|mut f| f.read_exact(&mut head))
-            .is_ok()
-            && head == magic
-    };
-    if !starts_with(dir.join("patch.rom"), b"ROM2") {
+/// Check the staged files before replacing an installed translation.
+fn check_magic(dir: &Path, ips: Option<&Path>) -> Result<(), String> {
+    let mut magic = [0; 4];
+    if File::open(dir.join("patch.rom"))
+        .and_then(|mut f| f.read_exact(&mut magic))
+        .is_err()
+        || &magic != b"ROM2"
+    {
         return Err("Its patch.rom is not a game archive (ROM2).".into());
     }
-    if !starts_with(dir.join("exefs").join("main"), b"NSO0") {
+    let mut header = [0; 0x60];
+    File::open(dir.join("exefs").join("main"))
+        .and_then(|mut f| f.read_exact(&mut header))
+        .map_err(|e| format!("Cannot read the build ID of exefs/main: {e}"))?;
+    if &header[..4] != b"NSO0" {
         return Err("Its exefs/main is not the game's executable (NSO).".into());
+    }
+    if let Some(ips) = ips {
+        // Atmosphère can hold patches for other games. The IPS name may shorten the NSO build ID.
+        let id = crate::nx::hex(&header[0x40..]);
+        let stem = ips
+            .file_stem()
+            .unwrap()
+            .to_string_lossy()
+            .to_ascii_lowercase();
+        if !id.starts_with(&stem) {
+            return Err("The IPS does not match exefs/main.".into());
+        }
     }
     Ok(())
 }
@@ -232,15 +248,15 @@ fn destination(name: &str) -> Option<PathBuf> {
     let lower = name.to_ascii_lowercase();
     let file_name = name.rsplit('/').next().unwrap_or_default();
     let stem = file_name
-        .strip_suffix(".ips")
-        .or_else(|| file_name.strip_suffix(".IPS"))
-        .unwrap_or_default();
+        .rsplit_once('.')
+        .filter(|(_, ext)| ext.eq_ignore_ascii_case("ips"))
+        .map_or("", |(stem, _)| stem);
     if lower.ends_with("/romfs/patch.rom") {
         Some("patch.rom".into())
     } else if lower.ends_with("/exefs/main") {
         Some(Path::new("exefs").join("main"))
     } else if (lower.contains("/exefs_patches/") || lower.contains("/exefs/"))
-        && !stem.is_empty()
+        && (1..=64).contains(&stem.len())
         && stem.chars().all(|c| c.is_ascii_hexdigit())
     {
         Some(Path::new("exefs").join(format!("{stem}.ips")))
@@ -249,7 +265,15 @@ fn destination(name: &str) -> Option<PathBuf> {
     }
 }
 
-/// Copies `from` to `to` in pieces, adding them to `done` and reporting `done / total`
+fn prepare(dir: &Path, total: u64) -> Result<(), String> {
+    if total > MAX_PATCH_BYTES {
+        return Err(PATCH_TOO_LARGE.into());
+    }
+    crate::home::ensure_space(dir, total)?;
+    fs::create_dir_all(dir.join("exefs")).map_err(|e| e.to_string())
+}
+
+/// The declared sizes can lie. Probe one byte past the remaining budget to distinguish EOF from overflow.
 fn copy_counting(
     from: &mut impl Read,
     to: &Path,
@@ -260,9 +284,17 @@ fn copy_counting(
     let mut out = File::create(to)?;
     let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = from.read(&mut buf)?;
+        let remaining = total.min(MAX_PATCH_BYTES).saturating_sub(*done);
+        let limit = buf.len().min((remaining + 1) as usize);
+        let n = from.read(&mut buf[..limit])?;
         if n == 0 {
             break;
+        }
+        if n as u64 > remaining {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "The patch exceeds its size limit.",
+            ));
         }
         out.write_all(&buf[..n])?;
         *done += n as u64;
@@ -277,17 +309,40 @@ fn unpack(zip: &Path, dir: &Path, progress: &dyn Fn(f64)) -> Result<(), String> 
     // a zip picked on Android opens only through the picker's descriptor
     let mut archive = zip::ZipArchive::new(crate::open_picked(zip).map_err(|e| e.to_string())?)
         .map_err(|e| format!("This is not a valid zip: {e}"))?;
-    fs::create_dir_all(dir.join("exefs")).map_err(|e| e.to_string())?;
+    // ZipArchive indexes by raw name, so identical names collapse before iteration.
+    if archive.has_duplicate_names() {
+        return Err(DUPLICATE_PATCH.into());
+    }
     let mut wanted = Vec::new();
+    let mut rom = false;
+    let mut main = false;
+    let mut ips = None;
     let mut total = 0u64;
     for i in 0..archive.len() {
         let entry = archive.by_index_raw(i).map_err(|e| e.to_string())?;
         let name = entry.name().map_err(|e| e.to_string())?;
         if let Some(dest) = destination(&name) {
+            let duplicate = if dest == Path::new("patch.rom") {
+                std::mem::replace(&mut rom, true)
+            } else if dest == Path::new("exefs/main") {
+                std::mem::replace(&mut main, true)
+            } else {
+                ips.replace(dest.clone()).is_some()
+            };
+            if duplicate {
+                return Err(DUPLICATE_PATCH.into());
+            }
             total = total.saturating_add(entry.size());
             wanted.push((i, dest));
         }
     }
+    if !rom || !main {
+        return Err(
+            "The archive does not have the expected layout (romfs/patch.rom and exefs/main)."
+                .into(),
+        );
+    }
+    prepare(dir, total)?;
     let mut done = 0;
     for (i, dest) in wanted {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
@@ -295,13 +350,7 @@ fn unpack(zip: &Path, dir: &Path, progress: &dyn Fn(f64)) -> Result<(), String> 
         copy_counting(&mut entry, &dir.join(dest), &mut done, total, progress)
             .map_err(|e| format!("Cannot unpack {name}: {e}"))?;
     }
-    if !dir.join("patch.rom").is_file() || !dir.join("exefs").join("main").is_file() {
-        return Err(
-            "The archive does not have the expected layout (romfs/patch.rom and exefs/main)."
-                .into(),
-        );
-    }
-    Ok(())
+    check_magic(dir, ips.as_deref())
 }
 
 /// The same three things out of a folder holding the patch unpacked. Links are not followed, and only a few levels
@@ -342,7 +391,7 @@ fn copy_folder(source: &Path, dir: &Path, progress: &dyn Fn(f64)) -> Result<(), 
         } else if dest == Path::new("exefs/main") {
             main.replace(path).is_some()
         } else {
-            ips.replace(dest).is_some()
+            ips.replace(dest.as_path()).is_some()
         };
         if duplicate {
             return Err(
@@ -354,47 +403,140 @@ fn copy_folder(source: &Path, dir: &Path, progress: &dyn Fn(f64)) -> Result<(), 
     let Some(main) = main.filter(|_| rom) else {
         return Err("Missing romfs/patch.rom or exefs/main. Choose the top-level folder of the unpacked patch.".into());
     };
-    if let Some(ips) = ips {
-        // Atmosphère can hold patches for other games. An IPS name is the NSO build ID (sometimes shortened).
-        let mut header = [0; 0x60];
-        File::open(main)
-            .and_then(|mut f| f.read_exact(&mut header))
-            .map_err(|e| format!("Cannot read the build ID of exefs/main: {e}"))?;
-        let id = crate::nx::hex(&header[0x40..]);
-        let stem = ips
-            .file_stem()
-            .unwrap()
-            .to_string_lossy()
-            .to_ascii_lowercase();
-        if !id.starts_with(&stem) {
-            return Err("The IPS does not match exefs/main. Choose the top-level folder of a single unpacked patch.".into());
-        }
-    } else if main
-        .ancestors()
-        .nth(3)
-        .and_then(Path::file_name)
-        .is_some_and(|n| n.eq_ignore_ascii_case("contents"))
+    if ips.is_none()
+        && main
+            .ancestors()
+            .nth(3)
+            .and_then(Path::file_name)
+            .is_some_and(|n| n.eq_ignore_ascii_case("contents"))
     {
         // contents/<title id>/exefs/main normally needs its sibling tree. Never search outside the selection.
         return Err("Missing the system text patch. Choose the top-level folder containing both contents and exefs_patches, or the original .zip.".into());
     }
-    fs::create_dir_all(dir.join("exefs")).map_err(|e| e.to_string())?;
     let total = found
         .iter()
         .fold(0u64, |sum, (_, _, size)| sum.saturating_add(*size));
+    prepare(dir, total)?;
     let mut done = 0;
-    for (from, dest, _) in found {
+    for (from, dest, _) in &found {
         let mut file =
-            File::open(&from).map_err(|e| format!("Cannot read {}: {e}", from.display()))?;
+            File::open(from).map_err(|e| format!("Cannot read {}: {e}", from.display()))?;
         copy_counting(&mut file, &dir.join(dest), &mut done, total, progress)
             .map_err(|e| format!("Cannot copy {}: {e}", from.display()))?;
     }
-    Ok(())
+    check_magic(dir, ips)
 }
 
 #[cfg(test)]
 mod tests {
     use std::{fs, io::Write};
+
+    fn nso(id: &[u8]) -> [u8; 0x60] {
+        let mut main = [0; 0x60];
+        main[..4].copy_from_slice(b"NSO0");
+        main[0x40..0x40 + id.len()].copy_from_slice(id);
+        main
+    }
+
+    fn patch_zip(main: &[u8], extra: &[&str]) -> Vec<u8> {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("romfs/patch.rom", options).unwrap();
+        zip.write_all(b"ROM2").unwrap();
+        zip.start_file("exefs/main", options).unwrap();
+        zip.write_all(main).unwrap();
+        for name in extra {
+            zip.start_file(*name, options).unwrap();
+            zip.write_all(b"PATCH").unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn rejects_duplicate_zip_entries_before_writing() {
+        let dir = std::env::temp_dir().join(format!("catbox duplicate {}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("patch.zip");
+        let staging = dir.join("staging");
+        let main = nso(&[0xab, 0xcd]);
+        // ZipWriter refuses repeated names. Give two entries the same name after writing.
+        let mut repeated = patch_zip(&main, &["exefs/Main"]);
+        for i in 0..repeated.len() - 9 {
+            if &repeated[i..i + 10] == b"exefs/Main" {
+                repeated[i + 6] = b'm';
+            }
+        }
+        for bytes in [
+            repeated,
+            patch_zip(&main, &[r"other\ROMFS\PATCH.ROM"]),
+            patch_zip(&main, &["other/exefs/main"]),
+            patch_zip(&main, &["exefs/AB.ips", "exefs_patches/x/ABCD.IPS"]),
+        ] {
+            fs::write(&path, bytes).unwrap();
+            let err = super::unpack(&path, &staging, &|_| panic!("started copying")).unwrap_err();
+            assert!(err.contains("Multiple"), "{err}");
+            assert!(!staging.exists());
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn ips_names_fit_a_build_id() {
+        for len in [0, 1, 64, 65] {
+            let name = format!("exefs/{}.ips", "a".repeat(len));
+            assert_eq!(super::destination(&name).is_some(), (1..=64).contains(&len));
+        }
+    }
+
+    #[test]
+    fn rejects_a_wrong_or_truncated_zip_build_id_and_keeps_the_old_patch() {
+        let dir = std::env::temp_dir().join(format!("catbox wrong id {}", std::process::id()));
+        let lang = dir.join("languages/zh");
+        fs::create_dir_all(&lang).unwrap();
+        fs::write(lang.join("patch.rom"), b"old").unwrap();
+        let path = dir.join("patch.zip");
+        let main = nso(&[0xab, 0xcd]);
+        for (header, expected) in [(&main[..], "does not match"), (&main[..0x5f], "build ID")] {
+            fs::write(&path, patch_zip(header, &["exefs/1234.ips"])).unwrap();
+            let err = super::install_from(&dir, "zh", &path, &|_| {}).unwrap_err();
+            assert!(err.contains(expected), "{err}");
+            assert_eq!(fs::read(lang.join("patch.rom")).unwrap(), b"old");
+            assert!(!dir.join("languages/zh.new").exists());
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn rejects_oversized_zip_totals_before_writing() {
+        let dir = std::env::temp_dir().join(format!("catbox zip size {}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("patch.zip");
+        let staging = dir.join("staging");
+        let mut bytes = patch_zip(&nso(&[]), &[]);
+        // The first entry alone claims the whole budget. The main header puts it over.
+        let central = bytes.windows(4).position(|s| s == b"PK\x01\x02").unwrap();
+        bytes[central + 24..central + 28].copy_from_slice(&(2u32 << 30).to_le_bytes());
+        fs::write(&path, bytes).unwrap();
+        let err = super::unpack(&path, &staging, &|_| panic!("started copying")).unwrap_err();
+        assert!(err.contains("2 GiB"), "{err}");
+        assert!(!staging.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn copying_enforces_the_remaining_budget_even_if_sizes_are_wrong() {
+        let path = std::env::temp_dir().join(format!("catbox copy size {}", std::process::id()));
+        for (total, limit) in [(5, 5), (u64::MAX, 2u64 << 30)] {
+            let mut done = limit - 2;
+            let mut input = &b"more than two bytes"[..];
+            assert!(super::copy_counting(&mut input, &path, &mut done, total, &|_| {}).is_err());
+            assert!(done <= limit && fs::metadata(&path).unwrap().len() <= 2);
+            assert_eq!(input, b"e than two bytes");
+            super::copy_counting(&mut &b"ok"[..], &path, &mut done, total, &|_| {}).unwrap();
+            assert_eq!(done, limit);
+        }
+        fs::remove_file(path).unwrap();
+    }
 
     #[test]
     fn unpacks_only_the_three_files_and_swaps_them_in() {
@@ -413,7 +555,15 @@ mod tests {
         ] {
             zip.start_file(name, zip::write::SimpleFileOptions::default())
                 .unwrap();
-            zip.write_all(name.as_bytes()).unwrap();
+            let main = nso(&[0xab, 0xcd, 0xef]);
+            let data: &[u8] = if name.ends_with("/main") {
+                &main
+            } else if name.ends_with("/patch.rom") {
+                b"ROM2"
+            } else {
+                name.as_bytes()
+            };
+            zip.write_all(data).unwrap();
         }
         zip.finish().unwrap();
 
@@ -450,8 +600,12 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let zip_path = dir.join("patch_atmos v1.0.zip");
         let mut zip = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+        let main = nso(&[
+            0x76, 0x16, 0xf8, 0x96, 0x3d, 0xac, 0xcd, 0x70, 0xe2, 0x0f, 0xf3, 0x90, 0x4e, 0x13,
+            0x36, 0x7f, 0x96, 0xf2, 0xd9, 0xb3,
+        ]);
         for (name, data) in [
-            (r"contents\01006a300ba2c000\exefs\main", &b"NSO0 main"[..]),
+            (r"contents\01006a300ba2c000\exefs\main", &main[..]),
             (r"contents\01006a300ba2c000\exefs\main.npdm", b"npdm"),
             (r"contents\01006a300ba2c000\romfs\patch.rom", b"ROM2 patch"),
             (
@@ -501,9 +655,7 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         let zip_path = dir.join("patch_yuzu.zip");
         let mut zip = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
-        let mut main = [0; 0x60];
-        main[..4].copy_from_slice(b"NSO0");
-        main[0x40..0x48].copy_from_slice(&0x7616F8963DACCD70u64.to_be_bytes());
+        let main = nso(&0x7616F8963DACCD70u64.to_be_bytes());
         for (name, data) in [
             ("UminekoCatboxChinese/romfs/patch.rom", &b"ROM2 patch"[..]),
             ("UminekoCatboxChinese/exefs/main", &main),
@@ -550,9 +702,7 @@ mod tests {
         fs::create_dir_all(title.join("exefs")).unwrap();
         fs::create_dir_all(&patches).unwrap();
         fs::write(title.join("romfs/patch.rom"), "ROM2 patch").unwrap();
-        let mut main = [0; 0x60];
-        main[..4].copy_from_slice(b"NSO0");
-        main[0x40..0x42].copy_from_slice(&[0xab, 0xcd]);
+        let main = nso(&[0xab, 0xcd]);
         fs::write(title.join("exefs/main"), main).unwrap();
         fs::write(patches.join("ABCD.ips"), "PATCH").unwrap();
 
@@ -588,7 +738,7 @@ mod tests {
         fs::create_dir_all(unpacked.join("exefs")).unwrap();
         fs::write(unpacked.join("romfs").join("data.rom"), "ROM2 base game").unwrap();
         fs::write(unpacked.join("romfs").join("patch.rom"), "ROM2 patch").unwrap();
-        fs::write(unpacked.join("exefs").join("main"), "NSO0 main").unwrap();
+        fs::write(unpacked.join("exefs").join("main"), nso(&[])).unwrap();
         fs::write(unpacked.join("exefs").join("sdk"), "NSO0 sdk").unwrap();
 
         let data = dir.join("data");
