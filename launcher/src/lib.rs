@@ -61,6 +61,24 @@ pub struct Settings {
     /// The title picture picked in Settings (a row of shin-core's title table); the save's own when `None`
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title_picture: Option<usize>,
+    /// The launcher's own language, `"en"` or `"zh"`; the system's when `None` (ui/i18n.js picks it)
+    #[serde(
+        default,
+        deserialize_with = "known_ui_language",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ui_language: Option<String>,
+}
+
+/// `None` for anything but a language the launcher has, of whatever type: an error would lose every other setting
+fn known_ui_language<'de, D: serde::Deserializer<'de>>(
+    value: D,
+) -> Result<Option<String>, D::Error> {
+    let value = serde_json::Value::deserialize(value)?;
+    Ok(value
+        .as_str()
+        .filter(|id| ["en", "zh"].contains(id))
+        .map(String::from))
 }
 
 #[derive(Serialize)]
@@ -1325,6 +1343,81 @@ mod tests {
         assert_eq!(clean("LD_LIBRARY_PATH", "/opt/mine::usr/lib".into()), []);
         assert_eq!(clean("RECOMPLAUNCHER_DATA", format!("{a}/recompdata")), []);
         std::fs::remove_dir_all(app).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::Settings;
+
+    #[test]
+    fn the_launchers_language_is_kept() {
+        // a launcher.json from before the setting: the system's language, and the rest as it was
+        let old: Settings = serde_json::from_str(
+            r#"{ "language": "enx", "fullscreen": true, "title_picture": 3 }"#,
+        )
+        .unwrap();
+        assert_eq!(old.ui_language, None);
+        assert_eq!(
+            (old.language.as_deref(), old.fullscreen, old.title_picture),
+            (Some("enx"), true, Some(3))
+        );
+        assert!(!serde_json::to_string(&old).unwrap().contains("ui_language"));
+
+        // the page sends null for the system's
+        let system: Settings = serde_json::from_str(r#"{ "ui_language": null }"#).unwrap();
+        assert_eq!(system, Settings::default());
+
+        for picked in ["en", "zh"] {
+            let settings = Settings {
+                ui_language: Some(picked.into()),
+                ..old.clone()
+            };
+            let json = serde_json::to_value(&settings).unwrap();
+            assert_eq!(json["ui_language"], picked);
+            assert_eq!(serde_json::from_value::<Settings>(json).unwrap(), settings);
+        }
+    }
+
+    /// A launcher.json edited by hand, or from a launcher with more languages: only this setting is dropped
+    #[test]
+    fn a_bad_launcher_language_leaves_the_other_settings() {
+        let whole = Settings {
+            data_dir: Some("D:/games/catbox".into()),
+            language: Some("zh".into()),
+            fullscreen: true,
+            debug_logging: true,
+            save_profile: Some("Second".into()),
+            mods: vec![crate::mods::Entry {
+                id: "Red menus".into(),
+                on: true,
+            }],
+            migrated_from: Some("C:/old".into()),
+            title_picture: Some(3),
+            ui_language: Some("zh".into()),
+        };
+        let kept = Settings {
+            ui_language: None,
+            ..whole.clone()
+        };
+        for bad in [
+            "false",
+            "1",
+            "1.5",
+            "{}",
+            r#"{ "id": "zh" }"#,
+            r#"["zh"]"#,
+            r#""fr""#,
+            r#""""#,
+            r#""ZH""#,
+            "null",
+        ] {
+            let mut json = serde_json::to_value(&whole).unwrap();
+            json["ui_language"] = serde_json::from_str(bad).unwrap();
+            // as `load_settings` reads the file
+            let read: Settings = serde_json::from_str(&json.to_string()).unwrap();
+            assert_eq!(read, kept, "{bad}");
+        }
     }
 }
 

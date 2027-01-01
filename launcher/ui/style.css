@@ -1,6 +1,6 @@
 /* Open Catbox launcher: the save's title picture behind, a numbered menu down the left, and what the chosen row opens
    in a gold-framed maroon panel; Play is a title, a line in the game's message window and a card with the Play button.
-   Sections: 1 fonts · 2 tokens · 3 base · 4 layout · 5 components · 6 screens · 7 motion · 8 phones */
+   Sections: 1 fonts · 2 tokens · 3 base · 4 layout · 5 components · 6 screens · 7 motion · 8 phones · 9 Chinese */
 
 /* 1. Fonts (SIL OFL, licences next to the files; Shippori Mincho B1 holds only the few Japanese characters shown) */
 @font-face { font-family: "Cinzel"; src: url("fonts/Cinzel.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
@@ -221,7 +221,6 @@ option { background: var(--panel-solid); }
 .card { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; padding: 14px 16px; border: 1px solid rgba(212, 175, 95, 0.22); background: var(--field-bg); }
 .card h4 { margin: 0; font: 700 20px/1.2 var(--font-body); color: var(--ink-bright); }
 .card p { margin: 0; color: var(--ink-dim); font-size: 0.92em; }
-.card .about [lang="zh-CN"] { display: block; margin-top: 0.5em; }
 .card .card-side { grid-row: 1 / span 3; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 190px; }
 .card .status { font-size: 0.85em; color: var(--ink-dim); text-align: right; }
 .card .status.installed { color: var(--ok); }
@@ -236,6 +235,10 @@ option { background: var(--panel-solid); }
 .setup-panel .actions { margin-top: 8px; }
 .setup-panel .display { margin-bottom: 12px; }
 .setup-panel.narrow { width: 760px; }
+/* first-time setup: the launcher's language, for a player whose system is in another one */
+.setup-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.setup-head .kicker { white-space: nowrap; }
+.setup-head select { min-width: 0; min-height: 32px; padding: 0 6px; font-size: 14px; }
 .checks { display: grid; gap: 12px; margin: 8px 0 4px; }
 
 /* Play: the title and the message window bottom left, the card bottom right, the vertical title top right */
@@ -538,3 +541,30 @@ html.android:not(.ios) .folder-btn { display: none !important; }
   .lang-option { padding: 6px 12px; }
   .play-card .play { position: sticky; bottom: 0; z-index: 1; min-height: 56px; }
 }
+
+/* 9. Chinese (i18n.js sets the page's language). Latin letters and figures keep Cinzel and Cormorant Garamond; the
+   Chinese goes with them in the system's Song typeface, or its sans where it has none that reads well this small
+   (Windows, whose own default would be SimSun, and iOS) */
+html[lang="zh-CN"] {
+  --font-cjk: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei";
+  --font-name: "Cinzel", "Trajan Pro", var(--font-cjk), serif;
+  --font-body: "Cormorant Garamond", Garamond, Georgia, var(--font-cjk), serif;
+  --font-mono: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Microsoft YaHei UI", "PingFang SC",
+    "Noto Sans Mono CJK SC", monospace;
+}
+/* no slanted Chinese */
+html[lang="zh-CN"] :is(em, .tagline, .now-title, .or) { font-style: normal; }
+/* the small labels, wide-set capitals in English: a size up and set closer, and as written (.zip, Mod) */
+html[lang="zh-CN"] :is(.nav button, .side-version, .kicker, h3, .btn, .tag, .slots b, .meters h4,
+  .lang-picker legend, .save-picker label, .transfer-buttons small) { text-transform: none; letter-spacing: 0.1em; }
+html[lang="zh-CN"] .nav button { font-size: 15px; }
+html[lang="zh-CN"] :is(.kicker, .side-version, .slots b, .meters h4) { font-size: 13px; }
+html[lang="zh-CN"] :is(.lang-picker legend, .save-picker label) { font-size: 14px; }
+html[lang="zh-CN"] h3 { font-size: 15px; }
+html[lang="zh-CN"] .btn { font-size: 14px; letter-spacing: 0.06em; }
+html[lang="zh-CN"] .btn.small { font-size: 13px; }
+html[lang="zh-CN"] .btn.play { font-size: 26px; letter-spacing: 0.16em; }
+html[lang="zh-CN"] .transfer-buttons .btn { font-size: 20px; }
+html[lang="zh-CN"] .transfer-buttons small { font-size: 12px; }
+html[lang="zh-CN"] .update-banner h3 { font-size: 20px; letter-spacing: 0.04em; }

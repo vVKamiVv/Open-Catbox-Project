@@ -1,7 +1,8 @@
 // The launcher's music player: the Music Box's tracks from the game data, with playlists, shuffle and repeat.
 // It is apart from the rest of the launcher: its own settings (music.json, through music_settings and
 // save_music_settings) and its own rules for playing a track; the launcher only tells it the language
-// (musicPlayer.setLanguage) and that the game is starting (musicPlayer.gameStarted). Uses $, say and invoke from app.js.
+// (musicPlayer.setLanguage), that the game is starting (musicPlayer.gameStarted) and that the launcher's own language
+// changed (musicPlayer.redraw). Uses $, say and invoke from app.js, and t and setText from i18n.js.
 
 // source: the playing track; fade: its own gain, for crossfades and its fade-out; buffer: the decoded track, to seek
 // in it; loop: the track's own loop points (the game loops it there); startedAt and offset: the audio clock when the
@@ -125,7 +126,7 @@ function renderTracks() {
     edit.className = "track-edit";
     if (inPlaylist) {
       edit.innerHTML = "&times;";
-      edit.title = "Remove from the playlist";
+      edit.title = t("music.remove");
       edit.addEventListener("click", () => editPlaylist(music.list, (files) => files.splice(at, 1)));
       // drag a row onto another to move it there
       item.draggable = true;
@@ -138,7 +139,7 @@ function renderTracks() {
       });
     } else {
       edit.textContent = "+";
-      edit.title = "Add to a playlist";
+      edit.title = t("music.add");
       edit.addEventListener("click", (e) => openAddMenu(e.currentTarget, track.file));
     }
     edit.setAttribute("aria-label", edit.title);
@@ -148,24 +149,24 @@ function renderTracks() {
   if (inPlaylist && !shown.length && !query) {
     const empty = document.createElement("li");
     empty.className = "empty";
-    empty.textContent = "Empty. Add tracks with + in All tracks.";
+    empty.textContent = t("music.empty");
     list.append(empty);
   }
 
   const picker = $("#music-list");
-  picker.replaceChildren(new Option("All tracks", ""), ...playlists().map((p) => new Option(p.name, p.name)));
+  picker.replaceChildren(new Option(t("music.all"), ""), ...playlists().map((p) => new Option(p.name, p.name)));
   picker.value = music.list ?? "";
   $("#playlist-rename").hidden = $("#playlist-delete").hidden = !inPlaylist;
 
-  $("#now-title").textContent = music.tracks[music.index]?.title ?? "Pick a track";
+  setText($("#now-title"), () => music.tracks[music.index]?.title ?? t("music.pick"));
   $("#music-toggle").innerHTML = music.source && !music.paused ? "&#10074;&#10074;" : "&#9654;";
   const repeat = repeatMode();
   const repeatButton = $("#music-repeat");
   repeatButton.classList.toggle("on", repeat !== "off");
   repeatButton.classList.toggle("one", repeat === "one");
-  repeatButton.title = { all: "Repeat: the list", one: "Repeat: this track", off: "Repeat: off" }[repeat];
+  repeatButton.title = t({ all: "music.repeatAll", one: "music.repeatOne", off: "music.repeatOff" }[repeat]);
   $("#music-shuffle").classList.toggle("on", shuffleOn());
-  $("#music-shuffle").title = shuffleOn() ? "Shuffle: on" : "Shuffle: off";
+  $("#music-shuffle").title = t(shuffleOn() ? "music.shuffleOn" : "music.shuffleOff");
   renderPosition();
   showNowPlaying();
 }
@@ -381,7 +382,7 @@ async function playTrack(i) {
       if (music.source !== source || music.paused || music.ctx.currentTime - music.startedAt > 0.5) return;
       music.ctx.resume().catch(() => {});
       music.element?.play().catch(() => {});
-      say($("#music-msg"), `The music didn't start (audio ${music.ctx.state}). Pick the track again.`, "error");
+      say($("#music-msg"), "music.noSound", "error", { state: music.ctx.state });
     }, 2000);
   } catch (e) {
     say($("#music-msg"), String(e), "error");
@@ -443,7 +444,7 @@ $("#playlist-form").addEventListener("submit", (e) => {
   const mode = e.currentTarget.dataset.mode;
   const taken = playlists().some((p) => p.name.toLowerCase() === name.toLowerCase() && !(mode === "rename" && p.name === music.list));
   if (!name || taken) {
-    say($("#music-msg"), name ? "There is already a playlist with that name." : "Type a name.", "error");
+    say($("#music-msg"), name ? "music.nameTaken" : "music.nameEmpty", "error");
     return;
   }
   say($("#music-msg"), "");
@@ -468,8 +469,8 @@ $("#playlist-delete").addEventListener("click", (e) => {
   const button = e.currentTarget;
   if (!button.dataset.armed) {
     button.dataset.armed = "1";
-    button.textContent = "Sure?";
-    setTimeout(() => { delete button.dataset.armed; button.textContent = "Delete"; }, 3000);
+    setText(button, () => t("music.sure"));
+    setTimeout(() => { delete button.dataset.armed; setText(button, () => t("common.delete")); }, 3000);
     return;
   }
   const name = music.list;
@@ -492,7 +493,7 @@ function openAddMenu(anchor, file) {
     return item;
   });
   const fresh = document.createElement("button");
-  fresh.textContent = "New playlist…";
+  fresh.textContent = t("music.newPlaylist");
   fresh.addEventListener("click", () => { openNameForm("new"); music.adding = file; });
   menu.replaceChildren(...items, fresh);
   menu.hidden = false;
@@ -585,4 +586,5 @@ const musicPlayer = {
   // the selected language, or null while the game data is not set up
   setLanguage(lang) { loadTracks(lang); },
   gameStarted() { if (!musicSettings.keep_playing) pauseMusic(); },
+  redraw() { renderTracks(); },
 };

@@ -42,9 +42,11 @@ launcher/
   src/android.rs   Android: the home, files the player picks (content:// links), starting the game's activity
   src/ios.rs       iOS: runs the page's calls from the game's app (shin/src/ios.rs) without Tauri;
                    ios_tauri.rs stands in for the few pieces of Tauri the commands use
-  ui/              index.html, style.css (design variables at the top), app.js, music.js (the music player),
-                   ios-bridge.js (iOS: stands in for window.__TAURI__), THIRD-PARTY-NOTICES.txt (generated)
+  ui/              index.html, style.css (design variables at the top), i18n.js (the texts, English and Chinese),
+                   app.js, music.js (the music player), ios-bridge.js (iOS: stands in for window.__TAURI__),
+                   THIRD-PARTY-NOTICES.txt (generated)
   ui/fonts/        Cinzel, Cormorant Garamond and Shippori Mincho B1 (SIL OFL; licence files next to them)
+  tests/           ui_texts.rs: the page's and scripts' texts against i18n.js
   capabilities/    what the window may call: dialogs, opening links, the updater, exit
   scripts/         release.ps1 (builds and signs a Windows release), make-latest-json.ps1 (the updater's
                    latest.json), notices.ps1 (regenerates ui/THIRD-PARTY-NOTICES.txt)
@@ -93,8 +95,9 @@ starting the launcher, then open `http://127.0.0.1:9333` in Chrome or Edge.
 cargo test -p open-catbox-launcher
 ```
 
-The unit tests cover the formats with synthetic data. Tests use `OPEN_CATBOX_APPDATA` in place of `%APPDATA%`, so
-they never touch the real one.
+The unit tests cover the formats with synthetic data, and `tests/ui_texts.rs` checks that every text of the page has
+its English and Chinese ([how the texts work](../research/docs/launcher.md#the-launchers-own-language)). Tests use
+`OPEN_CATBOX_APPDATA` in place of `%APPDATA%`, so they never touch the real one.
 
 The ignored `real_dump` test in `src/setup.rs` runs the whole setup on a real dump, which is never committed. Set
 `NX_BASE` (an NSP; or `NX_XCI` for an XCI, or `NX_NUP` for a `.nup` without `NX_UPDATE`), `NX_UPDATE`, `NX_KEYS`,

@@ -119,6 +119,7 @@ section are under `shin/src/`, and in the launcher section under `launcher/src/`
 | iOS: the page without Tauri, its bridge and the AltStore sources (`ios.rs`, `ios_tauri.rs`, `ui/ios-bridge.js`, `.github/workflows/ios.yml`, v1.0.0) | ios-port.md; launcher.md (iOS); launcher/README.md; module docs | – | documented |
 | RecompLauncher: its home, the `--prepare` and `--play` command lines, `recomplauncher.json`, the portable release downloads (`recomp.rs`, v1.1.0; Android v1.2.1) | launcher.md (RecompLauncher); launcher/README.md; module doc | – | documented |
 | UI (`ui/`) and design, and the website's (`site/`) | launcher.md (Design) | documented | documented |
+| The launcher's own language (`ui/i18n.js`, `ui_language`, `tests/ui_texts.rs`) | launcher.md (The launcher's own language); launcher/README.md | – | documented |
 
 ## Research tooling
 
