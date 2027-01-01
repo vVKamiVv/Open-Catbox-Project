@@ -154,7 +154,7 @@ impl MovieBox {
         let completion = TextBlock::new(
             pre_render,
             &assets.system_font,
-            &format!("Unlocked:{rate}％"),
+            &crate::asset::executable::gallery_completion(&rate),
             layout,
             OUTLINE,
         );

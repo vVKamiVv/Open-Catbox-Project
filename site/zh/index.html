@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Catbox Project · 简体中文</title>
+  <meta name="description" content="在 PC、Android 和 iOS 上原生游玩《海猫鸣泣之时咲 ～猫箱与梦想的交响曲～》，需自备 Switch 正版游戏本体。">
+  <meta property="og:title" content="Open Catbox Project">
+  <meta property="og:description" content="在 PC、Android 和 iOS 上原生游玩《海猫鸣泣之时咲 ～猫箱与梦想的交响曲～》，需自备 Switch 正版游戏本体。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/zh/">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/">
+  <link rel="icon" href="../favicon.png?v=1.2.0" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="preload" href="../fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12); .dawn is the opening, not shown when coming from another page
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("motion", ...(location.hash ? [] : ["dawn"]));
+      addEventListener("pagereveal", (e) => { if (e.viewTransition) document.documentElement.classList.remove("dawn"); });
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
+      <nav class="nav" aria-label="站点导航">
+        <a href="./" aria-current="page">首页</a>
+        <a href="downloads.html">下载</a>
+        <a href="modding.html">Mod 指南</a>
+        <a href="credits.html">致谢</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="切换语言" title="切换语言">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="../" hreflang="en" lang="en">English</a>
+            <a href="./" hreflang="zh-CN" lang="zh-CN" aria-current="page">简体中文</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-board board">
+      <div class="hero-grid">
+        <p class="vertical" lang="ja" aria-hidden="true">うみねこのなく頃に咲</p>
+        <div class="hero">
+          <p class="kicker">海猫鸣泣之时咲 · 猫箱与梦想的交响曲</p>
+          <h1 class="headline">魔女的棋局，在你自己的屏幕上展开。</h1>
+          <div class="gold-rule" aria-hidden="true"></div>
+          <p class="lead">Open Catbox 让你在 PC、Android 和 iOS 上原生游玩 Switch 版《海猫鸣泣之时咲》，支持英语、日语与简体中文。</p>
+          <div class="actions">
+            <a class="btn play" id="download" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">下载 Windows 版</a>
+            <a class="btn" href="downloads.html">其他平台</a>
+          </div>
+          <p class="release" id="release">支持 Windows、macOS、Linux、Android 与 iOS · 免费开源 ·
+            <a href="changelog.html">查看更新</a></p>
+          <p class="own"><strong>你需要拥有自己的 Switch 正版游戏本体。</strong> 本项目不包含任何游戏数据。
+            <a href="#start">了解运作方式</a></p>
+        </div>
+
+        <div class="hero-shot">
+          <a class="gframe" href="../screenshots/ep3-beatrice-red-truth.webp" data-caption="EP3 · 贝阿朵莉切说出红字真实">
+            <img src="../screenshots/ep3-beatrice-red-truth.webp" width="1280" height="720" alt="EP3 中贝阿朵莉切说出红字真实的画面">
+          </a>
+          <div class="speech">
+            <p class="speaker">OpenCatbox</p>
+            <div class="window"><p>六组画面与 Switch 原版逐像素比对。在两百万像素中，误差最大的一幅也仅相差 5 个像素。
+              <span class="cursor" aria-hidden="true">▼</span></p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap features">
+      <div class="feature">
+        <a class="gframe" href="../screenshots/ep1-the-family.webp" data-caption="EP1 · 藏臼、绘羽与夏妃">
+          <img src="../screenshots/ep1-the-family.webp" width="1280" height="720" loading="lazy" decoding="async" alt="EP1 中的藏臼、绘羽与夏妃">
+        </a>
+        <div>
+          <p class="numeral" aria-hidden="true">I</p>
+          <h2>忠实还原原版</h2>
+          <p>三个剧情特效场景与三个菜单界面，在原版 1920×1080 分辨率下与 Switch 版画面叠放比对，仅有 8 个像素存在明显色差，且全部位于字形边缘。
+            <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/research/docs/alignment-plan.md#accuracy">查看测量方式</a>。</p>
+          <div class="truth red-truth">
+            <p>红字真实</p>
+            <ul>
+              <li>原版使用的每一条脚本指令、演出特效与画面转场均已支持。</li>
+              <li>时序与菜单逻辑均源自原版游戏自身代码。</li>
+              <li>无需任何模拟器。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <p class="numeral" aria-hidden="true">II</p>
+          <h2>超越 Switch 原版的增强特性</h2>
+          <p>支持任意窗口尺寸；120、144 与 240 Hz 显示器均以正确速度流畅运行，并提供垂直同步与超采样。</p>
+          <ul class="extras">
+            <li>键盘、鼠标与手柄按键全部可自定义，支持 Xbox、PlayStation 与 Switch 按键图标。</li>
+            <li>支持快速存档与快速读档，按 F12 即可随时截图。</li>
+            <li>可直接从鉴赏模式保存图片、音乐、影片与角色立绘。</li>
+          </ul>
+        </div>
+        <a class="gframe" href="../screenshots/config-advanced.webp" data-caption="Config · Advanced：移植版新增的高级设置">
+          <img src="../screenshots/config-advanced.webp" width="1280" height="720" loading="lazy" decoding="async" alt="游戏 Config 菜单中的 Advanced 高级标签页：窗口模式、窗口大小、垂直同步、帧率上限、超采样与按键图标设置">
+        </a>
+      </div>
+
+      <div class="feature" id="touch">
+        <figure class="hand">
+          <div class="hand-room">
+            <div class="gframe">
+              <div class="hand-screen">
+                <img src="../screenshots/ep1-battler-and-jessica.webp" width="1280" height="720" loading="lazy" decoding="async" alt="EP1 中的战人与朱志香，画面外侧留白处排列着触屏快捷按钮">
+                <span class="pad" aria-hidden="true">快速存档</span>
+                <span class="pad" aria-hidden="true">快速读档</span>
+                <span class="pad" aria-hidden="true">截图</span>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <fieldset class="shapes">
+              <legend>预览设备比例</legend>
+              <label><input type="radio" name="shape" value="phone" checked><span>手机</span></label>
+              <label><input type="radio" name="shape" value="tablet"><span>平板</span></label>
+            </fieldset>
+            <p class="on-phone">“快速存档”、“快速读档”与“截图”按钮位于画面一侧，不遮挡剧情画面。此处按游戏内实际尺寸比例绘制。</p>
+            <p class="on-tablet">在更接近正方形的屏幕上，按钮会自动移至画面下方。<span class="blue-word">尚未在真实平板设备上实测。</span></p>
+          </figcaption>
+        </figure>
+        <div>
+          <p class="numeral" aria-hidden="true">III</p>
+          <h2>为触屏量身打造</h2>
+          <p>在 Android 与 iOS 上，按钮巧妙安放在画面周围的留白区域。菜单中也同样提供保存、返回等快捷按钮，阅读剧情时支持与 Switch 一致的滑动手势。</p>
+          <ul class="gestures">
+            <li data-stroke="right"><strong>向右滑动</strong> <span>打开系统菜单</span></li>
+            <li data-stroke="left"><strong>向左滑动</strong> <span>呼出自动、快进、历史记录与章节按钮</span></li>
+            <li data-stroke="down"><strong>向下滑动</strong> <span>隐藏对话框</span></li>
+            <li data-stroke="hold"><strong>长按屏幕</strong> <span>跳过当前演出</span></li>
+            <li data-stroke="pinch"><strong>双指捏合</strong> <span>在鉴赏模式中缩放画面</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <p class="numeral" aria-hidden="true">IV</p>
+          <h2>其余一切，交给启动器</h2>
+          <div class="speech">
+            <p class="speaker">启动器</p>
+            <div class="window">
+              <p>“我会从你的游戏导出文件配置好一切、安顿好语言补丁，并自动保持更新。剩下的就放心交给我吧。” <span class="cursor" aria-hidden="true">▼</span></p>
+              <div class="chips-row">
+                <span>存档备份</span>
+                <span>跨设备代码传档</span>
+                <span>原声音乐播放器</span>
+                <a href="modding.html">Mod 支持</a>
+                <a href="https://recomplauncher.com/game/open-catbox-project">RecompLauncher 成就</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <a class="gframe" href="../screenshots/launcher-play.webp" data-caption="启动器 · 开始页面：语言选择、存档进度与开始游戏按钮">
+          <img src="../screenshots/launcher-play.webp" width="1280" height="720" loading="lazy" decoding="async" alt="启动器开始页面：语言列表、当前存档与金色开始游戏按钮">
+        </a>
+      </div>
+    </section>
+
+    <section class="epitaph board" id="start">
+      <div>
+        <p class="kicker">上手指南</p>
+        <h2 class="display">碑文</h2>
+        <p class="riddle">四晚即可解开。这里没有十吨黄金，但整座猫箱的游戏都将属于你。</p>
+        <div class="epitaph-grid">
+          <div class="gframe">
+            <ol class="twilights">
+              <li><b>I</b><span><em>第一晚，</em><a href="downloads.html">下载</a>并打开对应你系统的启动器。</span></li>
+              <li><b>II</b><span><em>第二晚，</em>选择你的 Switch 游戏导出文件；若是 NSP 或 XCI，一并选择你的 <code>prod.keys</code>。</span></li>
+              <li><b>III</b><span><em>第三晚，</em>选择游玩语言：Catbox English、Catbox X（至 EP7）、简体中文（使用你自己获取的<a href="https://snsteam.club/saku/">日不落汉化组（SNSTeam）</a>补丁本地安装）或日语原版。上述同人翻译均为 Switch 版制作，并非为 Open Catbox 制作，各翻译/汉化团队均未参与本项目，请勿就 Open Catbox 的问题联系他们。</span></li>
+              <li><b>IV</b><span><em>第四晚，</em>点击<strong>开始游戏</strong>，茶会就此开幕。</span></li>
+            </ol>
+          </div>
+          <div class="needs cut">
+            <div class="needs-head">
+              <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8z"/><path class="flaps" d="M8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/><path class="tape" d="M27 20v10h10V20"/></svg>
+              <div><h3>你需要准备</h3><p class="box-line">寄出的是一只空猫箱，游戏本体由你自己带入。</p></div>
+            </div>
+            <ul>
+              <li>Windows 10 及以上、Linux、macOS 11+、Android 9+ 或 iOS 15+</li>
+              <li>从你自己的 Switch 导出的游戏文件（NSP、XCI 或 <code>.nup</code>）</li>
+              <li>你的主机密钥文件 <code>prod.keys</code>（<code>.nup</code> 无需此文件）</li>
+              <li>游玩日语原版时，如导出文件未合并更新，还需 1.0.3 更新补丁</li>
+              <li>游玩简体中文时，需自备<a href="https://snsteam.club/saku/">日不落汉化组（SNSTeam）</a>Switch 汉化补丁（<code>.zip</code>，桌面端也可使用解压后的文件夹）</li>
+            </ul>
+          </div>
+        </div>
+        <p class="note">英语翻译由启动器直接从原作者处下载，简体中文补丁需玩家本地安装自有副本（本项目绝不打包或托管补丁文件），各同人翻译均不属于本项目。剧情截图取自英文版（Open Catbox，1920×1080，Catbox English），导入简体中文补丁后游戏内即显示中文。</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="viewer" id="viewer" aria-label="截图预览">
+    <form method="dialog"><button class="btn viewer-close">关闭</button></form>
+    <img alt="">
+    <p class="viewer-caption"></p>
+  </dialog>
+
+  <footer>
+    <div class="wrap">
+      <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="credits.html">致谢</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami 主站</a></p>
+      <p>《海猫鸣泣之时》由 07th Expansion 创作，《咲》由 Entergram 发行。本项目与以上各方、shin 项目及各翻译/汉化团队均无隶属关系。</p>
+    </div>
+  </footer>
+
+  <script src="../effects.js"></script>
+  <script>
+    // screenshots open in a viewer on the page (without script, the link opens the image itself)
+    const viewer = document.getElementById("viewer");
+    if (viewer.showModal) {
+      document.querySelectorAll("a.gframe").forEach((link) => link.addEventListener("click", (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // a new tab or window
+        e.preventDefault();
+        viewer.querySelector("img").src = link.href;
+        viewer.querySelector("img").alt = link.querySelector("img").alt;
+        viewer.querySelector(".viewer-caption").textContent = link.dataset.caption;
+        viewer.showModal();
+      }));
+      // a click on the picture or around it closes it, as Escape and the button do
+      viewer.addEventListener("click", (e) => { if (e.target === viewer || e.target.tagName === "IMG") viewer.close(); });
+    }
+    // the newest release from GitHub's API: the download for this visitor's system, if the release has it (the
+    // default Windows link and text stay if it cannot be reached; every package is on downloads.html)
+    const PACKAGES = [
+      { file: "OpenCatbox-Setup.exe", label: "Windows", os: "windows" },
+      { file: "OpenCatbox-macOS.dmg", label: "macOS", os: "mac" },
+      { file: "OpenCatbox-x86_64.AppImage", label: "Linux", os: "linux" },
+      { file: "OpenCatbox.apk", label: "Android", os: "android" },
+    ];
+    const ua = navigator.userAgent;
+    // Chromebooks run the Android app; an iPad's Safari says it is a Mac, and a Mac has no touch screen
+    const os = /Android|CrOS/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    const button = document.getElementById("download");
+    // an IPA is installed through AltStore, not downloaded: the downloads page explains how
+    if (os === "ios") {
+      button.href = "downloads.html#ios";
+      button.textContent = "下载 iPhone 与 iPad 版";
+    }
+    fetch("https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/releases/latest")
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((release) => {
+        // the version, linked to its changelog entry
+        const version = document.createElement("a");
+        version.href = `changelog.html#${release.tag_name}`;
+        version.textContent = release.tag_name;
+        version.setAttribute("aria-label", `查看 ${release.tag_name} 更新内容`);
+        let size = "";
+        const has = (file) => release.assets.find((a) => a.name === file);
+        const available = PACKAGES.filter((p) => has(p.file));
+        const mine = available.find((p) => p.os === os) ?? available.find((p) => p.os === "windows");
+        if (mine && os !== "ios") {
+          const asset = has(mine.file);
+          button.href = asset.browser_download_url;
+          button.textContent = `下载 ${mine.label} 版`;
+          size = ` · ${Math.round(asset.size / 1048576)} MB`;
+        }
+        document.getElementById("release").replaceChildren(version, `${size} · 免费开源`);
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

@@ -1540,7 +1540,8 @@ applied over it (§3). Without one, those texts (the culprit game's testimonies 
 empty. A `main` that is there but fails to load is treated the same way, with a warning in the log. It fails, for
 example, when its header asks for a segment or a whole image over 256 MiB (the game's is about 30 MiB), or when a
 compressed segment unpacks to more bytes than its header states. The
-port's own texts (the Advanced tab, §18) follow them: Japanese when the executable's texts are Japanese, else English
+port's own texts (the Advanced tab and Controls, §18) follow the executable's reset question. ASCII selects English.
+Han characters without kana select Simplified Chinese (`zh::chinese`). Other non-ASCII texts select Japanese
 (`config_menu::japanese`).
 
 ## 21. Port-only: the developer tools (**not in the original**)

@@ -192,6 +192,11 @@ fn run(cmd: &str, a: &Value) -> Result<Reply, String> {
             arg(a, "title_keys")?,
         ))?),
         "install_language" => json(now(install_language(app, arg(a, "id")?))?),
+        "install_language_from" => json(now(install_language_from(
+            app,
+            arg(a, "id")?,
+            arg(a, "from")?,
+        ))?),
         "check_updates" => json(now(check_updates())),
         "version_history" => json(now(version_history(arg(a, "online")?))),
         "launch" => json(launch(arg(a, "lang")?)?),

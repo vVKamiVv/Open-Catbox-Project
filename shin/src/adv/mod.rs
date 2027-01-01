@@ -1095,6 +1095,7 @@ impl Adv {
                     30.0,
                 ))
             };
+            let label = |text| label(crate::zh::or_english(text));
             self.quick_labels = Some([label("Quick save"), label("Quick load"), label("Screenshot")]);
         }
         self.update_show_chars(context);
@@ -1429,7 +1430,11 @@ pub(crate) fn build_log(scenario: &Scenario, global: SaveData, entry: GameDataEn
                 // shortcut: the original names the minigame and its result; the port labels every one a quiz
                 log.entries.push(LogEntry {
                     kind: LogKind::Quiz,
-                    text: "@r《クイズ》".to_string(),
+                    // The original appends the result on the next line. We omit that line.
+                    text: EngineText(0x710015e423, "@r《クイズ》")
+                        .get()
+                        .trim_end_matches("@r")
+                        .to_owned(),
                     save_position: vm_state.save.counter,
                     // "クイズ" (`0x710015dd7a`)
                     label: crate::asset::executable::text_at(0x710015dd7a)

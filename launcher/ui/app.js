@@ -1,4 +1,4 @@
-// Launcher UI. Talks to the Rust side through Tauri commands (see src/main.rs).
+// Launcher UI. Talks to the Rust side through Tauri commands (see src/main.rs). Its texts are in i18n.js.
 "use strict";
 
 const { invoke } = window.__TAURI__.core;
@@ -28,23 +28,27 @@ async function pickFile(options, write = false) {
   return picked ? invoke("picked_path", { picked, write }) : null;
 }
 
+// name, about, credits and the variants of ja and zh are keys of i18n.js; t() gives the English ones' names as they are
 const LANGS = [
   {
-    id: "en", name: "English", variant: "Catbox English",
+    id: "en", name: "lang.english", variant: "Catbox English",
     repo: "https://github.com/andOlga/umineko-catbox-english",
-    about: "The full English translation.",
-    credits: "By &Olga and contributors.",
+    about: "lang.enAbout", credits: "lang.enCredits",
   },
   {
-    id: "enx", name: "English", variant: "Catbox X",
+    id: "enx", name: "lang.english", variant: "Catbox X",
     repo: "https://github.com/Foxdear/umineko-catbox-X-english",
-    about: "Catbox English with fixes, up to Episode 7.",
-    credits: "By Foxdear, based on Catbox English.",
+    about: "lang.enxAbout", credits: "lang.enxCredits",
   },
   {
-    id: "ja", name: "Japanese", variant: "Original",
-    about: "The original text. Needs the 1.0.3 update.",
-    credits: "By Ryukishi07 / 07th Expansion and Entergram.",
+    id: "ja", name: "lang.japanese", variant: "lang.original",
+    about: "lang.jaAbout", credits: "lang.jaCredits",
+  },
+  {
+    // not downloaded: installed from the player's own copy of the patch (langs::LOCAL)
+    id: "zh", name: "lang.chinese", variant: "lang.zhVariant", local: true,
+    website: "https://snsteam.club/saku/",
+    about: ANDROID ? "lang.zhAboutPhone" : "lang.zhAbout", credits: "lang.zhCredits",
   },
 ];
 
@@ -61,13 +65,15 @@ const downloads = {}; // id -> fraction while downloading
 const latest = {}; // id -> latest release tag, after "check for updates"
 const errors = {}; // id -> last download error
 
-function say(el, text, kind = "") {
-  el.textContent = text;
+/** Shows a message: a text of i18n.js by its key (with its `vars`), or what the Rust side said */
+function say(el, text, kind = "", vars = {}) {
+  setText(el, () => (text in TEXTS ? t(text, vars) : said(text, kind)));
   el.className = `message ${kind}`;
 }
 
 async function refresh() {
   state = await invoke("get_state");
+  followSettings();
   render();
   if (state.data_ready) loadProfiles();
   loadTitle();
@@ -97,7 +103,7 @@ function render() {
   $("#open-uninstall").hidden = !program.installed;
   // started by RecompLauncher, which installs every update itself
   $("#check-app-update").hidden = $("#history-check-update").hidden = $("#side-check-update").hidden = program.managed;
-  if (program.managed) say($("#app-update-msg"), "RecompLauncher keeps Open Catbox up to date.");
+  if (program.managed) say($("#app-update-msg"), "update.managed");
   // and keeps the game data in its own folder
   $("#move-data").hidden = $("#existing-use").hidden = program.managed;
   $("#setup-data").textContent = state.data_dir;
@@ -118,14 +124,23 @@ function renderPicker() {
     const installed = state.languages[lang.id] != null;
     const row = document.createElement("label");
     row.className = `lang-option${installed ? "" : " unavailable"}${lang.id === selected ? " checked" : ""}`;
-    row.innerHTML = `<input type="radio" name="lang"><span class="lang-name"></span>`;
+    row.innerHTML = `<input type="radio" name="lang"><span class="lang-name"><small></small></span>`;
     const input = $("input", row);
     input.value = lang.id;
     input.disabled = !installed;
     input.checked = lang.id === selected;
-    $(".lang-name", row).innerHTML = `${lang.name} <small></small>`;
-    $(".lang-name small", row).textContent = lang.variant;
-    if (!installed) row.append(installButton(lang, "small"));
+    $(".lang-name", row).prepend(`${t(lang.name)} `);
+    $(".lang-name small", row).textContent = t(lang.variant);
+    if (!installed && lang.local) {
+      const btn = document.createElement("button");
+      btn.className = "btn small primary";
+      btn.textContent = t("lang.setUp");
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        $('.nav button[data-view="languages"]').click();
+      });
+      row.append(btn);
+    } else if (!installed) row.append(installButton(lang, "small"));
     input.addEventListener("change", () => {
       state.settings.language = lang.id;
       invoke("save_settings", { settings: state.settings });
@@ -137,18 +152,20 @@ function renderPicker() {
   $("#play").disabled = !selected;
 }
 
-function installButton(lang, size = "") {
+function installButton(lang, size = "", folder = false) {
   const btn = document.createElement("button");
   btn.className = `btn ${size}`;
+  if (lang.local) return localInstallButton(btn, lang, folder);
   if (lang.id === "ja") {
-    btn.textContent = state.languages.ja ? "Set up again" : "Set up";
-    btn.title = "Japanese needs the 1.0.3 update from your dump";
+    btn.textContent = t(state.languages.ja ? "lang.setUpAgain" : "lang.setUp");
+    btn.title = t("lang.jaNeeds");
     btn.addEventListener("click", (e) => { e.preventDefault(); showSetup = true; render(); });
     return btn;
   }
   const busy = lang.id in downloads;
   const installed = state.languages[lang.id];
-  btn.textContent = busy ? "Downloading…" : !installed ? "Download" : latest[lang.id] && latest[lang.id] !== installed ? "Update" : "Reinstall";
+  btn.textContent = t(busy ? "lang.downloading" : !installed ? "lang.download"
+    : latest[lang.id] && latest[lang.id] !== installed ? "lang.update" : "lang.reinstall");
   btn.disabled = busy;
   btn.dataset.dl = lang.id;
   if (!installed) btn.classList.add("primary");
@@ -156,12 +173,37 @@ function installButton(lang, size = "") {
   return btn;
 }
 
-async function install(lang) {
+/** A translation installed from the player's own copy: its .zip, or (on a computer) a folder with it unpacked */
+function localInstallButton(btn, lang, folder) {
+  const busy = lang.id in downloads;
+  const installed = state.languages[lang.id];
+  btn.textContent = t(busy ? "lang.installing" : folder ? "lang.fromFolder"
+    : installed ? "lang.reinstallZip" : "lang.installZip");
+  btn.disabled = busy;
+  if (folder) btn.classList.add("pc-only");
+  else btn.dataset.dl = lang.id;
+  if (!installed && !folder) btn.classList.add("primary");
+  btn.addEventListener("click", async (e) => {
+    e.preventDefault();
+    try {
+      const from = folder
+        ? await dialog.open({ directory: true, title: t("lang.pickFolder") })
+        : await pickFile({ title: t("lang.pickZip"), filters: [{ name: t("files.zip"), extensions: ["zip"] }] });
+      if (from) await install(lang, from);
+    } catch (err) {
+      errors[lang.id] = String(err);
+      renderCards();
+    }
+  });
+  return btn;
+}
+
+async function install(lang, from = null) {
   downloads[lang.id] = 0;
   delete errors[lang.id];
   render();
   try {
-    await invoke("install_language", { id: lang.id });
+    await (from ? invoke("install_language_from", { id: lang.id, from }) : invoke("install_language", { id: lang.id }));
   } catch (e) {
     errors[lang.id] = String(e);
   } finally {
@@ -175,12 +217,13 @@ $("#play").addEventListener("click", async () => {
   const msg = $("#play-msg");
   // a save played with other story mods may open its bookmarks in the wrong place
   const warning = await invoke("story_check", { lang }).catch(() => null);
-  if (warning && !(await dialog.ask(warning,
-    { title: "Story mods changed", kind: "warning", okLabel: "Play anyway", cancelLabel: "Cancel" }))) return;
+  if (warning && !(await dialog.ask(said(warning), {
+    title: t("play.modsChanged"), kind: "warning", okLabel: t("play.anyway"), cancelLabel: t("common.cancel"),
+  }))) return;
   try {
     $("#play").disabled = true;
     await invoke("launch", { lang });
-    say(msg, "The game is starting…", "ok");
+    say(msg, "play.starting", "ok");
     musicPlayer.gameStarted();
     setTimeout(() => say(msg, ""), 5000);
   } catch (e) {
@@ -198,25 +241,31 @@ function renderCards() {
   for (const lang of LANGS) {
     const card = document.createElement("article");
     card.className = "card";
-    card.innerHTML = `<h4></h4><p class="about"></p><p class="credits"></p><div class="card-side"><div class="status"></div></div>`;
-    $("h4", card).innerHTML = `${lang.variant} <small></small>`;
-    $("h4 small", card).textContent = lang.name;
-    $(".about", card).textContent = lang.about;
-    $(".credits", card).textContent = lang.credits + " ";
-    if (lang.repo) {
+    card.innerHTML = `<h4><small></small></h4><p class="about"></p><p class="credits"></p>
+      <div class="card-side"><div class="status"></div></div>`;
+    $("h4", card).prepend(`${t(lang.variant)} `);
+    $("h4 small", card).textContent = t(lang.name);
+    $(".about", card).textContent = t(lang.about);
+    $(".credits", card).textContent = t(lang.credits) + " ";
+    if (lang.repo || lang.website) {
       const a = document.createElement("a");
-      a.href = lang.repo;
-      a.textContent = "Repository";
+      a.href = lang.repo ?? lang.website;
+      a.textContent = t(lang.repo ? "lang.repository" : "lang.website");
       $(".credits", card).append(a);
     }
     const installed = state.languages[lang.id];
     const status = $(".status", card);
-    status.textContent = errors[lang.id] ?? (installed ? `Installed ${installed}` : "Not installed");
+    status.textContent = errors[lang.id] ? said(errors[lang.id], "error")
+      : installed ? t("lang.installed", { version: installed }) : t("lang.notInstalled");
     status.classList.toggle("installed", !!installed && !errors[lang.id]);
-    if (latest[lang.id] && installed && latest[lang.id] !== installed) status.textContent += ` · ${latest[lang.id]} available`;
-    else if (latest[lang.id] && installed) status.textContent += " · up to date";
+    const newest = latest[lang.id];
+    if (newest && installed) {
+      const news = newest === installed ? t("lang.upToDate") : t("lang.available", { version: newest });
+      status.textContent += ` · ${news}`;
+    }
     const side = $(".card-side", card);
     side.append(installButton(lang, "small"));
+    if (lang.local) side.append(installButton(lang, "small", true));
     if (lang.id in downloads) {
       const bar = document.createElement("div");
       bar.className = "bar";
@@ -230,14 +279,14 @@ function renderCards() {
 
 $("#check-updates").addEventListener("click", async (e) => {
   e.target.disabled = true;
-  e.target.textContent = "Checking…";
+  setText(e.target, () => t("common.checking"));
   const results = await invoke("check_updates");
   results.forEach((r, i) => {
     const id = LANGS[i].id;
     if (r.Ok) { latest[id] = r.Ok.tag; delete errors[id]; } else errors[id] = r.Err;
   });
   e.target.disabled = false;
-  e.target.textContent = "Check for updates";
+  setText(e.target, () => t("common.checkUpdates"));
   renderCards();
   renderPicker();
 });
@@ -285,9 +334,7 @@ async function loadTitle() {
 function renderTitlePicks() {
   const picks = $("#title-picks");
   const lang = state.data_ready ? selectedLanguage() : null;
-  $("#title-note").textContent = titleReached === null
-    ? "Set up the game to choose the picture behind the launcher."
-    : "The picture behind the launcher. More appear as your save goes further in the story.";
+  $("#title-note").textContent = t(titleReached === null ? "settings.titleNoteEmpty" : "settings.titleNote");
   if (titleReached === null) return picks.replaceChildren();
   const picked = state.settings.title_picture;
   const choose = (row) => {
@@ -296,12 +343,12 @@ function renderTitlePicks() {
   };
   const auto = document.createElement("button");
   auto.className = `title-pick auto${picked == null || picked > titleReached ? " chosen" : ""}`;
-  auto.textContent = "Follow my save";
+  auto.textContent = t("settings.followSave");
   auto.addEventListener("click", () => choose(null));
   const rows = Array.from({ length: titleReached + 1 }, (_, row) => {
     const btn = document.createElement("button");
     btn.className = `title-pick${picked === row ? " chosen" : ""}`;
-    btn.setAttribute("aria-label", `Title picture ${row + 1}`);
+    btn.setAttribute("aria-label", t("settings.titlePictureN", { n: row + 1 }));
     const img = document.createElement("img");
     img.alt = "";
     titleUrl(lang, row, 320).then((url) => (img.src = url), () => btn.remove());
@@ -321,6 +368,8 @@ function renderSettings() {
   $("#fullscreen").checked = state.settings.fullscreen;
   $("#debug-logging").checked = state.settings.debug_logging;
   $("#android-graphics").value = state.graphics || "auto";
+  const language = state.settings.ui_language;
+  for (const select of $$(".ui-language")) select.value = UI_LANGUAGES.includes(language) ? language : "auto";
 }
 
 async function saveSettings() {
@@ -339,14 +388,43 @@ $("#android-graphics").addEventListener("change", async (e) => {
   }
 });
 
+// the launcher's own language, in Settings and on the setup screen: everything is drawn again in it at once
+for (const select of $$(".ui-language")) {
+  select.addEventListener("change", async () => {
+    state.settings.ui_language = select.value === "auto" ? null : select.value;
+    if (setLanguage(state.settings.ui_language)) redraw();
+    renderSettings();
+    try {
+      await invoke("save_settings", { settings: state.settings });
+    } catch (e) {
+      say($(select.closest("#setup") ? "#setup-msg" : "#settings-msg"), String(e), "error");
+    }
+  });
+}
+
+/** Puts the launcher in the settings' language before the rest is drawn; the music player may already be */
+function followSettings() {
+  if (setLanguage(state.settings.ui_language)) musicPlayer.redraw();
+}
+
+/** Draws what the scripts made again, in the language just set; setLanguage did the rest */
+function redraw() {
+  render();
+  renderTitlePicks();
+  if (state.data_ready) loadProfiles();
+  for (const view of openedViews) VIEWS[view]?.();
+  if (shownHistory) renderHistory(shownHistory);
+  musicPlayer.redraw();
+}
+
 $("#move-data").addEventListener("click", async () => {
-  const target = await dialog.open({ directory: true, title: "Choose an empty folder for the game data" });
+  const target = await dialog.open({ directory: true, title: t("settings.movePick") });
   if (!target) return;
   const msg = $("#settings-msg");
-  say(msg, "Moving the game data…");
+  say(msg, "settings.moving");
   try {
     await invoke("move_data_dir", { target });
-    say(msg, "Moved.", "ok");
+    say(msg, "settings.moved", "ok");
   } catch (e) {
     say(msg, String(e), "error");
   }
@@ -360,18 +438,18 @@ $("#rerun-setup").addEventListener("click", () => { showSetup = true; render(); 
 function played(seconds) {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  return h ? `${h} h ${m} min` : `${m} min`;
+  return h ? t("time.hours", { h, m }) : t("time.minutes", { m });
 }
 
 // "12 saves · 34 h 5 min played · last saved 2026-11-07 22:41"
 function describe(summary) {
-  if (!summary) return "Cannot be read.";
+  if (!summary) return t("saves.unreadable");
   const count = summary.slots.filter((s) => s.number != null).length;
   const last = summary.slots.map((s) => s.date).sort().pop();
   return [
-    count === 1 ? "1 save" : `${count} saves`,
-    `${played(summary.play_seconds)} played`,
-    last && `last saved ${last}`,
+    t(count === 1 ? "saves.countOne" : "saves.countMany", { count }),
+    t("saves.played", { time: played(summary.play_seconds) }),
+    last && t("saves.lastSaved", { date: last }),
   ].filter(Boolean).join(" · ");
 }
 
@@ -379,19 +457,21 @@ let savesFolder = null;
 let profiles = [];
 const NEW_SAVE = "\u0000new"; // the "New save…" entry; no save can have this name
 const profile = () => state.settings.save_profile ?? null;
-const profileName = (name) => name ?? "Main save";
+const profileName = (name) => name ?? t("saves.main");
 
 // both pickers (Play and Saves): every save with its play time, then "New save…"
 async function loadProfiles() {
   profiles = await invoke("save_profiles");
   if (profile() !== null && !profiles.some((p) => p.name === profile())) state.settings.save_profile = null;
   for (const select of $$(".profile-select")) {
+    // a new save still being named stays picked, as its form stays open
+    const naming = select.value === NEW_SAVE && !$(`#${select.dataset.newForm}`).hidden;
     select.replaceChildren(
-      ...profiles.map((p) => new Option(
-        `${profileName(p.name)} · ${p.summary ? played(p.summary.play_seconds) : "not started"}`, p.name ?? "")),
-      new Option("New save…", NEW_SAVE),
+      ...profiles.map(({ name, summary }) => new Option(
+        `${profileName(name)} · ${summary ? played(summary.play_seconds) : t("saves.notStarted")}`, name ?? "")),
+      new Option(t("saves.newSave"), NEW_SAVE),
     );
-    select.value = profile() ?? "";
+    select.value = naming ? NEW_SAVE : profile() ?? "";
   }
   $("#profile-rename").hidden = $("#profile-delete").hidden = profile() === null;
   renderGreeting();
@@ -400,11 +480,13 @@ async function loadProfiles() {
 // Play's line about the picked save, said in the game's message window
 function renderGreeting() {
   const picked = profiles.find((p) => p.name === profile())?.summary;
-  const who = profile() === null ? "Your main save" : `"${profileName(profile())}"`;
   const last = picked?.slots.map((s) => s.date).sort().pop();
-  $("#play-greeting").textContent = picked
-    ? `${who} is ${played(picked.play_seconds)} in${last ? `, last saved ${last}` : ""}. Shall we continue?`
-    : `${who} has not been started yet. Shall we begin?`;
+  const name = profile();
+  setText($("#play-greeting"), () => t(!picked ? "play.new" : last ? "play.begunOn" : "play.begun", {
+    who: name === null ? t("play.mainSave") : t("play.namedSave", { name }),
+    time: picked && played(picked.play_seconds),
+    date: last?.replaceAll("-", "\u2011"), // kept on one line: Chinese breaks anywhere else
+  }));
 }
 
 async function pickProfile(name) {
@@ -438,13 +520,14 @@ for (const select of $$(".profile-select")) {
   const msg = select.id === "play-profile" ? $("#play-msg") : $("#saves-msg");
   select.addEventListener("change", () => {
     say(msg, "");
-    if (select.value === NEW_SAVE) openForm(form, `Save ${profiles.length + 1}`);
+    if (select.value === NEW_SAVE) openForm(form, t("saves.defaultName", { n: profiles.length + 1 }));
     else pickProfile(select.value || null);
   });
   nameForm(form, async (name) => {
     try {
       const made = await invoke("create_profile", { name });
-      say(msg, `"${made}" is ready. The game starts from the beginning with it.`, "ok");
+      form.hidden = true; // named: the lists, drawn again now, pick it
+      say(msg, "saves.created", "ok", { name: made });
       await pickProfile(made);
       return true;
     } catch (e) {
@@ -457,7 +540,7 @@ for (const select of $$(".profile-select")) {
 nameForm($("#rename-form"), async (to) => {
   try {
     await invoke("rename_profile", { name: profile(), to });
-    say($("#saves-msg"), "Renamed.", "ok");
+    say($("#saves-msg"), "saves.renamed", "ok");
     await refresh(); // launcher.json follows the new name
     loadSaves();
     return true;
@@ -469,12 +552,12 @@ nameForm($("#rename-form"), async (to) => {
 $("#profile-rename").addEventListener("click", () => openForm($("#rename-form"), profile()));
 $("#profile-delete").addEventListener("click", async () => {
   const name = profile();
-  const sure = await dialog.ask(`Delete the save "${name}" and its backups? This cannot be undone.`,
-    { title: "Delete save", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" });
+  const sure = await dialog.ask(t("saves.deleteSaveAsk", { name }),
+    { title: t("saves.deleteSave"), kind: "warning", okLabel: t("common.delete"), cancelLabel: t("common.cancel") });
   if (!sure) return;
   try {
     await invoke("delete_profile", { name });
-    say($("#saves-msg"), `"${name}" was deleted. The main save is picked now.`, "ok");
+    say($("#saves-msg"), "saves.deleteSaveDone", "ok", { name });
   } catch (e) {
     say($("#saves-msg"), String(e), "error");
   }
@@ -484,7 +567,8 @@ $("#profile-delete").addEventListener("click", async () => {
 
 // The scenario select's other tabs and the episodes' titles, as its pictures name them (the order is progress.rs's)
 const SIDE_TABS = [
-  ["Tea Party", 8, 8], ["????", 16, 8], ["Tsubasa", 24, 20], ["Hane", 44, 2], ["Saku", 46, 2],
+  ["progress.teaParty", 8, 8], ["????", 16, 8], ["progress.tsubasa", 24, 20], ["progress.hane", 44, 2],
+  ["progress.saku", 46, 2],
 ];
 const EPISODES = ["Legend", "Turn", "Banquet", "Alliance", "End", "Dawn", "Requiem", "Twilight"]
   .map((word) => `${word} of the golden witch`);
@@ -520,18 +604,18 @@ function heading(text) {
 
 // how much of the story the picked save has read, and its galleries; answers for a save no longer picked are dropped
 let progressAsked = 0;
-// the save and language on show, kept while the same one reloads (on each focus) so the page does not jump
+// the save and languages on show, kept while the same one reloads (on each focus) so the page does not jump
 let progressShown = null;
 async function loadProgress(exists) {
   const asked = ++progressAsked;
   const group = $("#progress-group");
   const lang = selectedLanguage();
-  const shown = JSON.stringify([profile(), lang]);
+  const shown = JSON.stringify([profile(), lang, uiLanguage]);
   group.hidden = !exists || !lang;
   if (group.hidden) return;
   if (shown !== progressShown) {
     progressShown = null;
-    $("#progress-note").textContent = "Reading the story…";
+    $("#progress-note").textContent = t("progress.reading");
     $("#progress-list").replaceChildren();
   }
   let progress;
@@ -540,7 +624,7 @@ async function loadProgress(exists) {
   } catch (e) {
     if (asked !== progressAsked) return;
     progressShown = null;
-    $("#progress-note").textContent = String(e);
+    $("#progress-note").textContent = said(e, "error");
     $("#progress-list").replaceChildren();
     return;
   }
@@ -554,25 +638,27 @@ async function loadProgress(exists) {
   // rounded down, so 100% means every line
   const percent = (got, of) => (of ? Math.floor((got * 100) / of) : 0);
   $("#progress-note").textContent =
-    `${percent(total(pieces, "read"), total(pieces, "lines"))}% of the story read.`;
+    t("progress.read", { percent: percent(total(pieces, "read"), total(pieces, "lines")) });
 
-  const rows = [heading("Episodes")];
+  const rows = [heading(t("progress.episodes"))];
   pieces.slice(0, 8).forEach((piece, i) => {
     const locked = piece.state === 0;
-    const value = locked ? "Locked" : `${percent(piece.read, piece.lines)}%${piece.state >= 3 ? " · finished" : ""}`;
-    rows.push(meter(`Episode ${i + 1}`, EPISODES[i], piece.read / piece.lines, value, locked));
+    const value = locked ? t("progress.locked")
+      : `${percent(piece.read, piece.lines)}%${piece.state >= 3 ? ` · ${t("progress.finished")}` : ""}`;
+    rows.push(meter(t("progress.episode", { n: i + 1 }), EPISODES[i], piece.read / piece.lines, value, locked));
   });
-  rows.push(heading("Other stories"));
+  rows.push(heading(t("progress.others")));
   for (const [name, first, count] of SIDE_TABS) {
     const list = pieces.slice(first, first + count);
     const open = list.some((piece) => piece.state >= 1);
     const finished = list.filter((piece) => piece.state >= 3).length;
-    const value = open ? `${finished} of ${count} finished` : "Locked";
-    rows.push(meter(name, null, total(list, "read") / total(list, "lines"), value, !open));
+    const value = open ? t("progress.finishedOf", { got: finished, count }) : t("progress.locked");
+    rows.push(meter(t(name), null, total(list, "read") / total(list, "lines"), value, !open));
   }
-  rows.push(heading("Galleries"));
-  for (const [name, count] of [["Pictures", progress.pictures], ["Music", progress.music], ["Movies", progress.movies]]) {
-    rows.push(meter(name, null, count.got / count.of, `${count.got} of ${count.of}`, false));
+  rows.push(heading(t("progress.galleries")));
+  for (const [name, { got, of }] of [["progress.pictures", progress.pictures], ["progress.music", progress.music],
+    ["progress.movies", progress.movies]]) {
+    rows.push(meter(t(name), null, got / of, t("progress.of", { got, count: of }), false));
   }
   $("#progress-list").replaceChildren(...rows);
   progressShown = shown;
@@ -585,12 +671,12 @@ async function loadSaves() {
   savesFolder = saves.folder;
   saveExists = saves.exists;
   loadProgress(saves.exists);
-  $("#save-summary").textContent = saves.exists ? describe(saves.current) : "No save yet. It appears once you play.";
+  $("#save-summary").textContent = saves.exists ? describe(saves.current) : t("saves.noSave");
   $("#save-export").disabled = $("#save-backup").disabled = !saves.exists;
   $("#save-slots").replaceChildren(...(saves.current?.slots ?? []).map((slot) => {
     const li = document.createElement("li");
     const b = document.createElement("b");
-    b.textContent = slot.number == null ? "Auto" : `Slot ${slot.number}`;
+    b.textContent = slot.number == null ? t("saves.auto") : t("saves.slot", { n: slot.number });
     li.append(b, slot.date);
     return li;
   }));
@@ -604,7 +690,7 @@ async function loadSaves() {
     if (backup.auto) {
       const tag = document.createElement("small");
       tag.className = "auto";
-      tag.textContent = " · automatic";
+      tag.textContent = ` · ${t("saves.automatic")}`;
       title.append(tag);
     }
     const text = document.createElement("p");
@@ -619,9 +705,9 @@ async function loadSaves() {
       return b;
     };
     side.append(
-      button("Restore", () => restoreBackup(backup)),
-      button("Export…", () => exportSave(backup.name)),
-      button("Delete", () => deleteBackup(backup)),
+      button(t("saves.restore"), () => restoreBackup(backup)),
+      button(t("saves.export"), () => exportSave(backup.name)),
+      button(t("common.delete"), () => deleteBackup(backup)),
     );
     card.append(title, side, text);
     return card;
@@ -629,7 +715,7 @@ async function loadSaves() {
   if (!saves.backups.length) {
     const none = document.createElement("p");
     none.className = "note";
-    none.textContent = "No backups yet.";
+    none.textContent = t("saves.noBackups");
     list.append(none);
   }
 }
@@ -648,28 +734,29 @@ async function savesAction(action, done) {
 }
 
 async function restoreBackup(backup) {
-  const sure = await dialog.ask(`Replace your save with the backup from ${backup.made}?\n\nYour current save is backed up first.`,
-    { title: "Restore backup", kind: "warning", okLabel: "Restore", cancelLabel: "Cancel" });
-  if (sure) savesAction(() => invoke("restore_save", { profile: profile(), name: backup.name }), "Backup restored.");
+  const sure = await dialog.ask(t("saves.restoreAsk", { date: backup.made }),
+    { title: t("saves.restoreTitle"), kind: "warning", okLabel: t("saves.restore"), cancelLabel: t("common.cancel") });
+  if (sure) savesAction(() => invoke("restore_save", { profile: profile(), name: backup.name }), "saves.restored");
 }
 
 async function deleteBackup(backup) {
-  const sure = await dialog.ask(`Delete the backup from ${backup.made}? This cannot be undone.`,
-    { title: "Delete backup", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" });
-  if (sure) savesAction(() => invoke("delete_backup", { profile: profile(), name: backup.name }), "Backup deleted.");
+  const sure = await dialog.ask(t("saves.deleteBackupAsk", { date: backup.made }),
+    { title: t("saves.deleteBackup"), kind: "warning", okLabel: t("common.delete"), cancelLabel: t("common.cancel") });
+  if (!sure) return;
+  savesAction(() => invoke("delete_backup", { profile: profile(), name: backup.name }), "saves.deleteBackupDone");
 }
 
 async function exportSave(name = null) {
-  const to = await pickFile({ title: "Export the save", defaultPath: "SAVEDATA" }, true);
-  if (to) savesAction(() => invoke("export_save", { profile: profile(), name, to }), "Exported.");
+  const to = await pickFile({ title: t("saves.exportTitle"), defaultPath: "SAVEDATA" }, true);
+  if (to) savesAction(() => invoke("export_save", { profile: profile(), name, to }), "saves.exported");
 }
 
 $("#save-backup").addEventListener("click", () => savesAction(() => invoke("back_up_save", { profile: profile() }),
-  (made) => (made ? "Backed up." : "Nothing changed since the last backup.")));
+  (made) => (made ? "saves.backedUp" : "saves.nothingNew")));
 $("#save-export").addEventListener("click", () => exportSave());
 $("#import-save").addEventListener("click", async () => {
-  const file = await pickFile({ title: "Choose a SAVEDATA file" });
-  if (file) savesAction(() => invoke("import_save", { profile: profile(), file }), "Save imported. The old one is in the backups.");
+  const file = await pickFile({ title: t("saves.importPick") });
+  if (file) savesAction(() => invoke("import_save", { profile: profile(), file }), "saves.imported");
 });
 $("#saves-open").addEventListener("click", () =>
   opener.revealItemInDir(savesFolder).catch((e) => say($("#saves-msg"), String(e), "error")));
@@ -701,8 +788,8 @@ async function loadMods() {
       title.append(version);
     }
     const about = document.createElement("p");
-    const files = `${mod.files} file${mod.files === 1 ? "" : "s"}`;
-    about.textContent = [mod.author && `By ${mod.author}`, files].filter(Boolean).join(" · ");
+    const files = t(mod.files === 1 ? "mods.fileOne" : "mods.fileMany", { count: mod.files });
+    about.textContent = [mod.author && t("mods.author", { name: mod.author }), files].filter(Boolean).join(" · ");
     const lines = [about];
     if (mod.description) {
       const text = document.createElement("p");
@@ -712,17 +799,16 @@ async function loadMods() {
     if (mod.story) {
       const names = mod.story.map((id) => {
         const lang = LANGS.find((l) => l.id === id);
-        return lang ? (lang.id === "ja" ? lang.name : lang.variant) : id;
+        return lang ? t(lang.id === "ja" ? lang.name : lang.variant) : id;
       });
       const story = document.createElement("p");
-      story.textContent = names.length ? `Changes the story · for ${names.join(", ")}` : "Changes the story";
+      story.textContent = names.length ? t("mods.storyFor", { names: names.join(", ") }) : t("mods.story");
       lines.push(story);
     }
     for (const warning of [
-      mod.covered_by.length && `Some of its files are replaced by ${mod.covered_by.join(", ")}, above it.`,
-      mod.story && !mod.story.length && !mod.problem
-        && "Its story changes were made for a script none of your languages has, so the game skips them.",
-      mod.problem,
+      mod.covered_by.length && t("mods.covered", { names: mod.covered_by.join(", ") }),
+      mod.story && !mod.story.length && !mod.problem && t("mods.storySkipped"),
+      mod.problem && said(mod.problem),
     ].filter(Boolean)) {
       const p = document.createElement("p");
       p.className = "warn";
@@ -737,7 +823,7 @@ async function loadMods() {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = mod.on;
-    box.setAttribute("aria-label", `Use ${mod.name}`);
+    box.setAttribute("aria-label", t("mods.use", { name: mod.name }));
     box.addEventListener("change", () => {
       mod.on = box.checked;
       modsAction(saveMods, "");
@@ -758,9 +844,9 @@ async function loadMods() {
     };
     side.append(
       toggle,
-      button("↑", "Move up", () => moveMod(i, -1), i === 0),
-      button("↓", "Move down", () => moveMod(i, 1), i === modList.length - 1),
-      button("Remove", `Remove ${mod.name}`, () => removeMod(mod)),
+      button("↑", t("mods.up"), () => moveMod(i, -1), i === 0),
+      button("↓", t("mods.down"), () => moveMod(i, 1), i === modList.length - 1),
+      button(t("mods.remove"), t("mods.removeName", { name: mod.name }), () => removeMod(mod)),
     );
     card.append(title, side, ...lines);
     return card;
@@ -768,7 +854,7 @@ async function loadMods() {
   if (!modList.length) {
     const none = document.createElement("p");
     none.className = "note";
-    none.textContent = ANDROID ? "No mods yet. Add one from a .zip." : "No mods yet. Add one from a folder or a .zip.";
+    none.textContent = t(ANDROID ? "mods.nonePhone" : "mods.none");
     list.append(none);
   }
 }
@@ -777,12 +863,12 @@ function saveMods() {
   return invoke("save_mods", { order: modList.map((m) => ({ id: m.id, on: m.on })) });
 }
 
-// runs `action`, says `done` (or done(result)) or the error, and shows the new list
-async function modsAction(action, done) {
+// runs `action`, says `done` (with the name of the mod it was about) or the error, and shows the new list
+async function modsAction(action, done, name) {
   const msg = $("#mods-msg");
   try {
     const result = await action();
-    say(msg, typeof done === "function" ? done(result) : done, "ok");
+    say(msg, done, "ok", { name: name ?? result });
   } catch (e) {
     say(msg, String(e), "error");
   }
@@ -795,21 +881,21 @@ function moveMod(i, by) {
 }
 
 async function removeMod(mod) {
-  const sure = await dialog.ask(`Remove the mod "${mod.name}"? Its files are deleted from the mods folder.`,
-    { title: "Remove mod", kind: "warning", okLabel: "Remove", cancelLabel: "Cancel" });
-  if (sure) modsAction(() => invoke("remove_mod", { id: mod.id }), `Removed ${mod.name}.`);
+  const sure = await dialog.ask(t("mods.removeAsk", { name: mod.name }),
+    { title: t("mods.removeTitle"), kind: "warning", okLabel: t("mods.remove"), cancelLabel: t("common.cancel") });
+  if (sure) modsAction(() => invoke("remove_mod", { id: mod.id }), "mods.removed", mod.name);
 }
 
 async function addMod(from) {
   if (!from) return;
-  say($("#mods-msg"), "Adding…");
-  return modsAction(() => invoke("add_mod", { from }), (id) => `Added ${id}.`);
+  say($("#mods-msg"), "mods.adding");
+  return modsAction(() => invoke("add_mod", { from }), "mods.added");
 }
 
 $("#mod-add-folder").addEventListener("click", async () =>
-  addMod(await dialog.open({ directory: true, title: "Choose the mod's folder" })));
+  addMod(await dialog.open({ directory: true, title: t("mods.pickFolder") })));
 $("#mod-add-zip").addEventListener("click", async () =>
-  addMod(await pickFile({ title: "Choose the mod's .zip", filters: [{ name: "Zip archive", extensions: ["zip"] }] })));
+  addMod(await pickFile({ title: t("mods.pickZip"), filters: [{ name: t("files.zip"), extensions: ["zip"] }] })));
 $("#mods-open").addEventListener("click", () =>
   invoke("mods_folder").then((dir) => opener.revealItemInDir(dir)).catch((e) => say($("#mods-msg"), String(e), "error")));
 
@@ -831,24 +917,24 @@ async function checkAppUpdate(manual, msg = $("#app-update-msg")) {
   // a focus before get_state answers would check before `managed` is known; the startup check follows it
   if (!state || state.program.managed) return;
   lastUpdateCheck = Date.now();
-  if (manual) say(msg, "Checking…");
+  if (manual) say(msg, "common.checking");
   try {
     // iOS: AltStore or SideStore update the app
     const update = IOS ? null : ANDROID ? await newerRelease() : await updater.check();
     if (!update) {
-      if (manual) say(msg, "You have the latest version.", "ok");
+      if (manual) say(msg, "update.latest", "ok");
       return;
     }
     pendingUpdate = update;
-    $("#update-title").textContent = `Open Catbox ${update.version}`;
+    setText($("#update-title"), () => `Open Catbox ${update.version}`);
     // one bullet per line: the notes come hard-wrapped from the changelog
     const notes = update.notes ?? (await invoke("release_notes", { body: update.body ?? "" }));
     $("#update-notes").textContent = notes.map((n) => `• ${plain(n)}`).join("\n");
     $("#update-banner").hidden = false;
     $("#update-now").hidden = false;
-    if (manual) say(msg, `Version ${update.version} is available.`, "ok");
+    if (manual) say(msg, "update.available", "ok", { version: update.version });
   } catch (e) {
-    if (manual) say(msg, `Could not check for updates.\n${e}`, "error");
+    if (manual) say(msg, "update.checkFailed", "error", { error: () => said(e) });
   }
 }
 
@@ -876,18 +962,18 @@ $("#update-now").addEventListener("click", async () => {
     // the browser may already install apps (it installed this one); the APK is signed alike, so data and saves stay
     // shortcut: in a release's first minutes, before its workflow attaches the APK, this is a 404 page; try again later
     opener.openUrl(`https://github.com/vVKamiVv/Open-Catbox-Project/releases/download/v${pendingUpdate.version}/OpenCatbox.apk`);
-    say(msg, "Open the APK when it has downloaded.", "ok");
+    say(msg, "update.apk", "ok");
     return;
   }
   const buttons = $$("#update-banner button");
   buttons.forEach((b) => (b.disabled = true));
   $("#update-progress").hidden = false;
-  say(msg, "Downloading…");
+  say(msg, "update.downloading");
   try {
     // downloads and checks the new version, starts it and closes this launcher; the new one opens by itself
     await invoke("install_update");
   } catch (e) {
-    say(msg, `The update failed: ${e}`, "error");
+    say(msg, "update.failed", "error", { error: () => said(e) });
     buttons.forEach((b) => (b.disabled = false));
   }
 });
@@ -895,7 +981,7 @@ $("#update-now").addEventListener("click", async () => {
 // --- Installing and uninstalling the launcher ---
 
 $("#install-browse").addEventListener("click", async () => {
-  const picked = await dialog.open({ directory: true, title: "Choose where to install Open Catbox" });
+  const picked = await dialog.open({ directory: true, title: t("install.pick") });
   if (!picked) return;
   // always a folder of its own, so uninstalling never has to touch anything else
   installDir = /[\\/]Open Catbox$/i.test(picked) ? picked : `${picked.replace(/[\\/]+$/, "")}\\Open Catbox`;
@@ -929,10 +1015,10 @@ $("#uninstall-start").addEventListener("click", async () => {
   const controls = $$("#uninstall button, #uninstall input");
   controls.forEach((c) => (c.disabled = true));
   const msg = $("#uninstall-msg");
-  say(msg, "Uninstalling…");
+  say(msg, "uninstall.working");
   try {
     await invoke("uninstall_program", { deleteData: $("#uninstall-data").checked });
-    say(msg, "Open Catbox was removed. Farewell.", "ok");
+    say(msg, "uninstall.done", "ok");
     setTimeout(() => processApi.exit(0), 2000);
   } catch (e) {
     say(msg, String(e), "error");
@@ -945,7 +1031,9 @@ $("#uninstall-start").addEventListener("click", async () => {
 // markdown emphasis, code marks and links ([text](url) keeps the text), shown as plain text
 const plain = (note) => note.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*?|`/g, "");
 
+let shownHistory = null;
 function renderHistory(history) {
+  shownHistory = history;
   const list = $("#history-list");
   list.replaceChildren();
   for (const entry of history.entries) {
@@ -957,7 +1045,7 @@ function renderHistory(history) {
       item.classList.add("current");
       const tag = document.createElement("span");
       tag.className = "tag";
-      tag.textContent = "Installed";
+      tag.textContent = t("history.installed");
       head.append(tag);
     }
     const date = document.createElement("small");
@@ -982,16 +1070,16 @@ async function loadHistory() {
   const history = await invoke("version_history", { online: true });
   renderHistory(history);
   // offline only hides releases newer than this launcher, so a quiet note is enough
-  if (history.online_error) say($("#history-msg"), "Could not check for newer releases.", "warn");
+  if (history.online_error) say($("#history-msg"), "history.offline", "warn");
 }
 
 // --- Setup screen ---
 
 const FILTERS = {
-  base: [{ name: "Switch game (NSP, XCI, NUP)", extensions: ["nsp", "xci", "nup"] }, { name: "All files", extensions: ["*"] }],
-  update: [{ name: "Switch package (NSP)", extensions: ["nsp"] }],
-  prodKeys: [{ name: "Key file", extensions: ["keys", "txt"] }, { name: "All files", extensions: ["*"] }],
-  titleKeys: [{ name: "Key file", extensions: ["keys", "txt"] }, { name: "All files", extensions: ["*"] }],
+  base: [{ name: "files.game", extensions: ["nsp", "xci", "nup"] }, { name: "files.all", extensions: ["*"] }],
+  update: [{ name: "files.update", extensions: ["nsp"] }],
+  prodKeys: [{ name: "files.keys", extensions: ["keys", "txt"] }, { name: "files.all", extensions: ["*"] }],
+  titleKeys: [{ name: "files.keys", extensions: ["keys", "txt"] }, { name: "files.all", extensions: ["*"] }],
 };
 
 // "nsp", "xci" or "nup", read from the game file picked: a .nup needs no keys and holds its own update,
@@ -1007,11 +1095,11 @@ function showFileRows() {
 
 $$("[data-pick]").forEach((btn) => btn.addEventListener("click", async () => {
   const key = btn.dataset.pick;
-  const path = await pickFile({ filters: FILTERS[key] });
+  const path = await pickFile({ filters: FILTERS[key].map((f) => ({ ...f, name: t(f.name) })) });
   if (!path) return;
   picks[key] = path;
   const out = $(`[data-path="${key}"]`);
-  out.textContent = path;
+  setText(out, () => path);
   out.title = path;
   out.classList.add("set");
   if (key === "base") gameKind = await invoke("game_kind", { path });
@@ -1024,23 +1112,22 @@ $("#setup-start").addEventListener("click", async () => {
   const msg = $("#setup-msg");
   const needsKeys = gameKind !== "nup";
   if (!picks.base || (needsKeys && !picks.prodKeys)) {
-    say(msg, needsKeys ? "Choose your game and prod.keys." : "Choose your game.", "error");
+    say(msg, needsKeys ? "setup.chooseGameAndKeys" : "setup.chooseGame", "error");
     return;
   }
-  if (ANDROID && !(await dialog.ask(
-    "The game data takes about 11 GB on this device.\n\nUninstalling the app deletes it, and your saves with it. "
-      + "Export saves you want to keep first (Saves tab).",
-    { title: "Before setup", okLabel: "Continue", cancelLabel: "Cancel" }))) return;
+  if (ANDROID && !(await dialog.ask(t("setup.space"),
+    { title: t("setup.spaceTitle"), okLabel: t("setup.continue"), cancelLabel: t("common.cancel") }))) return;
   const controls = $$("#setup button");
   controls.forEach((b) => (b.disabled = true));
   $("#setup-progress").hidden = false;
-  say(msg, "This takes a few minutes. Keep the launcher open.");
+  say(msg, "setup.working");
   try {
     const warnings = await invoke("run_setup", {
       base: picks.base, update: used("update") || null, prodKeys: used("prodKeys") || null, titleKeys: used("titleKeys") || null,
     });
     $("#setup-progress").hidden = true;
-    say(msg, ["The game data is ready.", ...warnings].join("\n"), warnings.length ? "warn" : "ok");
+    const more = () => warnings.map((warning) => said(warning)).join("\n");
+    say(msg, warnings.length ? "setup.readyBut" : "setup.ready", warnings.length ? "warn" : "ok", { warnings: more });
     await refresh();
     setTimeout(() => { showSetup = false; render(); }, warnings.length ? 6000 : 1500);
   } catch (e) {
@@ -1055,7 +1142,7 @@ $("#setup-start").addEventListener("click", async () => {
 let existing = null;
 
 $("#existing-pick").addEventListener("click", async () => {
-  const folder = await dialog.open({ directory: true, title: "Choose the folder with data.rom" });
+  const folder = await dialog.open({ directory: true, title: t("setup.pickExisting") });
   if (folder) checkExisting(folder);
 });
 
@@ -1064,17 +1151,16 @@ async function checkExisting(folder) {
   const controls = $$("#setup button");
   existing = null;
   $("#existing-choice").hidden = true;
-  $("#existing-path").textContent = folder;
+  setText($("#existing-path"), () => folder);
   $("#existing-path").title = folder;
   $("#existing-path").classList.add("set");
   controls.forEach((b) => (b.disabled = true));
   $("#setup-progress").hidden = false;
-  say(msg, "Checking data.rom…");
+  say(msg, "setup.checking");
   try {
     const known = await invoke("check_game_folder", { folder });
     existing = folder;
-    say(msg, known ? "Game data OK." : "Unknown data.rom version. It may still work.",
-      known ? "ok" : "warn");
+    say(msg, known ? "setup.known" : "setup.unknown", known ? "ok" : "warn");
     $("#existing-choice").hidden = false;
   } catch (e) {
     say(msg, String(e), "error");
@@ -1089,10 +1175,10 @@ async function useExisting(copy) {
   const controls = $$("#setup button");
   controls.forEach((b) => (b.disabled = true));
   $("#setup-progress").hidden = !copy;
-  say(msg, copy ? "Copying the game data…" : "");
+  say(msg, copy ? "setup.copying" : "");
   try {
     await invoke("use_game_folder", { folder: existing, copy });
-    say(msg, "The game data is ready.", "ok");
+    say(msg, "setup.ready", "ok");
     await refresh();
     setTimeout(() => { showSetup = false; render(); }, 1500);
   } catch (e) {
@@ -1110,17 +1196,18 @@ $("#existing-use").addEventListener("click", () => useExisting(false));
 
 async function moveIn() {
   migrating = true;
-  let said;
+  let notes; // each as a function, which gives it in the language then
   try {
-    said = await invoke("migrate");
+    notes = (await invoke("migrate")).map((note) => () => said(note));
   } catch (e) {
-    said = [`Some settings could not be brought over: ${e}`];
+    notes = [() => t("migrate.failed", { error: () => said(e) })];
   }
   migrating = false;
   $("#migrate").hidden = true;
   await refresh();
-  if (said.length) {
-    $("#notice-text").textContent = [`Your settings are now in ${state.home}.`, ...said].join("\n");
+  if (notes.length) {
+    const more = () => notes.map((note) => note()).join("\n");
+    setText($("#notice-text"), () => t("notice.text", { home: state.home, more }));
     $("#notice").hidden = false;
   }
 }
@@ -1131,37 +1218,38 @@ $("#notice-ok").addEventListener("click", () => { $("#notice").hidden = true; })
 
 listen("progress", ({ payload }) => {
   const percent = `${Math.round(payload.fraction * 100)}%`;
+  const step = () => said(payload.label); // these follow the language, as no later event may come to write them again
   if (payload.task === "install") {
-    $("#install-progress .progress-label").textContent = `${payload.label}…`;
+    setText($("#install-progress .progress-label"), () => `${step()}…`);
     $("#install-progress .bar span").style.width = percent;
     return;
   }
   if (payload.task === "app-update") {
     $("#update-progress span").style.width = percent;
-    say($("#update-msg"), payload.fraction >= 1 ? "Installing… the launcher restarts by itself." : `Downloading… ${percent}`);
+    say($("#update-msg"), payload.fraction >= 1 ? "update.installing" : "update.percent", "", { percent });
     return;
   }
   if (payload.task === "migrate") {
     if (!migrating) return;
     // only a copy across drives reports progress; a rename is done before anything would show
     $$(".screen").forEach((s) => (s.hidden = s.id !== "migrate"));
-    $("#migrate-progress .progress-label").textContent = `${payload.label}… ${percent}`;
+    setText($("#migrate-progress .progress-label"), () => t("common.step", { step, percent }));
     $("#migrate-progress .bar span").style.width = percent;
     return;
   }
   if (payload.task === "move") {
-    say($("#settings-msg"), `${payload.label}… ${percent}`);
+    say($("#settings-msg"), "common.step", "", { step, percent });
     return;
   }
   if (payload.task === "setup") {
-    $("#setup-progress .progress-label").textContent = `${payload.label}… ${percent}`;
+    setText($("#setup-progress .progress-label"), () => t("common.step", { step, percent }));
     $("#setup-progress .bar span").style.width = percent;
     return;
   }
   if (!(payload.task in downloads)) return; // a late event after the download ended would leave it busy
   downloads[payload.task] = payload.fraction;
   $$(`[data-bar="${payload.task}"] span`).forEach((bar) => (bar.style.width = percent));
-  $$(`[data-dl="${payload.task}"]`).forEach((btn) => (btn.textContent = `Downloading ${percent}`));
+  $$(`[data-dl="${payload.task}"]`).forEach((btn) => (btn.textContent = `${step()} ${percent}`));
 });
 
 // --- Moving a save to another device (transfer.rs) ---
@@ -1180,7 +1268,7 @@ $("#send-save").addEventListener("click", async () => {
   try {
     const offer = await invoke("send_save", { profile: profile() });
     $("#send-code").textContent = `${offer.code.slice(0, 3)} ${offer.code.slice(3)}`;
-    $("#send-address").textContent = offer.address ? `If it is not found there, enter this address too: ${offer.address}` : "";
+    setText($("#send-address"), () => (offer.address ? t("transfer.manual", { address: offer.address }) : ""));
     $("#send-box").hidden = false;
     stopWatchingSend();
     const watch = (sendWatch = setInterval(async () => {
@@ -1190,9 +1278,9 @@ $("#send-save").addEventListener("click", async () => {
       stopWatchingSend();
       $("#send-box").hidden = true;
       const [text, kind] = {
-        sent: ["Sent.", "ok"],
-        expired: ["Nothing received it within 5 minutes. Send again to try once more.", "error"],
-        refused: ["Stopped after too many wrong codes. Send again for a new one.", "error"],
+        sent: ["transfer.sent", "ok"],
+        expired: ["transfer.expired", "error"],
+        refused: ["transfer.refused", "error"],
       }[state] ?? ["", ""];
       say(msg, text, kind);
     }, 1000));
@@ -1214,7 +1302,7 @@ $("#receive-form [data-cancel]").addEventListener("click", () => ($("#receive-fo
 $("#receive-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const msg = $("#transfer-msg");
-  say(msg, "Looking for the other device…");
+  say(msg, "transfer.looking");
   // one search at a time: a second would only find the offer already gone
   const button = $("#receive-form button:not([type])");
   button.disabled = true;
@@ -1228,16 +1316,17 @@ $("#receive-form").addEventListener("submit", async (e) => {
     button.disabled = false;
   }
   say(msg, "");
-  const question = saveExists
-    ? `Replace ${profileName(profile())} with the save from the ${got.from}?\n\n${describe(got.summary)}\n\nYour current save is backed up first.`
-    : `Use the save from the ${got.from} as ${profileName(profile())}?\n\n${describe(got.summary)}`;
-  const sure = await dialog.ask(question,
-    { title: "Receive save", kind: "warning", okLabel: saveExists ? "Replace" : "Use it", cancelLabel: "Cancel" });
+  const question = t(saveExists ? "transfer.replaceAsk" : "transfer.useAsk",
+    { name: profileName(profile()), device: said(got.from), summary: describe(got.summary) });
+  const sure = await dialog.ask(question, {
+    title: t("transfer.titleReceive"), kind: "warning",
+    okLabel: t(saveExists ? "transfer.replace" : "transfer.use"), cancelLabel: t("common.cancel"),
+  });
   if (!sure) return;
   try {
     await invoke("accept_received", { profile: profile() });
     $("#receive-form").hidden = true;
-    say(msg, saveExists ? "Received. Your old save is under Backups." : "Received.", "ok");
+    say(msg, saveExists ? "transfer.receivedOver" : "transfer.received", "ok");
   } catch (err) {
     say(msg, String(err), "error");
   }
@@ -1284,7 +1373,7 @@ async function loadShots() {
   if (!names.length) {
     const none = document.createElement("p");
     none.className = "note";
-    none.textContent = "No screenshots yet.";
+    none.textContent = t("shots.none");
     list.append(none);
   }
 }
@@ -1320,7 +1409,9 @@ document.addEventListener("keydown", (e) => {
 });
 $("#shot-delete").addEventListener("click", async () => {
   const name = shownShot;
-  if (!name || !(await dialog.ask(`Delete the screenshot ${name}?`, { kind: "warning" }))) return;
+  if (!name || !(await dialog.ask(t("shots.delete", { name }), {
+    title: t("shots.deleteTitle"), kind: "warning", okLabel: t("common.delete"), cancelLabel: t("common.cancel"),
+  }))) return;
   try {
     await invoke("delete_screenshot", { name });
     closeShot();
@@ -1337,13 +1428,15 @@ $("#shot-reveal").addEventListener("click", () =>
 $("#shots-open").addEventListener("click", () =>
   opener.revealItemInDir(shotsFolder).catch((e) => say($("#shots-msg"), String(e), "error")));
 
+// what each section loads when it opens, and those opened so far (`redraw` loads them again)
+const VIEWS = { history: loadHistory, saves: loadSaves, screenshots: loadShots, mods: loadMods };
+const openedViews = new Set();
 $$(".nav button").forEach((btn) => btn.addEventListener("click", () => {
+  const { view } = btn.dataset;
   $$(".nav button").forEach((b) => b.classList.toggle("active", b === btn));
-  $$(".view").forEach((v) => (v.hidden = v.id !== `view-${btn.dataset.view}`));
-  if (btn.dataset.view === "history") loadHistory();
-  if (btn.dataset.view === "saves") loadSaves();
-  if (btn.dataset.view === "screenshots") loadShots();
-  if (btn.dataset.view === "mods") loadMods();
+  $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
+  openedViews.add(view);
+  VIEWS[view]?.();
 }));
 
 // Enter on the Play page plays, unless a field, list or button has the key (the sidebar's buttons don't count: one
@@ -1375,7 +1468,7 @@ $("#notices").addEventListener("toggle", async (e) => {
     if (!r.ok) throw new Error("HTTP " + r.status);
     pre.textContent = await r.text();
   } catch (err) {
-    pre.textContent = "The licence texts could not be loaded: " + err;
+    setText(pre, () => t("about.noticeError", { error: err }));
   }
 });
 
@@ -1398,12 +1491,13 @@ async function openQueued() {
     $('.nav button[data-view="saves"]').click();
     // iOS offers any file: a save is SAVEDATA, maybe renamed by the copy, so a photo never replaces one
     if (/\.[a-z0-9]{1,5}$/i.test(name) && !/^SAVEDATA/i.test(name)) {
-      say($("#saves-msg"), `"${name}" is not a save. Open a SAVEDATA file, or a mod's .zip.`, "error");
+      say($("#saves-msg"), "saves.notASave", "error", { name });
       continue;
     }
-    const sure = await dialog.ask(`Import "${name}" as your save?\n\nYour current save is backed up first.`,
-      { title: "Import save", kind: "warning", okLabel: "Import", cancelLabel: "Cancel" });
-    if (sure) await savesAction(() => invoke("import_save", { profile: profile(), file }), "Save imported. The old one is in the backups.");
+    const sure = await dialog.ask(t("saves.importAsk", { name }), {
+      title: t("saves.importTitle"), kind: "warning", okLabel: t("saves.importNow"), cancelLabel: t("common.cancel"),
+    });
+    if (sure) await savesAction(() => invoke("import_save", { profile: profile(), file }), "saves.imported");
   }
 }
 if (IOS) listen("files-opened", openFiles);
@@ -1412,12 +1506,13 @@ window.__TAURI__.app.getVersion().then((v) => $$(".app-version").forEach((n) => 
 // after DOMContentLoaded: music.js (loaded after this file) must have run before render() uses musicPlayer
 document.addEventListener("DOMContentLoaded", () => invoke("get_state").then(async (first) => {
   state = first;
+  followSettings();
   if (first.migration && !first.program.uninstall) await moveIn();
   else render();
   if (state.data_ready) loadProfiles();
   loadTitle();
   if (state.program.update_error) {
-    $("#update-title").textContent = "The update did not finish";
+    setText($("#update-title"), () => t("update.unfinished"));
     say($("#update-msg"), state.program.update_error, "error");
     $("#update-now").hidden = true;
     $("#update-banner").hidden = false;

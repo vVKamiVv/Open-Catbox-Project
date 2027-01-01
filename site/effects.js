@@ -4,11 +4,57 @@
 window.Catbox = (() => {
   "use strict";
   const root = document.documentElement;
+  const $ = (sel, from = document) => from.querySelector(sel);
+  const all = (sel, from = document) => [...from.querySelectorAll(sel)];
+
+  /* ---------- Language menu ----------
+     Native <details> works without script; this keeps the dropdown inside the viewport and closes it on outside clicks
+     or Escape (including when reduced motion is enabled). */
+  const menus = all(".lang-menu");
+  if (menus.length) {
+    const place = (menu) => {
+      const list = $(".lang-list", menu);
+      if (!list) return;
+      list.style.left = "";
+      list.style.right = "";
+      list.style.transform = "";
+      if (!menu.open) return;
+      const pad = 12, vw = root.clientWidth;
+      let r = list.getBoundingClientRect();
+      if (r.left < pad) {
+        list.style.right = "auto";
+        list.style.left = "0";
+        r = list.getBoundingClientRect();
+      }
+      if (r.right > vw - pad) {
+        const shift = Math.max(pad - r.left, vw - pad - r.right);
+        list.style.transform = `translateX(${Math.round(shift)}px)`;
+      } else if (r.left < pad) {
+        list.style.transform = `translateX(${Math.round(pad - r.left)}px)`;
+      }
+    };
+    const close = (except = null) => menus.forEach((m) => { if (m !== except && m.open) m.open = false; });
+    menus.forEach((menu) => menu.addEventListener("toggle", () => {
+      if (menu.open) close(menu);
+      place(menu);
+    }));
+    document.addEventListener("click", (e) => {
+      if (!menus.some((m) => m.contains(e.target))) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const open = menus.find((m) => m.open);
+      if (!open) return;
+      const focusInside = open.contains(document.activeElement);
+      open.open = false;
+      if (focusInside) $(".lang-trigger", open)?.focus();
+    });
+    addEventListener("resize", () => menus.forEach((m) => m.open && place(m)));
+  }
+
   if (!root.classList.contains("motion")) return {};
   root.classList.add("fx");
 
-  const $ = (sel, from = document) => from.querySelector(sel);
-  const all = (sel, from = document) => [...from.querySelectorAll(sel)];
   const between = (a, b) => a + Math.random() * (b - a);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const on = () => !reduced.matches && !document.hidden;
@@ -160,7 +206,7 @@ window.Catbox = (() => {
         p.shown.textContent = p.words.slice(0, i + 1);
         p.rest.textContent = p.words.slice(i + 1);
         if (/\s/.test(p.words[i]) && /\s/.test(p.words[i + 1] || "")) continue; // the source's own line breaks
-        await wait(p.words[i] === "." || p.words[i] === ":" ? 110 : 22);
+        await wait(/[.:。：]/.test(p.words[i]) ? 110 : 22);
       }
       p.rest.remove();
       p.shown.replaceWith(p.node);
@@ -351,13 +397,16 @@ window.Catbox = (() => {
 
   /* ---------- The cat box ----------
      It ships empty. Whoever opens it finds something else each time. */
-  const FOUND = ["You looked inside: golden butterflies.", "You looked again: a cat, very much alive.", "You closed it. Now every truth is possible again."];
+  const zh = root.lang.toLowerCase().startsWith("zh");
+  const FOUND = zh
+    ? ["你往盒子里看了一眼：满是黄金蝴蝶。", "你又看了一眼：里面有只猫，活得好好的。", "你合上了盒子。现在一切真实都重新成为可能。"]
+    : ["You looked inside: golden butterflies.", "You looked again: a cat, very much alive.", "You closed it. Now every truth is possible again."];
   all(".needs-head").forEach((head) => {
     const icon = $(".catbox-icon", head), line = $(".box-line", head), says = line.textContent;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "catbox-open";
-    button.setAttribute("aria-label", "Open the cat box");
+    button.setAttribute("aria-label", zh ? "打开猫箱" : "Open the cat box");
     icon.replaceWith(button);
     button.append(icon);
     line.setAttribute("aria-live", "polite");

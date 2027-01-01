@@ -9,7 +9,7 @@ use std::sync::{Arc, LazyLock};
 use ab_glyph::{Font, FontRef, PxScale, ScaleFont, VariableFont};
 use glam::{Mat4, Vec2, vec2};
 use image::{Rgba, RgbaImage};
-use shin_core::primitives::color::FloatColor4;
+use shin_core::{layout::LayoutParams, primitives::color::FloatColor4};
 use shin_render::{gpu_texture::GpuTexture, render_pass::RenderPass};
 
 use crate::{
@@ -161,9 +161,15 @@ fn rasterise(text: &str, style: Style) -> (RgbaImage, Vec2, f32) {
         let v = (white * 255.0) as u8;
         Rgba([v, v, v, (alpha * 255.0) as u8])
     });
-    // the capital H's ink height, for centring on the capitals rather than on the line with its descenders
+    // the capital H's ink height, for centring on the capitals rather than on the line with its descenders; a text
+    // without capitals ("1.5x", "30", "<") centres on the figures' height instead, Gelasio's figures being shorter
+    let reference = if text.chars().any(char::is_uppercase) {
+        'H'
+    } else {
+        '0'
+    };
     let cap = scaled
-        .outline_glyph(scaled.glyph_id('H').with_scale(scale))
+        .outline_glyph(scaled.glyph_id(reference).with_scale(scale))
         .map_or(scaled.ascent() * 0.7, |o| o.px_bounds().height());
     let cap_middle = (pad + scaled.ascent() - cap / 2.0) / OVERSAMPLE;
     (image, vec2(w as f32, h as f32) / OVERSAMPLE, cap_middle)
@@ -207,7 +213,12 @@ impl UiText {
         if covers(style.face, text) {
             Self::Serif(SerifText::new(ctx.device, ctx.queue, text, style))
         } else {
-            Self::Game(TextBlock::new(ctx, game_font, text, text_layout(1000.0, game_size), OUTLINE))
+            // no room above the line for rubi, which these texts never have: it would put them below the middle
+            let layout = LayoutParams {
+                always_leave_space_for_rubi: false,
+                ..text_layout(1000.0, game_size)
+            };
+            Self::Game(TextBlock::new(ctx, game_font, text, layout, OUTLINE))
         }
     }
 
@@ -261,5 +272,28 @@ mod tests {
         assert!(size.x > 100.0 && size.y > 20.0);
         assert!(cap_middle > 0.0 && cap_middle < size.y);
         assert!(covers(Face::Serif, "1920 x 1080") && !covers(Face::Serif, "ウィンドウ"));
+    }
+
+    /// The white letters' rows, in virtual pixels from the top: their middle
+    fn ink_middle(image: &RgbaImage) -> f32 {
+        let rows: Vec<u32> = (0..image.height())
+            .filter(|&y| {
+                (0..image.width())
+                    .any(|x| matches!(image.get_pixel(x, y).0, [201..=255, _, _, 201..=255]))
+            })
+            .collect();
+        (rows[0] + rows[rows.len() - 1]) as f32 / 2.0 / OVERSAMPLE
+    }
+
+    /// A text without capitals centres on its figures: Gelasio's are shorter than its capitals (and some, as 3, 5 and
+    /// 7, hang below the line as descenders do, so these have none)
+    #[test]
+    fn figures_are_centred_on_their_own_height() {
+        for text in ["1x", "2x", "120"] {
+            let (image, _, cap_middle) = rasterise(text, Style::LABEL);
+            assert!((ink_middle(&image) - cap_middle).abs() < 1.5, "{text}");
+        }
+        let (image, _, cap_middle) = rasterise("HELLO", Style::LABEL);
+        assert!((ink_middle(&image) - cap_middle).abs() < 1.5);
     }
 }

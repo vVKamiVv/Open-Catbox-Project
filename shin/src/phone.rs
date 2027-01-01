@@ -21,7 +21,7 @@ pub fn args(files: &Path) -> Vec<std::ffi::OsString> {
         // an empty file would name the `languages` folder itself
         .filter(|lang| !lang.is_empty())
         .into_iter()
-        .chain(["en", "enx", "ja"])
+        .chain(["en", "enx", "ja", "zh"])
         .map(|lang| data.join("languages").join(lang))
         .find(|dir| dir.is_dir());
 

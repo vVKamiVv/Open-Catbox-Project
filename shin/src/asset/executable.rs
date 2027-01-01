@@ -86,3 +86,30 @@ impl EngineText {
         text_at(self.0).unwrap_or_else(|| self.1.to_owned())
     }
 }
+
+/// Gallery completion, with the English patch's trailing space and stray byte removed.
+pub fn gallery_completion(rate: &str) -> String {
+    let label = EngineText(0x710015e9cf, "Unlocked:").get();
+    format_completion(&label, rate)
+}
+
+fn format_completion(label: &str, rate: &str) -> String {
+    let label = if label.starts_with("Unlocked:") {
+        "Unlocked:"
+    } else {
+        label.trim_end()
+    };
+    format!("{label}{rate}％")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_completion;
+
+    #[test]
+    fn gallery_labels_keep_the_rate_flush_with_the_colon() {
+        assert_eq!(format_completion("Unlocked: ", "12.3"), "Unlocked:12.3％");
+        assert_eq!(format_completion("達成率:", "0.0"), "達成率:0.0％");
+        assert_eq!(format_completion("达成率:", "100"), "达成率:100％");
+    }
+}

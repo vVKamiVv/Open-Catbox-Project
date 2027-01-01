@@ -14,28 +14,29 @@
   <section id="install" class="screen" hidden>
     <div class="panel setup-panel narrow">
       <p class="kicker">Open Catbox <span class="app-version"></span></p>
-      <h1 class="display">Install Open Catbox</h1>
-      <p class="lead">Installs for this Windows user, no administrator rights needed.
+      <h1 class="display" data-i18n="install.title">Install Open Catbox</h1>
+      <p class="lead" data-i18n="install.lead">Installs for this Windows user, no administrator rights needed.
         Your settings, game data and saves are kept in this folder.</p>
 
       <div class="file-row">
-        <div class="file-label">Install folder <small>about 11 GB with the game data</small></div>
+        <div class="file-label"><span data-i18n="install.folder">Install folder</span>
+          <small data-i18n="install.size">about 11 GB with the game data</small></div>
         <output class="path set" id="install-dir"></output>
-        <button class="btn ghost" id="install-browse">Browse…</button>
+        <button class="btn ghost" id="install-browse" data-i18n="common.browse">Browse…</button>
       </div>
       <div class="checks">
         <label class="switch">
           <input type="checkbox" id="install-menu" checked>
           <span class="switch-track" aria-hidden="true"></span>
-          Start menu shortcut
+          <span data-i18n="install.menu">Start menu shortcut</span>
         </label>
         <label class="switch">
           <input type="checkbox" id="install-desktop">
           <span class="switch-track" aria-hidden="true"></span>
-          Desktop shortcut
+          <span data-i18n="install.desktop">Desktop shortcut</span>
         </label>
       </div>
-      <p class="note">Updates itself. Uninstall from Installed apps.</p>
+      <p class="note" data-i18n="install.note">Updates itself. Uninstall from Installed apps.</p>
 
       <div id="install-progress" class="progress" hidden>
         <div class="progress-label"></div>
@@ -44,7 +45,7 @@
       <div id="install-msg" class="message" role="status"></div>
 
       <div class="actions">
-        <button id="install-start" class="btn primary">Install</button>
+        <button id="install-start" class="btn primary" data-i18n="install.start">Install</button>
       </div>
     </div>
   </section>
@@ -52,24 +53,26 @@
   <!-- --uninstall (Installed apps) or Settings → Uninstall -->
   <section id="uninstall" class="screen" hidden>
     <div class="panel setup-panel narrow">
-      <p class="kicker">Uninstall</p>
-      <h1 class="display">Leave the island?</h1>
-      <p class="lead">Removes Open Catbox from <span id="uninstall-dir" class="mono"></span>.</p>
+      <p class="kicker" data-i18n="uninstall.start">Uninstall</p>
+      <h1 class="display" data-i18n="uninstall.title">Leave the island?</h1>
+      <p class="lead" data-i18n-html="uninstall.lead">Removes Open Catbox from <span id="uninstall-dir"
+        class="mono"></span>.</p>
 
       <div class="checks">
         <label class="switch">
           <input type="checkbox" id="uninstall-data">
           <span class="switch-track" aria-hidden="true"></span>
-          Also delete the game data, languages, mods, saves and screenshots
+          <span data-i18n="uninstall.data">Also delete the game data, languages, mods, saves and screenshots</span>
         </label>
       </div>
-      <p class="note">Game data: <span id="uninstall-data-dir" class="mono"></span><br>
-        Saves: <span id="uninstall-saves" class="mono"></span></p>
+      <p class="note"><span data-i18n="uninstall.dataDir">Game data:</span> <span id="uninstall-data-dir"
+        class="mono"></span><br>
+        <span data-i18n="uninstall.saves">Saves:</span> <span id="uninstall-saves" class="mono"></span></p>
 
       <div id="uninstall-msg" class="message" role="status"></div>
       <div class="actions">
-        <button id="uninstall-cancel" class="btn ghost">Cancel</button>
-        <button id="uninstall-start" class="btn primary">Uninstall</button>
+        <button id="uninstall-cancel" class="btn ghost" data-i18n="common.cancel">Cancel</button>
+        <button id="uninstall-start" class="btn primary" data-i18n="uninstall.start">Uninstall</button>
       </div>
     </div>
   </section>
@@ -77,9 +80,9 @@
   <!-- First start of a portable home: moving the game data in from %APPDATA% (shown only while copying) -->
   <section id="migrate" class="screen" hidden>
     <div class="panel setup-panel narrow">
-      <p class="kicker">One moment</p>
-      <h1 class="display">Moving in</h1>
-      <p class="lead">Moving your game data here. Keep the launcher open.</p>
+      <p class="kicker" data-i18n="migrate.kicker">One moment</p>
+      <h1 class="display" data-i18n="migrate.title">Moving in</h1>
+      <p class="lead" data-i18n="migrate.lead">Moving your game data here. Keep the launcher open.</p>
       <div id="migrate-progress" class="progress">
         <div class="progress-label"></div>
         <div class="bar"><span></span></div>
@@ -90,45 +93,55 @@
   <!-- First run: extract the game data from the player's own dump -->
   <section id="setup" class="screen" hidden>
     <div class="panel setup-panel">
-      <p class="kicker">First-time setup</p>
-      <h1 class="display">Bring your copy to the island</h1>
-      <p class="lead">Choose the files dumped from your Switch.</p>
+      <div class="setup-head">
+        <p class="kicker" data-i18n="setup.kicker">First-time setup</p>
+        <select class="ui-language" aria-label="Launcher language" data-i18n-aria="settings.language">
+          <option value="auto" data-i18n="settings.auto">Auto (follow system)</option>
+          <option value="en">English</option>
+          <option value="zh">简体中文</option>
+        </select>
+      </div>
+      <h1 class="display" data-i18n="setup.title">Bring your copy to the island</h1>
+      <p class="lead" data-i18n="setup.lead">Choose the files dumped from your Switch.</p>
 
       <div class="file-rows">
         <div class="file-row">
-          <div class="file-label">Your game <small>.nsp, .xci or .nup</small></div>
-          <output class="path" data-path="base">Not chosen</output>
-          <button class="btn ghost" data-pick="base">Browse…</button>
+          <div class="file-label"><span data-i18n="setup.game">Your game</span>
+            <small data-i18n="setup.gameTypes">.nsp, .xci or .nup</small></div>
+          <output class="path" data-path="base" data-i18n="common.notChosen">Not chosen</output>
+          <button class="btn ghost" data-pick="base" data-i18n="common.browse">Browse…</button>
         </div>
         <div class="file-row">
-          <div class="file-label">1.0.3 update NSP <small>optional, for Japanese</small></div>
-          <output class="path" data-path="update">Not chosen</output>
-          <button class="btn ghost" data-pick="update">Browse…</button>
+          <div class="file-label"><span data-i18n="setup.update">1.0.3 update NSP</span>
+            <small data-i18n="setup.updateNote">optional, for Japanese</small></div>
+          <output class="path" data-path="update" data-i18n="common.notChosen">Not chosen</output>
+          <button class="btn ghost" data-pick="update" data-i18n="common.browse">Browse…</button>
         </div>
         <div class="file-row">
-          <div class="file-label">prod.keys <small>required</small></div>
-          <output class="path" data-path="prodKeys">Not chosen</output>
-          <button class="btn ghost" data-pick="prodKeys">Browse…</button>
+          <div class="file-label">prod.keys <small data-i18n="setup.required">required</small></div>
+          <output class="path" data-path="prodKeys" data-i18n="common.notChosen">Not chosen</output>
+          <button class="btn ghost" data-pick="prodKeys" data-i18n="common.browse">Browse…</button>
         </div>
         <div class="file-row">
-          <div class="file-label">title.keys <small>optional</small></div>
-          <output class="path" data-path="titleKeys">Not chosen</output>
-          <button class="btn ghost" data-pick="titleKeys">Browse…</button>
+          <div class="file-label">title.keys <small data-i18n="setup.optional">optional</small></div>
+          <output class="path" data-path="titleKeys" data-i18n="common.notChosen">Not chosen</output>
+          <button class="btn ghost" data-pick="titleKeys" data-i18n="common.browse">Browse…</button>
         </div>
       </div>
 
-      <p class="note">Saved to <span id="setup-data" class="mono"></span>.</p>
+      <p class="note" data-i18n-html="setup.savedTo">Saved to <span id="setup-data" class="mono"></span>.</p>
 
       <div class="alt-setup">
-        <p class="or">or</p>
+        <p class="or" data-i18n="setup.or">or</p>
         <div class="file-row">
-          <div class="file-label">Use an existing game folder <small>with data.rom</small></div>
-          <output class="path" id="existing-path">Not chosen</output>
-          <button class="btn ghost" id="existing-pick">Browse…</button>
+          <div class="file-label"><span data-i18n="setup.existing">Use an existing game folder</span>
+            <small data-i18n="setup.existingNote">with data.rom</small></div>
+          <output class="path" id="existing-path" data-i18n="common.notChosen">Not chosen</output>
+          <button class="btn ghost" id="existing-pick" data-i18n="common.browse">Browse…</button>
         </div>
         <div id="existing-choice" class="actions start" hidden>
-          <button class="btn ghost" id="existing-copy">Copy it here</button>
-          <button class="btn ghost" id="existing-use">Use it where it is</button>
+          <button class="btn ghost" id="existing-copy" data-i18n="setup.copy">Copy it here</button>
+          <button class="btn ghost" id="existing-use" data-i18n="setup.useThere">Use it where it is</button>
         </div>
       </div>
 
@@ -139,8 +152,8 @@
       <div id="setup-msg" class="message" role="status"></div>
 
       <div class="actions">
-        <button id="setup-cancel" class="btn ghost" hidden>Back</button>
-        <button id="setup-start" class="btn primary">Begin setup</button>
+        <button id="setup-cancel" class="btn ghost" data-i18n="setup.back" hidden>Back</button>
+        <button id="setup-start" class="btn primary" data-i18n="setup.start">Begin setup</button>
       </div>
     </div>
   </section>
@@ -150,20 +163,20 @@
     <!-- the menu down the left, numbered; the version and an update check at its foot -->
     <aside class="sidebar">
       <div class="brand"><span class="open">Open</span><span class="catbox">Catbox</span></div>
-      <nav class="nav" aria-label="Launcher sections">
-        <button data-view="play" class="active">Play</button>
-        <button data-view="music">Music</button>
-        <button data-view="languages">Languages</button>
-        <button data-view="saves">Saves</button>
-        <button data-view="screenshots">Screenshots</button>
-        <button data-view="mods">Mods</button>
-        <button data-view="settings">Settings</button>
-        <button data-view="history">Version history</button>
-        <button data-view="about">About</button>
+      <nav class="nav" aria-label="Launcher sections" data-i18n-aria="nav.label">
+        <button data-view="play" class="active" data-i18n="nav.play">Play</button>
+        <button data-view="music" data-i18n="nav.music">Music</button>
+        <button data-view="languages" data-i18n="nav.languages">Languages</button>
+        <button data-view="saves" data-i18n="nav.saves">Saves</button>
+        <button data-view="screenshots" data-i18n="nav.screenshots">Screenshots</button>
+        <button data-view="mods" data-i18n="nav.mods">Mods</button>
+        <button data-view="settings" data-i18n="nav.settings">Settings</button>
+        <button data-view="history" data-i18n="nav.history">Version history</button>
+        <button data-view="about" data-i18n="nav.about">About</button>
       </nav>
       <div class="side-foot">
-        <p class="side-version"><span class="app-version"></span> · installed</p>
-        <button class="link" id="side-check-update">Check for updates</button>
+        <p class="side-version"><span class="app-version"></span> · <span data-i18n="nav.installed">installed</span></p>
+        <button class="link" id="side-check-update" data-i18n="common.checkUpdates">Check for updates</button>
         <div id="side-update-msg" class="message" role="status"></div>
       </div>
     </aside>
@@ -172,78 +185,81 @@
     <div class="view" id="view-play">
       <p class="vertical" aria-hidden="true">うみねこのなく頃に咲</p>
       <div class="play-story">
-        <p class="kicker">Umineko · The Symphony of Catbox and Dreams</p>
-        <h2 class="tagline">Without love,<br>it cannot be seen.</h2>
+        <p class="kicker" data-i18n="play.kicker">Umineko · The Symphony of Catbox and Dreams</p>
+        <h2 class="tagline" data-i18n-html="play.tagline">Without love,<br>it cannot be seen.</h2>
         <div class="speech">
           <p class="speaker">OpenCatbox</p>
-          <p class="speech-text"><span id="play-greeting">Shall we begin?</span> <span class="cursor" aria-hidden="true">▼</span></p>
+          <p class="speech-text"><span id="play-greeting" data-i18n="play.begin">Shall we begin?</span> <span class="cursor" aria-hidden="true">▼</span></p>
         </div>
       </div>
       <div class="panel play-card">
         <fieldset class="lang-picker" id="lang-picker">
-          <legend>Language</legend>
+          <legend data-i18n="play.language">Language</legend>
         </fieldset>
         <div class="save-picker">
-          <label for="play-profile">Save</label>
+          <label for="play-profile" data-i18n="play.save">Save</label>
           <select id="play-profile" class="profile-select" data-new-form="play-new-form"></select>
         </div>
         <form class="playlist-form name-form" id="play-new-form" hidden>
-          <input type="text" maxlength="40" placeholder="Name of the new save" aria-label="Name of the new save">
-          <button class="btn ghost small">Create</button>
-          <button class="btn ghost small" type="button" data-cancel>Cancel</button>
+          <input type="text" maxlength="40" placeholder="Name of the new save" aria-label="Name of the new save"
+            data-i18n-placeholder="saves.newSaveName" data-i18n-aria="saves.newSaveName">
+          <button class="btn ghost small" data-i18n="common.create">Create</button>
+          <button class="btn ghost small" type="button" data-cancel data-i18n="common.cancel">Cancel</button>
         </form>
-        <button id="play" class="btn play"><span>▶ Play</span><span class="play-key" aria-hidden="true">Enter ↵</span></button>
+        <button id="play" class="btn play"><span data-i18n="play.start">▶ Play</span><span class="play-key" aria-hidden="true">Enter ↵</span></button>
         <div id="play-msg" class="message" role="status"></div>
       </div>
     </div>
 
     <!-- The game's own music, read from its data on this computer: the player left, the tracks right -->
     <div class="view" id="view-music" hidden>
-      <aside class="panel playlist" id="playlist" aria-label="Music">
+      <aside class="panel playlist" id="playlist" aria-label="Music" data-i18n-aria="nav.music">
         <div class="player">
-        <div class="panel-head"><div><p class="kicker">II · The music box</p><h2 class="display">Music</h2></div></div>
+        <div class="panel-head"><div><p class="kicker" data-i18n="music.kicker">II · The music box</p><h2 class="display" data-i18n="nav.music">Music</h2></div></div>
         <div class="disc" aria-hidden="true"><span>猫箱</span></div>
-        <p class="now-title" id="now-title">Pick a track</p>
+        <p class="now-title" id="now-title" data-i18n="music.pick">Pick a track</p>
         <div class="seek">
           <span class="time" id="music-time">0:00</span>
-          <input type="range" id="music-seek" min="0" max="1000" value="0" step="1" aria-label="Position in the track" disabled>
+          <input type="range" id="music-seek" min="0" max="1000" value="0" step="1" aria-label="Position in the track" data-i18n-aria="music.position" disabled>
           <span class="time" id="music-length">0:00</span>
         </div>
         <div class="transport">
-          <button class="btn ghost small mode" id="music-shuffle" aria-label="Shuffle">
+          <button class="btn ghost small mode" id="music-shuffle" aria-label="Shuffle" data-i18n-aria="music.shuffle">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2.5 0 3.8 1.3 5.5 5s3 5 5.5 5H21M3 17h3.5c1.4 0 2.4-.4 3.3-1.3M14.2 8.3c.9-.9 1.9-1.3 3.3-1.3H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>
           </button>
-          <button class="btn ghost small icon" id="music-prev" aria-label="Previous track">
+          <button class="btn ghost small icon" id="music-prev" aria-label="Previous track" data-i18n-aria="music.previous">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M19 5v14l-10-7zM5 5h2.5v14H5z"/></svg>
           </button>
-          <button class="btn ghost small" id="music-toggle" aria-label="Play or pause">&#9654;</button>
-          <button class="btn ghost small icon" id="music-next" aria-label="Next track">
+          <button class="btn ghost small" id="music-toggle" aria-label="Play or pause" data-i18n-aria="music.playPause">&#9654;</button>
+          <button class="btn ghost small icon" id="music-next" aria-label="Next track" data-i18n-aria="music.next">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5 5v14l10-7zM16.5 5H19v14h-2.5z"/></svg>
           </button>
-          <button class="btn ghost small mode" id="music-repeat" aria-label="Repeat">
+          <button class="btn ghost small mode" id="music-repeat" aria-label="Repeat" data-i18n-aria="music.repeat">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3 3-3"/></svg>
             <span class="one-mark">1</span>
           </button>
         </div>
         <div class="volume">
           <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>
-          <input type="range" id="music-volume" min="0" max="100" value="60" aria-label="Volume">
+          <input type="range" id="music-volume" min="0" max="100" value="60" aria-label="Volume" data-i18n-aria="music.volume">
         </div>
         <div class="music-lists">
-          <select id="music-list" aria-label="Playlist"></select>
-          <button class="btn ghost small" id="playlist-new">New</button>
-          <button class="btn ghost small" id="playlist-rename" hidden>Rename</button>
-          <button class="btn ghost small" id="playlist-delete" hidden>Delete</button>
+          <select id="music-list" aria-label="Playlist" data-i18n-aria="music.playlist"></select>
+          <button class="btn ghost small" id="playlist-new" data-i18n="music.new">New</button>
+          <button class="btn ghost small" id="playlist-rename" data-i18n="common.rename" hidden>Rename</button>
+          <button class="btn ghost small" id="playlist-delete" data-i18n="common.delete" hidden>Delete</button>
         </div>
         <form class="playlist-form" id="playlist-form" hidden>
-          <input type="text" id="playlist-name" maxlength="40" placeholder="Playlist name" aria-label="Playlist name">
-          <button class="btn ghost small">Save</button>
-          <button class="btn ghost small" type="button" id="playlist-cancel">Cancel</button>
+          <input type="text" id="playlist-name" maxlength="40" placeholder="Playlist name" aria-label="Playlist name"
+            data-i18n-placeholder="music.playlistName" data-i18n-aria="music.playlistName">
+          <button class="btn ghost small" data-i18n="music.save">Save</button>
+          <button class="btn ghost small" type="button" id="playlist-cancel" data-i18n="common.cancel">Cancel</button>
         </form>
         <div id="music-msg" class="message" role="status"></div>
         </div>
         <div class="track-pane">
-          <input type="search" class="music-search" id="music-search" placeholder="Search the soundtrack" aria-label="Search the tracks">
+          <input type="search" class="music-search" id="music-search" placeholder="Search the soundtrack" aria-label="Search the tracks"
+            data-i18n-placeholder="music.search" data-i18n-aria="music.searchLabel">
           <ol class="tracks" id="tracks"></ol>
         </div>
         <div class="add-menu" id="add-menu" hidden></div>
@@ -253,11 +269,12 @@
     <div class="view" id="view-languages" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <div><p class="kicker">III · The tongues</p><h2 class="display">Languages</h2></div>
-          <button id="check-updates" class="btn ghost">Check for updates</button>
+          <div><p class="kicker" data-i18n="lang.kicker">III · The tongues</p><h2 class="display" data-i18n="nav.languages">Languages</h2></div>
+          <button id="check-updates" class="btn ghost" data-i18n="common.checkUpdates">Check for updates</button>
         </div>
-        <p class="note">The fan translations were made for the Switch release, not for Open Catbox, and are
-          downloaded from their authors. Please don't contact their authors for help with Open Catbox.</p>
+        <p class="note" data-i18n="lang.note">The fan translations were made for the Switch release. The launcher
+          downloads the English translations from their authors. For Chinese, install your own copy. Please don't
+          contact the translators for help with Open Catbox.</p>
         <div id="lang-cards" class="cards"></div>
       </div>
     </div>
@@ -265,41 +282,44 @@
     <div class="view" id="view-saves" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <div><p class="kicker">IV · The ledger</p><h2 class="display">Saves</h2></div>
-          <button class="btn ghost small folder-btn" id="saves-open">Show folder</button>
+          <div><p class="kicker" data-i18n="saves.kicker">IV · The ledger</p><h2 class="display" data-i18n="nav.saves">Saves</h2></div>
+          <button class="btn ghost small folder-btn" id="saves-open" data-i18n="common.showFolder">Show folder</button>
         </div>
 
         <div class="ledger">
         <div class="ledger-col">
         <section class="group">
-          <h3>Save file</h3>
+          <h3 data-i18n="saves.file">Save file</h3>
           <div class="profile-row">
-            <select id="saves-profile" class="profile-select" data-new-form="saves-new-form" aria-label="Save"></select>
-            <button class="btn ghost small" id="profile-rename">Rename…</button>
-            <button class="btn ghost small" id="profile-delete">Delete…</button>
+            <select id="saves-profile" class="profile-select" data-new-form="saves-new-form" aria-label="Save"
+              data-i18n-aria="saves.select"></select>
+            <button class="btn ghost small" id="profile-rename" data-i18n="saves.renameMore">Rename…</button>
+            <button class="btn ghost small" id="profile-delete" data-i18n="saves.deleteMore">Delete…</button>
           </div>
           <form class="playlist-form name-form" id="saves-new-form" hidden>
-          <input type="text" maxlength="40" placeholder="Name of the new save" aria-label="Name of the new save">
-          <button class="btn ghost small">Create</button>
-          <button class="btn ghost small" type="button" data-cancel>Cancel</button>
+          <input type="text" maxlength="40" placeholder="Name of the new save" aria-label="Name of the new save"
+            data-i18n-placeholder="saves.newSaveName" data-i18n-aria="saves.newSaveName">
+          <button class="btn ghost small" data-i18n="common.create">Create</button>
+          <button class="btn ghost small" type="button" data-cancel data-i18n="common.cancel">Cancel</button>
         </form>
           <form class="playlist-form name-form" id="rename-form" hidden>
-          <input type="text" maxlength="40" placeholder="New name" aria-label="New name">
-          <button class="btn ghost small">Rename</button>
-          <button class="btn ghost small" type="button" data-cancel>Cancel</button>
+          <input type="text" maxlength="40" placeholder="New name" aria-label="New name"
+            data-i18n-placeholder="saves.newName" data-i18n-aria="saves.newName">
+          <button class="btn ghost small" data-i18n="common.rename">Rename</button>
+          <button class="btn ghost small" type="button" data-cancel data-i18n="common.cancel">Cancel</button>
         </form>
           <p class="note" id="save-summary"></p>
           <ol class="slots" id="save-slots"></ol>
           <div class="actions start">
-            <button class="btn ghost" id="save-backup">Back up now</button>
-            <button class="btn ghost" id="save-export">Export…</button>
-            <button class="btn ghost" id="import-save">Import…</button>
+            <button class="btn ghost" id="save-backup" data-i18n="saves.backUp">Back up now</button>
+            <button class="btn ghost" id="save-export" data-i18n="saves.export">Export…</button>
+            <button class="btn ghost" id="import-save" data-i18n="saves.import">Import…</button>
           </div>
           <div id="saves-msg" class="message" role="status"></div>
         </section>
 
         <section class="group" id="progress-group" hidden>
-          <h3>Progress</h3>
+          <h3 data-i18n="progress.title">Progress</h3>
           <p class="note" id="progress-note"></p>
           <div class="meters" id="progress-list"></div>
         </section>
@@ -307,31 +327,34 @@
 
         <div class="ledger-col">
         <section class="group">
-          <h3>Move to another device</h3>
-          <p class="note">Send this save to the launcher on another computer or phone, or receive one from it. Both
-            need to be on the same network, such as your home Wi-Fi.</p>
+          <h3 data-i18n="transfer.title">Move to another device</h3>
+          <p class="note" data-i18n="transfer.note">Send this save to the launcher on another computer or phone, or
+            receive one from it. Both need to be on the same network, such as your home Wi-Fi.</p>
           <div class="transfer-buttons">
-            <button class="btn send" id="send-save"><small>Outgoing</small>Send…</button>
-            <button class="btn receive" id="receive-save"><small>Incoming</small>Receive…</button>
+            <button class="btn send" id="send-save"><small data-i18n="transfer.outgoing">Outgoing</small><span data-i18n="transfer.send">Send…</span></button>
+            <button class="btn receive" id="receive-save"><small data-i18n="transfer.incoming">Incoming</small><span data-i18n="transfer.receive">Receive…</span></button>
           </div>
           <div class="transfer-box" id="send-box" hidden>
-            <p>On the other device, choose <b>Receive…</b> and enter <b class="code" id="send-code"></b></p>
+            <p data-i18n-html="transfer.enter">On the other device, choose <b data-i18n="transfer.receive">Receive…</b>
+              and enter <b class="code" id="send-code"></b></p>
             <p class="note" id="send-address"></p>
-            <button class="btn ghost small" id="send-stop">Stop</button>
+            <button class="btn ghost small" id="send-stop" data-i18n="transfer.stop">Stop</button>
           </div>
           <form class="playlist-form transfer-box" id="receive-form" hidden>
-            <input type="text" id="receive-code" inputmode="numeric" maxlength="7" placeholder="Code" aria-label="Code">
-            <input type="text" id="receive-address" placeholder="Address (only if not found)" aria-label="Address">
-            <button class="btn ghost small">Receive</button>
-            <button class="btn ghost small" type="button" data-cancel>Cancel</button>
+            <input type="text" id="receive-code" inputmode="numeric" maxlength="7" placeholder="Code" aria-label="Code"
+              data-i18n-placeholder="transfer.code" data-i18n-aria="transfer.code">
+            <input type="text" id="receive-address" placeholder="Address (only if not found)" aria-label="Address"
+              data-i18n-placeholder="transfer.addressHint" data-i18n-aria="transfer.address">
+            <button class="btn ghost small" data-i18n="transfer.receiveNow">Receive</button>
+            <button class="btn ghost small" type="button" data-cancel data-i18n="common.cancel">Cancel</button>
           </form>
           <div id="transfer-msg" class="message" role="status"></div>
         </section>
 
         <section class="group">
-          <h3>Backups</h3>
-          <p class="note">One is made each time you press Play. The last 10 of those are kept; the ones you make
-            stay until you delete them.</p>
+          <h3 data-i18n="saves.backups">Backups</h3>
+          <p class="note" data-i18n="saves.backupsNote">One is made each time you press Play. The last 10 of those are
+            kept; the ones you make stay until you delete them.</p>
           <div class="cards" id="backup-list"></div>
         </section>
         </div>
@@ -342,11 +365,12 @@
     <div class="view" id="view-screenshots" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <div><p class="kicker">V · The picture box</p><h2 class="display">Screenshots</h2></div>
-          <button class="btn ghost small folder-btn" id="shots-open">Show folder</button>
+          <div><p class="kicker" data-i18n="shots.kicker">V · The picture box</p><h2 class="display" data-i18n="nav.screenshots">Screenshots</h2></div>
+          <button class="btn ghost small folder-btn" id="shots-open" data-i18n="common.showFolder">Show folder</button>
         </div>
-        <p class="note"><span class="pc-only">Press F12 in the game to take one.</span><span class="android-only">In the
-          story, tap Screenshot beside the picture to take one.</span></p>
+        <p class="note"><span class="pc-only" data-i18n="shots.keyNote">Press F12 in the game to take one.</span><span
+          class="android-only" data-i18n="shots.touchNote">In the story, tap Screenshot beside the picture to take
+          one.</span></p>
         <div id="shots-msg" class="message" role="status"></div>
         <div class="shots" id="shot-list"></div>
       </div>
@@ -355,10 +379,10 @@
     <div class="viewer" id="shot-viewer" hidden>
       <img id="shot-full" alt="">
       <div class="actions">
-        <button class="btn ghost android-only" id="shot-share">Share</button>
-        <button class="btn ghost folder-btn" id="shot-reveal">Show in folder</button>
-        <button class="btn ghost" id="shot-delete">Delete</button>
-        <button class="btn" id="shot-close">Close</button>
+        <button class="btn ghost android-only" id="shot-share" data-i18n="shots.share">Share</button>
+        <button class="btn ghost folder-btn" id="shot-reveal" data-i18n="shots.reveal">Show in folder</button>
+        <button class="btn ghost" id="shot-delete" data-i18n="common.delete">Delete</button>
+        <button class="btn" id="shot-close" data-i18n="common.close">Close</button>
       </div>
       <div id="shot-msg" class="message" role="status"></div>
     </div>
@@ -366,14 +390,14 @@
     <div class="view" id="view-mods" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <div><p class="kicker">VI · The workshop</p><h2 class="display">Mods</h2></div>
-          <button class="btn ghost small folder-btn" id="mods-open">Show folder</button>
+          <div><p class="kicker" data-i18n="mods.kicker">VI · The workshop</p><h2 class="display" data-i18n="nav.mods">Mods</h2></div>
+          <button class="btn ghost small folder-btn" id="mods-open" data-i18n="common.showFolder">Show folder</button>
         </div>
-        <p class="note">Mods change the game's pictures, sounds and text. Where two change the same file, the higher one
-          wins. Changes apply the next time you press Play.</p>
+        <p class="note" data-i18n="mods.note">Mods change the game's pictures, sounds and text. Where two change the
+          same file, the higher one wins. Changes apply the next time you press Play.</p>
         <div class="actions start">
-          <button class="btn ghost" id="mod-add-folder">Add folder…</button>
-          <button class="btn ghost" id="mod-add-zip">Add .zip…</button>
+          <button class="btn ghost" id="mod-add-folder" data-i18n="mods.addFolder">Add folder…</button>
+          <button class="btn ghost" id="mod-add-zip" data-i18n="mods.addZip">Add .zip…</button>
         </div>
         <div id="mods-msg" class="message" role="status"></div>
         <div class="cards" id="mod-list"></div>
@@ -382,96 +406,110 @@
 
     <div class="view" id="view-settings" hidden>
       <div class="panel scroll">
-        <div class="panel-head"><div><p class="kicker">VII · The study</p><h2 class="display">Settings</h2></div></div>
+        <div class="panel-head"><div><p class="kicker" data-i18n="settings.kicker">VII · The study</p><h2 class="display" data-i18n="nav.settings">Settings</h2></div></div>
 
         <section class="group">
-          <h3>Game data</h3>
+          <h3 data-i18n="settings.language">Launcher language</h3>
+          <div class="field">
+            <select class="ui-language" aria-label="Launcher language" data-i18n-aria="settings.language">
+              <option value="auto" data-i18n="settings.auto">Auto (follow system)</option>
+              <option value="en">English</option>
+              <option value="zh">简体中文</option>
+            </select>
+          </div>
+          <p class="note" data-i18n="settings.languageNote">For the launcher itself. Pick the game's language on
+            Play.</p>
+        </section>
+
+        <section class="group">
+          <h3 data-i18n="settings.data">Game data</h3>
           <div class="file-row">
-            <div class="file-label">Data folder </div>
+            <div class="file-label" data-i18n="settings.dataFolder">Data folder</div>
             <output class="path" id="data-dir"></output>
-            <button class="btn ghost" id="move-data">Move…</button>
+            <button class="btn ghost" id="move-data" data-i18n="settings.move">Move…</button>
           </div>
           <div class="actions start">
-            <button class="btn ghost" id="rerun-setup">Run setup again</button>
+            <button class="btn ghost" id="rerun-setup" data-i18n="settings.runSetup">Run setup again</button>
           </div>
         </section>
 
         <section class="group">
-          <h3>Display</h3>
+          <h3 data-i18n="settings.display">Display</h3>
           <label class="switch">
             <input type="checkbox" id="fullscreen">
             <span class="switch-track" aria-hidden="true"></span>
-            Start in fullscreen
+            <span data-i18n="settings.fullscreen">Start in fullscreen</span>
           </label>
         </section>
 
         <section class="group">
-          <h3>Title picture</h3>
+          <h3 data-i18n="settings.titlePicture">Title picture</h3>
           <p class="note" id="title-note"></p>
           <div class="title-picks" id="title-picks"></div>
         </section>
 
         <section class="group">
-          <h3>Music</h3>
+          <h3 data-i18n="nav.music">Music</h3>
           <div class="field">
-            <label for="music-crossfade">Crossfade between tracks</label>
+            <label for="music-crossfade" data-i18n="settings.crossfade">Crossfade between tracks</label>
             <select id="music-crossfade">
-              <option value="0">Off</option>
-              <option value="1">1 second</option>
-              <option value="2">2 seconds</option>
-              <option value="3">3 seconds</option>
-              <option value="5">5 seconds</option>
+              <option value="0" data-i18n="common.off">Off</option>
+              <option value="1" data-i18n="settings.seconds1">1 second</option>
+              <option value="2" data-i18n="settings.seconds2">2 seconds</option>
+              <option value="3" data-i18n="settings.seconds3">3 seconds</option>
+              <option value="5" data-i18n="settings.seconds5">5 seconds</option>
             </select>
           </div>
           <div class="field">
-            <label for="music-loops">Times a track loops</label>
+            <label for="music-loops" data-i18n="settings.loops">Times a track loops</label>
             <select id="music-loops">
-              <option value="1">Once</option>
-              <option value="2">Twice</option>
-              <option value="3">3 times</option>
+              <option value="1" data-i18n="settings.once">Once</option>
+              <option value="2" data-i18n="settings.twice">Twice</option>
+              <option value="3" data-i18n="settings.thrice">3 times</option>
             </select>
           </div>
           <div class="field">
-            <label for="music-fade-out">Fade out at the end</label>
+            <label for="music-fade-out" data-i18n="settings.fadeOut">Fade out at the end</label>
             <select id="music-fade-out">
-              <option value="0">Off</option>
-              <option value="2">2 seconds</option>
-              <option value="4">4 seconds</option>
-              <option value="8">8 seconds</option>
+              <option value="0" data-i18n="common.off">Off</option>
+              <option value="2" data-i18n="settings.seconds2">2 seconds</option>
+              <option value="4" data-i18n="settings.seconds4">4 seconds</option>
+              <option value="8" data-i18n="settings.seconds8">8 seconds</option>
             </select>
           </div>
           <label class="switch">
             <input type="checkbox" id="music-keep-playing">
             <span class="switch-track" aria-hidden="true"></span>
-            Keep playing when the game starts
+            <span data-i18n="settings.keepPlaying">Keep playing when the game starts</span>
           </label>
         </section>
 
         <section class="group">
-          <h3>Launcher</h3>
+          <h3 data-i18n="settings.launcher">Launcher</h3>
           <div class="field">
             <span>Open Catbox <span class="app-version"></span></span>
-            <button class="btn ghost small" id="check-app-update">Check for updates</button>
-            <button class="btn ghost small" id="open-uninstall" hidden>Uninstall…</button>
+            <button class="btn ghost small" id="check-app-update" data-i18n="common.checkUpdates">Check for updates</button>
+            <button class="btn ghost small" id="open-uninstall" data-i18n="settings.uninstall" hidden>Uninstall…</button>
           </div>
           <div id="app-update-msg" class="message" role="status"></div>
         </section>
 
         <section class="group">
-          <h3>Troubleshooting</h3>
+          <h3 data-i18n="settings.troubleshooting">Troubleshooting</h3>
           <div class="field android-device-only">
-            <label for="android-graphics">Graphics</label>
+            <label for="android-graphics" data-i18n="settings.graphics">Graphics</label>
             <select id="android-graphics">
-              <option value="auto">Automatic (Vulkan)</option>
+              <option value="auto" data-i18n="settings.graphicsAuto">Automatic (Vulkan)</option>
               <option value="gl">OpenGL ES</option>
               <option value="vulkan">Vulkan</option>
             </select>
           </div>
-          <p class="note android-device-only">If the game closes on a black screen, switch to OpenGL ES.</p>
+          <p class="note android-device-only" data-i18n="settings.graphicsNote">If the game closes on a black screen,
+            switch to OpenGL ES.</p>
           <label class="switch">
             <input type="checkbox" id="debug-logging">
             <span class="switch-track" aria-hidden="true"></span>
-            Debug logging
+            <span data-i18n="settings.debug">Debug logging</span>
           </label>
         </section>
         <div id="settings-msg" class="message" role="status"></div>
@@ -481,8 +519,8 @@
     <div class="view" id="view-history" hidden>
       <div class="panel scroll">
         <div class="panel-head">
-          <div><p class="kicker">VIII · The chronicle</p><h2 class="display">Version history</h2></div>
-          <button class="btn ghost small" id="history-check-update">Check for updates</button>
+          <div><p class="kicker" data-i18n="history.kicker">VIII · The chronicle</p><h2 class="display" data-i18n="nav.history">Version history</h2></div>
+          <button class="btn ghost small" id="history-check-update" data-i18n="common.checkUpdates">Check for updates</button>
         </div>
         <div id="history-update-msg" class="message" role="status"></div>
         <div id="history-msg" class="message" role="status"></div>
@@ -492,27 +530,33 @@
 
     <div class="view" id="view-about" hidden>
       <div class="panel scroll prose">
-        <div class="panel-head"><div><p class="kicker">IX · The authors</p><h2 class="display">About</h2></div></div>
-        <p><strong>Open Catbox Project</strong> is a free PC port of
-          <em>Umineko no Naku Koro ni Saku</em>, under the Mozilla Public License 2.0.
-          <a href="https://github.com/vVKamiVv/Open-Catbox-Project">Source code</a></p>
-        <p>Created by <strong>TruEKami</strong>.</p>
-        <p>It is built on <a href="https://github.com/DCNick3/shin">shin</a> by DCNick3 and its contributors.</p>
-        <h3>Translations</h3>
-        <p><strong>Catbox English</strong> by &amp;Olga and its contributors
-          (<a href="https://github.com/andOlga/umineko-catbox-english">repository</a>).<br>
-          <strong>Catbox X</strong> by Foxdear
-          (<a href="https://github.com/Foxdear/umineko-catbox-X-english">repository</a>).<br>
-          Both were made for the Switch release, not for Open Catbox. Please don't contact their authors for help
-          with Open Catbox.</p>
-        <h3>The game</h3>
-        <p><em>Umineko no Naku Koro ni</em> was created by Ryukishi07 and 07th Expansion. The Switch release
-          <em>Saku</em> is published by Entergram. <strong>You need to own the game.</strong></p>
-        <h3>Also used</h3>
-        <p>Tauri · SDL3 · winit · Recomp Achievements · hactool and LibHac · the Cinzel, Cormorant Garamond and
-          Shippori Mincho B1 typefaces (SIL Open Font Licence).</p>
+        <div class="panel-head"><div><p class="kicker" data-i18n="about.kicker">IX · The authors</p><h2 class="display" data-i18n="nav.about">About</h2></div></div>
+        <p data-i18n-html="about.port"><strong>Open Catbox Project</strong> is a free PC port of
+          <em data-i18n="about.uminekoSaku">Umineko no Naku Koro ni Saku</em>, under the Mozilla Public License 2.0.
+          <a href="https://github.com/vVKamiVv/Open-Catbox-Project" data-i18n="about.source">Source code</a></p>
+        <p data-i18n-html="about.by">Created by <strong>TruEKami</strong>.</p>
+        <p data-i18n-html="about.shin">It is built on <a href="https://github.com/DCNick3/shin">shin</a> by DCNick3 and
+          its contributors.</p>
+        <h3 data-i18n="about.translations">Translations</h3>
+        <p><span data-i18n-html="about.english"><strong>Catbox English</strong> by &amp;Olga and its contributors (<a
+          href="https://github.com/andOlga/umineko-catbox-english"
+          data-i18n="about.repository">repository</a>).</span><br>
+          <span data-i18n-html="about.x"><strong>Catbox X</strong> by Foxdear (<a
+            href="https://github.com/Foxdear/umineko-catbox-X-english"
+            data-i18n="about.repository">repository</a>).</span><br>
+          <span data-i18n-html="about.chinese"><strong data-i18n="about.chineseName">Simplified Chinese</strong> by
+            SNSTeam (<a href="https://snsteam.club/saku/" data-i18n="about.website">website</a>).</span><br>
+          <span data-i18n="about.contact">These were made for the Switch release, not for Open Catbox. Please don't
+            contact their authors for help with Open Catbox.</span></p>
+        <h3 data-i18n="about.game">The game</h3>
+        <p data-i18n-html="about.gameText"><em data-i18n="about.umineko">Umineko no Naku Koro ni</em> was created by
+          Ryukishi07 and 07th Expansion. The Switch release <em data-i18n="about.saku">Saku</em> is published by
+          Entergram. <strong data-i18n="about.own">You need to own the game.</strong></p>
+        <h3 data-i18n="about.also">Also used</h3>
+        <p data-i18n="about.alsoText">Tauri · SDL3 · winit · Recomp Achievements · hactool and LibHac · the Cinzel,
+          Cormorant Garamond and Shippori Mincho B1 typefaces (SIL Open Font Licence).</p>
         <details id="notices">
-          <summary>Third-party licences</summary>
+          <summary data-i18n="about.notices">Third-party licences</summary>
           <pre id="notices-text" class="notices"></pre>
         </details>
       </div>
@@ -521,27 +565,28 @@
 
   <!-- A newer launcher is available (checked on start and from Settings) -->
   <aside id="update-banner" class="update-banner" role="status" hidden>
-    <p class="kicker">Update available</p>
+    <p class="kicker" data-i18n="update.kicker">Update available</p>
     <h3 id="update-title"></h3>
     <p id="update-notes" class="update-notes"></p>
     <div id="update-progress" class="bar" hidden><span></span></div>
     <div id="update-msg" class="message" role="status"></div>
     <div class="actions">
-      <button id="update-later" class="btn ghost small">Later</button>
-      <button id="update-now" class="btn primary small">Update now</button>
+      <button id="update-later" class="btn ghost small" data-i18n="update.later">Later</button>
+      <button id="update-now" class="btn primary small" data-i18n="update.now">Update now</button>
     </div>
   </aside>
 
   <!-- Once, after settings, data and saves were brought in from %APPDATA% -->
   <aside id="notice" class="update-banner notice" role="status" hidden>
-    <p class="kicker">A new home</p>
-    <h3>Everything is in one folder now</h3>
+    <p class="kicker" data-i18n="notice.kicker">A new home</p>
+    <h3 data-i18n="notice.title">Everything is in one folder now</h3>
     <p id="notice-text" class="update-notes"></p>
     <div class="actions">
-      <button id="notice-ok" class="btn primary small">OK</button>
+      <button id="notice-ok" class="btn primary small" data-i18n="notice.ok">OK</button>
     </div>
   </aside>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="music.js"></script>
 </body>

@@ -50,6 +50,7 @@ mod title_demo;
 mod ui;
 mod update;
 mod wiper;
+mod zh;
 // mod window;
 
 /// What the game starts once, before its first window: the deadlock check and the task pools (on iOS the launcher

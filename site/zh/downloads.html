@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>下载 · Open Catbox Project</title>
+  <meta name="description" content="下载适用于 Windows、macOS、Linux（AppImage、.deb、.rpm）、Android 和 iOS 的 Open Catbox 及所有历史版本。">
+  <meta property="og:title" content="下载 · Open Catbox Project">
+  <meta property="og:description" content="下载适用于 Windows、macOS、Linux（AppImage、.deb、.rpm）、Android 和 iOS 的 Open Catbox 及所有历史版本。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/zh/downloads.html">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/downloads.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/downloads.html">
+  <link rel="icon" href="../favicon.png?v=1.2.0" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="preload" href="../fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
+</head>
+<body class="board">
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
+      <nav class="nav" aria-label="站点导航">
+        <a href="./">首页</a>
+        <a href="downloads.html" aria-current="page">下载</a>
+        <a href="modding.html">Mod 指南</a>
+        <a href="credits.html">致谢</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="切换语言" title="切换语言">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="../downloads.html" hreflang="en" lang="en">English</a>
+            <a href="downloads.html" hreflang="zh-CN" lang="zh-CN" aria-current="page">简体中文</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+    <main>
+      <section class="wrap hero short">
+        <h1 class="display page-title">下载</h1>
+        <p class="release" id="latest">最新版本。免费开源。</p>
+        <nav class="chips" aria-label="平台跳转">
+          <a href="#windows">Windows</a>
+          <a href="#mac">macOS</a>
+          <a href="#linux">Linux</a>
+          <a href="#android">Android</a>
+          <a href="#ios">iPhone 与 iPad</a>
+        </nav>
+        <p class="dim caution">截至 2026-12-08：<span class="red">红色</span>表示经过最多测试，<span class="blue-word">蓝色</span>表示仍在持续验证中。欢迎在
+          <a href="https://github.com/vVKamiVv/Open-Catbox-Project/issues/new/choose">GitHub Issues</a> 反馈问题。</p>
+      </section>
+
+      <section class="wrap block bring">
+        <div class="needs cut">
+          <div class="needs-head">
+            <svg class="catbox-icon" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 20h48v26H8z"/><path class="flaps" d="M8 20 2 9l24-4 6 15M56 20l6-11-24-4-6 15"/><path class="tape" d="M27 20v10h10V20"/></svg>
+            <div><h2 class="h3">你需要准备</h2><p class="box-line">不包含任何游戏数据：寄出的是一只空猫箱，游戏本体由你自己带入。</p></div>
+          </div>
+          <ul>
+            <li>从你自己的 Switch 导出的游戏本体（NSP、XCI 或 <code>.nup</code>）</li>
+            <li>你的主机密钥文件 <code>prod.keys</code>（<code>.nup</code> 无需此文件）</li>
+            <li>游玩日语原版时，如导出文件未合并更新，还需 1.0.3 更新补丁</li>
+            <li>游玩简体中文时，需自备<a href="https://snsteam.club/saku/">日不落汉化组（SNSTeam）</a>Switch 汉化补丁（<code>.zip</code>，桌面端也可使用解压后的文件夹）——该补丁为 Switch 版制作，本项目绝不打包或托管，汉化组亦未参与本项目</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Links use the release's stable file names, so they work even when GitHub's API cannot be reached; the
+           script only adds the version, sizes and the earlier versions. -->
+      <section class="wrap block">
+        <div class="systems">
+          <div class="panel system" data-os="windows" id="windows">
+            <p class="yours" hidden>你的当前系统</p>
+            <h2 class="display">Windows</h2>
+            <p class="said red">经过最多实测。</p>
+            <p class="dim">Windows 10 及以上，64 位。</p>
+            <div class="buttons">
+              <a class="btn play" data-file="OpenCatbox-Setup.exe"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-Setup.exe">安装程序<span class="size"></span></a>
+            </div>
+            <ol class="steps">
+              <li>运行 <code>OpenCatbox-Setup.exe</code>。</li>
+              <li>选择你的游戏导出文件（NSP 或 XCI 需同时选择 <code>prod.keys</code>）以及游玩语言；简体中文可在启动器<strong>语言</strong>页本地安装你的补丁。</li>
+              <li>点击<strong>开始游戏</strong>。</li>
+            </ol>
+          </div>
+
+          <div class="panel system" data-os="mac" id="mac">
+            <p class="yours" hidden>你的当前系统</p>
+            <h2 class="display">macOS</h2>
+            <p class="said blue">尚未在真实 Mac 上测试。</p>
+            <p class="dim">macOS 11 及以上，支持 Apple Silicon 与 Intel。</p>
+            <div class="buttons">
+              <a class="btn play" data-file="OpenCatbox-macOS.dmg"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-macOS.dmg">.dmg<span class="size"></span></a>
+            </div>
+            <p class="dim">由于应用未经 Apple 签名，首次启动时 macOS 会进行一次拦截：</p>
+            <ol class="steps">
+              <li>将 <strong>Open Catbox</strong> 拖入“应用程序”并打开。</li>
+              <li>当 macOS 提示无法验证时，点击<strong>完成</strong>。</li>
+              <li>打开<strong>系统设置 → 隐私与安全性</strong>，点击<strong>仍要打开</strong>并确认。</li>
+            </ol>
+          </div>
+
+          <div class="panel system" data-os="linux" id="linux">
+            <p class="yours" hidden>你的当前系统</p>
+            <h2 class="display">Linux</h2>
+            <p class="said blue">目前测试少于 Windows。</p>
+            <p class="dim">64 位（x86_64）。</p>
+            <div class="buttons">
+              <a class="btn play" data-file="OpenCatbox-x86_64.AppImage"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-x86_64.AppImage">AppImage<span class="size"></span></a>
+              <a class="btn" data-file="OpenCatbox-amd64.deb"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-amd64.deb">.deb<span class="size"></span></a>
+              <a class="btn" data-file="OpenCatbox-x86_64.rpm"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox-x86_64.rpm">.rpm<span class="size"></span></a>
+            </div>
+            <ul>
+              <li><strong>AppImage：</strong>赋予可执行权限后直接运行。</li>
+              <li><strong>.deb</strong>（Debian、Ubuntu）：<span class="cmd"><code>sudo apt install ./OpenCatbox-amd64.deb</code></span></li>
+              <li><strong>.rpm</strong>（Fedora）：<span class="cmd"><code>sudo dnf install ./OpenCatbox-x86_64.rpm</code></span></li>
+            </ul>
+            <details class="trouble">
+              <summary>遇到问题？点击展开排查</summary>
+              <p class="dim"><strong>AppImage 无法打开：</strong>请安装 FUSE（Ubuntu 24.04 为 <code>libfuse2t64</code>）。</p>
+              <p class="dim"><strong>影片被跳过：</strong>播放影片需要视频解码器。.deb 与 .rpm 会自动安装依赖；AppImage 使用系统的 GStreamer 或 <code>ffmpeg</code>，Fedora 请安装 <code>gstreamer1-plugin-openh264</code>。</p>
+              <p class="dim"><strong>在 X11 桌面更新后游戏无法启动：</strong>请安装 <code>libxkbcommon-x11-0</code>（Debian、Ubuntu）或 <code>libxkbcommon-x11</code>（Fedora）。</p>
+            </details>
+          </div>
+
+          <div class="panel system" data-os="android" id="android">
+            <p class="yours" hidden>你的当前系统</p>
+            <h2 class="display">Android</h2>
+            <p class="said blue">目前测试少于 Windows。</p>
+            <p class="dim">Android 9 及以上：手机、平板与 Chromebook。游戏数据约占 11 GB。</p>
+            <p class="dim">支持触屏或手柄游玩：<a href="index.html#touch">查看触屏按钮布局</a>。</p>
+            <div class="buttons">
+              <a class="btn play" data-file="OpenCatbox.apk"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox.apk">APK<span class="size"></span></a>
+            </div>
+            <ol class="steps">
+              <li>打开 APK，按 Android 提示允许从浏览器安装应用一次。</li>
+              <li>将游戏导出文件与密钥复制到设备，然后在应用内完成首次设置。</li>
+            </ol>
+            <p class="dim">卸载应用会一并删除游戏数据与存档，请务必先导出存档。有新版本发布时应用会主动提示：点击<strong>立即更新</strong>并打开下载好的 APK 覆盖安装即可。也可以使用 <a href="https://obtainium.imranr.dev/">Obtainium</a> 追踪更新。</p>
+          </div>
+
+          <div class="panel system" data-os="ios" id="ios">
+            <p class="yours" hidden>你的当前系统</p>
+            <h2 class="display">iPhone 与 iPad</h2>
+            <p class="said blue">已在 iPhone 上试跑，尚未在 iPad 实测。</p>
+            <p class="dim">iOS 15 及以上。游戏数据约占 11 GB。</p>
+            <p class="dim">支持触屏或手柄游玩：<a href="index.html#touch">查看触屏按钮布局</a>。</p>
+            <div class="buttons">
+              <a class="btn" data-file="OpenCatbox.ipa"
+                 href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/OpenCatbox.ipa">IPA<span class="size"></span></a>
+            </div>
+            <p class="dim">需通过 <a href="https://altstore.io">AltStore</a> 或 SideStore 安装，并使用你自己的 Apple ID 签名（免费账号即可，之后每 7 天刷新一次）。</p>
+            <ol class="steps">
+              <li>按 AltStore（或 SideStore）官网说明将其安装到设备。</li>
+              <li>在 AltStore 中前往 <strong>Sources → +</strong> 并添加软件源：
+                <span class="cmd"><code>https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/altstore.json</code></span></li>
+              <li>在 <strong>Browse</strong> 中安装 Open Catbox，后续新版本也会显示在更新列表中。</li>
+              <li>将游戏导出文件与密钥复制到“文件”App，再在应用内的首次设置中选择它们。</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap block">
+        <div class="grid">
+          <div class="panel">
+            <h3>RecompLauncher</h3>
+            <p><a href="https://recomplauncher.com/game/open-catbox-project">RecompLauncher</a> 可以为你自动安装、配置并更新 Open Catbox，并支持将 PS4 版的奖杯作为成就解锁。</p>
+          </div>
+          <div class="panel">
+            <h3>给 Mod 作者</h3>
+            <p><code>sdu</code> 可将游戏文件解包并转换为可编辑的图片、音频和文本，详见<a href="modding.html">Mod 指南</a>。</p>
+            <div class="buttons tight">
+              <a class="btn" data-file="sdu-extractor-windows-x64.zip"
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows 版 sdu<span class="size"></span></a>
+              <a class="btn" data-file="sdu-extractor-macos-universal.tar.gz"
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS 版 sdu<span class="size"></span></a>
+              <a class="btn" data-file="sdu-extractor-linux-x86_64.tar.gz"
+                href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux 版 sdu<span class="size"></span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap block">
+        <details class="panel fold">
+          <summary>历史版本</summary>
+          <p class="dim">启动器会自动更新，通常不需要手动下载旧版本。</p>
+          <ul class="versions" id="versions">
+            <li><a href="https://github.com/vVKamiVv/Open-Catbox-Project/releases">在 GitHub 查看全部版本</a></li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="credits.html">致谢</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami 主站</a></p>
+      <p>《海猫鸣泣之时》由 07th Expansion 创作，《咲》由 Entergram 发行。本项目与以上各方、shin 项目及各翻译/汉化团队均无隶属关系。</p>
+    </div>
+  </footer>
+
+  <script src="../effects.js"></script>
+  <script>
+    const ua = navigator.userAgent;
+    // Chromebooks run the Android app; an iPad's Safari says it is a Mac, and a Mac has no touch screen
+    const os = /Android|CrOS/.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "windows";
+    const panel = document.querySelector(`.system[data-os="${os}"]`);
+    panel.classList.add("mine");
+    panel.querySelector(".yours").hidden = false;
+    // this visitor's system comes first
+    panel.parentElement.prepend(panel);
+
+    // a command, or an address to type in, copies with one press
+    document.querySelectorAll(".cmd").forEach((box) => {
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "复制";
+      copy.setAttribute("aria-live", "polite");
+      let back = 0;
+      copy.addEventListener("click", () => {
+        const text = box.querySelector("code");
+        const tell = (word) => {
+          copy.textContent = word;
+          clearTimeout(back);
+          back = setTimeout(() => { copy.textContent = "复制"; }, 2000);
+        };
+        const select = () => { getSelection().selectAllChildren(text); tell("已选中"); };
+        if (navigator.clipboard) navigator.clipboard.writeText(text.textContent).then(() => tell("已复制"), select);
+        else select();
+      });
+      box.append(copy);
+    });
+
+    const mb = (bytes) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
+    const day = (iso) => new Date(iso).toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" });
+    // the files a player downloads, not the updater's signatures, archives and lists
+    // (OpenCatbox-<version>-linux-x86_64.AppImage is a second copy of the AppImage, for RecompLauncher)
+    const playable = (name) => /\.(exe|dmg|AppImage|deb|rpm|apk|ipa)$/.test(name) && !/^OpenCatbox-\d/.test(name);
+
+    const api = (path) =>
+      fetch(`https://api.github.com/repos/vVKamiVv/Open-Catbox-Project/${path}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+
+    // two requests: the latest release answers fast, while GitHub's full list is sometimes slow or times out
+    api("releases/latest")
+      .then((latest) => {
+        document.getElementById("latest").textContent =
+          `${latest.tag_name}，发布于 ${day(latest.published_at)}。免费开源。`;
+        for (const button of document.querySelectorAll("[data-file]")) {
+          const asset = latest.assets.find((a) => a.name === button.dataset.file);
+          if (asset) button.querySelector(".size").textContent = ` · ${mb(asset.size)}`;
+        }
+        return api("releases?per_page=100").then((releases) => [latest, releases]);
+      })
+      .then(([latest, releases]) => {
+        const older = releases.filter((r) => !r.draft && !r.prerelease && r.id !== latest.id);
+        const list = document.getElementById("versions");
+        const all = list.lastElementChild;
+        for (const release of older) {
+          const item = document.createElement("li");
+          const notes = document.createElement("a");
+          notes.href = release.html_url;
+          notes.className = "tag";
+          notes.textContent = release.tag_name;
+          const date = document.createElement("span");
+          date.className = "dim";
+          date.textContent = day(release.published_at);
+          item.append(notes, date);
+          for (const asset of release.assets.filter((a) => playable(a.name))) {
+            const link = document.createElement("a");
+            link.href = asset.browser_download_url;
+            link.textContent = `${asset.name} · ${mb(asset.size)}`;
+            item.append(link);
+          }
+          list.insertBefore(item, all);
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

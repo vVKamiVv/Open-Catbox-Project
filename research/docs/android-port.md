@@ -32,7 +32,7 @@ save, profile and mods chosen in the launcher apply as on PC. When the game ends
 | `data/` | The game data, laid out as the PC launcher's data folder (`data.rom`, `languages/<lang>/...`) | Launcher setup, or `adb push` |
 | `saves/` | `SAVEDATA` and `settings.json` | Game |
 | `launch.txt` | The game's command line for this start | Launcher, on Play |
-| `language.txt` | Only read when there is no `launch.txt`: `en`, `enx` or `ja`; else the first installed language | You, when testing without the launcher |
+| `language.txt` | Only read when there is no `launch.txt`: `en`, `enx`, `ja` or `zh`; else the first installed language | You, when testing without the launcher |
 | `log-filter.txt` | The log filter while the launcher's Debug logging is on; without it the game logs at `info` | Launcher, on Play |
 | `graphics.txt` | `gl` or `vulkan`: the graphics backend to use (see Graphics under Status) | Game, or you |
 | `rl-session.txt` | RecompLauncher's achievements channel for one start; the game reads it once and deletes it | Launcher, on Play |

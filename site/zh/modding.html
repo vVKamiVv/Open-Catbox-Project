@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mod 指南 · Open Catbox Project</title>
+  <meta name="description" content="如何为 Open Catbox 制作 Mod：替换图片、立绘、音乐、文本以及修改剧情。">
+  <meta property="og:title" content="Mod 指南 · Open Catbox Project">
+  <meta property="og:description" content="如何为 Open Catbox 制作 Mod：替换图片、立绘、音乐、文本以及修改剧情。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://vvkamivv.github.io/Open-Catbox-Project/zh/modding.html">
+  <meta property="og:image" content="https://vvkamivv.github.io/Open-Catbox-Project/screenshots/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://vvkamivv.github.io/Open-Catbox-Project/modding.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://vvkamivv.github.io/Open-Catbox-Project/zh/modding.html">
+  <link rel="icon" href="../favicon.png?v=1.2.0" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="preload" href="../fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // things may move (effects.js, style.css part 12)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+  </script>
+</head>
+<body class="board">
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="./"><span class="open">Open</span><span class="catbox">Catbox</span></a>
+      <nav class="nav" aria-label="站点导航">
+        <a href="./">首页</a>
+        <a href="downloads.html">下载</a>
+        <a href="modding.html" aria-current="page">Mod 指南</a>
+        <a href="credits.html">致谢</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="https://github.com/vVKamiVv/Open-Catbox-Project">GitHub</a>
+        <details class="lang-menu">
+          <summary class="lang-trigger" aria-label="切换语言" title="切换语言">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <svg class="lang-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
+          </summary>
+          <div class="lang-list">
+            <a href="../modding.html" hreflang="en" lang="en">English</a>
+            <a href="modding.html" hreflang="zh-CN" lang="zh-CN" aria-current="page">简体中文</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+    <main class="wrap hero guide">
+      <p class="kicker">工坊</p>
+      <h1 class="display page-title">Mod 指南</h1>
+      <p class="dim">Mod 可以修改游戏展示或播放的一切内容：图片、立绘、音乐、语音、影片、文本乃至剧情脚本。Mod 仅适用于 Open Catbox，不适用于 Switch 原版游戏。</p>
+      <nav class="chips" aria-label="本页目录">
+        <a href="#folder">Mod 目录结构</a>
+        <a href="#files">获取游戏文件</a>
+        <a href="#pictures">图片与音频</a>
+        <a href="#text">文本替换</a>
+        <a href="#story">剧情修改</a>
+        <a href="#sharing">打包分享</a>
+      </nav>
+
+      <h2 class="display section-title">一分钟上手体验</h2>
+      <div class="trio">
+        <div class="panel"><p class="num">1</p><h3>下载示例</h3><p>示例 Mod 会在标题画面加上 Open Catbox 标志，并修改 EP1 的第二句台词。</p>
+          <div class="buttons tight"><a class="btn play" href="../example-mod.zip">example-mod.zip</a></div></div>
+        <div class="panel"><p class="num">2</p><h3>导入启动器</h3><p>在启动器中打开 <strong>Mod</strong> 页面，点击<strong>添加 .zip…</strong>。</p></div>
+        <div class="panel"><p class="num">3</p><h3>启动游戏</h3><p>进入标题画面看看效果。它的文件结构非常适合作为你制作 Mod 的起点（<a href="https://github.com/vVKamiVv/Open-Catbox-Project/tree/master/examples">查看源码</a>）。</p></div>
+      </div>
+
+      <h2 class="display section-title">制作你自己的 Mod</h2>
+      <div class="stack">
+      <section class="panel" id="folder">
+        <h3>Mod 就是一个文件夹</h3>
+        <p>只需放入你想修改的文件（保持与游戏数据相同的相对路径），再加上一个 <code>mod.json</code>：</p>
+<pre tabindex="0">my-mod/
+  mod.json              名称、作者、版本与简介
+  title/logo.png        替换 /title.txa 中的一张纹理
+  bgm/umib_013.ogg      替换音乐 /bgm/umib_013.nxa
+  text.tsv              修改后的文本行（见下文）
+  script.patch          剧情脚本补丁（见下文）</pre>
+<pre tabindex="0">{
+  "name": "My mod",
+  "author": "Me",
+  "version": "1.0",
+  "description": "What it changes."
+}</pre>
+        <p>在启动器的 <strong>Mod</strong> 页面点击<strong>添加文件夹…</strong>或<strong>添加 .zip…</strong>（Android 与 iOS 仅支持 <code>.zip</code>）。你可以自由启用、停用或调整 Mod 顺序：当两个 Mod 修改同一个文件时，排在上方的生效。点击<strong>打开文件夹</strong>可查看 Mod 安装位置。</p>
+      </section>
+
+      <section class="panel" id="files">
+        <h3>获取游戏文件</h3>
+        <p>解包与转换工具叫做 <code>sdu</code>。下载并解压后，在该目录打开终端运行（运行 <code>sdu --help</code> 查看全部子命令；macOS 和 Linux 下请输入 <code>./sdu</code>）。</p>
+        <div class="buttons tight">
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-windows-x64.zip">Windows 版 sdu</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-macos-universal.tar.gz">macOS 版 sdu</a>
+          <a class="btn" href="https://github.com/vVKamiVv/Open-Catbox-Project/releases/latest/download/sdu-extractor-linux-x86_64.tar.gz">Linux 版 sdu</a>
+        </div>
+        <p>游戏数据位于启动器数据目录中（<code>mods</code> 的上一级目录）：包括 <code>data.rom</code>，以及各语言专属文件 <code>languages/&lt;language&gt;/patch.rom</code>（例如 <code>en</code>、<code>zh</code>）。建议一并解包；语言目录中的同名文件会覆盖基础数据，是游戏实际加载的版本。</p>
+<pre tabindex="0">sdu rom extract data/data.rom game
+sdu rom extract data/languages/en/patch.rom game-en</pre>
+      </section>
+
+      <section class="panel" id="pictures">
+        <h3>图片、立绘与音频</h3>
+        <p>用 <code>sdu</code> 将游戏内部格式转换为常见格式，编辑后按相同路径放进你的 Mod 文件夹。游戏会直接读取这些通用格式。</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="支持的文件格式"><table>
+          <thead><tr><th>游戏原文件</th><th>放入 Mod 中的形式</th><th>解包命令</th></tr></thead>
+          <tbody>
+          <tr><td>图片 <code>name.pic</code></td><td><code>name.png</code></td>
+            <td><code>sdu picture decode name.pic name.png</code></td></tr>
+          <tr><td>纹理集 <code>name.txa</code></td><td>名为 <code>name/</code> 的文件夹，仅放入需替换的 PNG（沿用解码后的文件名）</td><td><code>sdu texture-archive decode name.txa name</code></td></tr>
+          <tr><td>角色立绘 <code>name.bup</code></td><td>名为 <code>name/</code> 的文件夹，仅放入需替换的部件（<code>base.png</code>、<code>&lt;expression&gt;_face1.png</code>、<code>_mouth_1.png</code>…）</td>
+            <td><code>sdu bustup decode name.bup name</code></td></tr>
+          <tr><td>音乐、语音、音效 <code>name.nxa</code></td><td><code>name.ogg</code>（Opus 编码）</td>
+            <td><code>sdu audio remux name.nxa name.ogg</code></td></tr>
+          <tr><td>影片 <code>name.mp4</code></td><td><code>name.mp4</code></td><td>直接使用原格式</td></tr>
+          </tbody>
+        </table></div>
+        <p>替换图片时请保持与原图相同的像素尺寸。若想自制背景音乐：</p>
+<pre tabindex="0">ffmpeg -i song.wav -c:a libopus -b:a 160k -metadata LOOPSTART=441000 song.ogg</pre>
+        <p class="dim"><code>LOOPSTART</code> 为可选项：指定曲目循环时跳回的采样点位置（按每秒 48,000 采样计算）。</p>
+      </section>
+
+      <section class="panel" id="text">
+        <h3>文本替换</h3>
+        <p>在 Mod 根目录放置 <code>text.tsv</code>，即可在不改动剧情结构的前提下修改台词、选项、章节标题、Tips、人物介绍、曲目名与菜单文字。先导出对应语言脚本的全部文本以查找键值：</p>
+<pre tabindex="0">sdu scenario export-text game-en/main.snr all-text.tsv</pre>
+        <p>将需要修改的行复制到你的 <code>text.tsv</code> 并改写内容。每行一条：键名、一个制表符（Tab），然后是文本。以 <code>#</code> 开头的行为注释。</p>
+<pre tabindex="0"># 说话人名称，@r，随后是台词正文
+msg:110	@r(This line was changed by the example mod.)
+music:3	A new title</pre>
+        <p class="dim">纯文本 Mod 不会破坏已有存档。该表在所有语言下都会生效，因此为英语制作的文本 Mod 在日语或简体中文下也会显示对应替换文字。</p>
+      </section>
+
+      <section class="panel" id="story">
+        <h3>剧情修改</h3>
+        <p>使用 <code>script.patch</code> 可以新增、替换或删除剧情片段。先将脚本导出为带地址的指令文本：</p>
+<pre tabindex="0">sdu scenario export-script game-en/main.snr script.txt</pre>
+        <p>接着在补丁开头注明目标脚本的哈希（位于 <code>script.txt</code> 顶部），并写明改动内容：</p>
+<pre tabindex="0">@script c600e23a623c4527
+@insert 000a97c8
+Command(MSGSET((msg_id:90001,auto_wait:true,text:"Kyrie@r\"A new line.\"")))</pre>
+        <ul>
+          <li><code>@insert &lt;address&gt;</code> 在指定地址之前插入指令。</li>
+          <li><code>@replace &lt;from&gt; &lt;to&gt;</code> 替换两个地址之间的全部内容；若后面留空则表示删除。</li>
+          <li>新增台词请使用高于原脚本最大值的消息编号。</li>
+          <li>可用 <code>sdu scenario apply-patch game-en/main.snr out.snr script.patch</code> 校验补丁是否能干净应用。</li>
+        </ul>
+        <p class="dim">剧情补丁仅对它所针对的那一门语言生效，启动器的 Mod 页面会注明适用语言。由于无该补丁时建立的存档可能会读档到不同位置，启动器在检测到剧情 Mod 变动时会先向你确认。</p>
+      </section>
+
+      <section class="panel" id="sharing">
+        <h3>打包与分享</h3>
+        <p>将你的 Mod 文件夹压缩为 <code>.zip</code> 即可分享。压缩包里请只包含你自己创作或修改的内容，切勿包含游戏原文件。</p>
+        <p class="dim">更多技术细节请见：<a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/research/docs/modkit.md">modkit.md</a>。</p>
+      </section>
+      </div>
+    </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="links">Open Catbox Project · <a href="https://github.com/vVKamiVv/Open-Catbox-Project/blob/master/LICENSE">MPL 2.0</a>
+        · <a href="credits.html">致谢</a></p>
+      <p class="hub"><a class="btn" href="https://vvkamivv.github.io/">TruEKami 主站</a></p>
+      <p>《海猫鸣泣之时》由 07th Expansion 创作，《咲》由 Entergram 发行。本项目与以上各方、shin 项目及各翻译/汉化团队均无隶属关系。</p>
+    </div>
+  </footer>
+
+  <script src="../effects.js"></script>
+</body>
+</html>

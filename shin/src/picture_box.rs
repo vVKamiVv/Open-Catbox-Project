@@ -221,7 +221,7 @@ impl PictureBox {
         let completion = TextBlock::new(
             pre_render,
             &assets.system_font,
-            &format!("Unlocked:{rate}％"),
+            &crate::asset::executable::gallery_completion(&rate),
             layout,
             OUTLINE,
         );
@@ -480,10 +480,9 @@ impl PictureBox {
     ) {
         let frames = context.delta_ticks.as_f32();
         if self.help.is_none() {
-            let japanese = crate::adv::menu::config_menu::japanese();
             let font = &self.assets.system_font;
-            let label = |en: &str, ja: &str| {
-                let text = if japanese { ja } else { en };
+            let label = |en: &'static str, ja: &'static str| {
+                let text = crate::zh::pick(en, ja);
                 Arc::new(UiText::new(
                     context.pre_render,
                     font,
